@@ -198,11 +198,11 @@ export const CHECKS: CheckDef[] = [
   {
     id: "web-design-tokens",
     component: "dashboard",
-    title: "design tokens follow docs/DESIGN.md (near-black surfaces, #1ed760 accent, pill radius)",
+    title: "design tokens follow docs/DESIGN.md (brand palette: green-tinted dark surfaces, #1ed760 accent, pill radius)",
     run: (root) => {
       const css = walk(join(root, "packages/web")).filter((f) => /\.(css|tsx?)$/.test(f) && !f.includes("node_modules"));
       const src = css.map((f) => readFileSync(f, "utf8")).join("\n").toLowerCase();
-      const want = ["#121212", "#181818", "#1ed760", "#b3b3b3", "9999px"];
+      const want = ["#111512", "#171c19", "#1ed760", "#a9b4ac", "9999px"];
       const missing = want.filter((w) => !src.includes(w));
       return { ok: missing.length === 0 && css.length > 0, detail: missing.length ? `missing tokens: ${missing.join(", ")}` : "all tokens present" };
     },
