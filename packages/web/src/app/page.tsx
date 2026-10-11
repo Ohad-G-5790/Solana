@@ -101,7 +101,8 @@ export default function DashboardPage() {
   const views = useMemo(() => (run ? [...run.shows].sort((a, b) => a.day - b.day || (a.replaces ? 1 : -1)).map((s) => showView(s, accounts.get(s.show), now)) : []), [run, accounts, now]);
   const venueById = useMemo(() => new Map(world.venues.map((v) => [v.id, v])), [world.venues]);
 
-  const isWalletBand = !!session.wallet && authority === session.wallet;
+  // the wallet's own band; never while the demo is open (the demo band and the wallet stay apart)
+  const isWalletBand = !session.guest && !!session.wallet && authority === session.wallet;
   const panel = isWalletBand ? <WalletPanel /> : null;
   if (isWalletBand && session.profile === null)
     return (
@@ -247,7 +248,7 @@ export default function DashboardPage() {
 
   // dates nothing is left on: the band can keep them (a smaller room, another room, a city nearby) or drop them
   const lost = lostDates(views.map((v) => ({ ...v.run, state: v.state, ticketsSold: v.sold, capacity: v.capacity })));
-  const canReorganize = isWalletBand || (session.guest && !session.wallet && !paramBand && !live);
+  const canReorganize = isWalletBand || (session.guest && !paramBand && !live);
   if (lost.length && canReorganize)
     attention.splice(missed.length ? 1 : 0, 0, {
       key: "reorganize",

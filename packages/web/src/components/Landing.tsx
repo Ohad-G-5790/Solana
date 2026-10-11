@@ -109,7 +109,7 @@ function Icon({ children }: { children: ReactNode }) {
  * The app's menu appears once a wallet connects or the visitor explores the demo band.
  */
 export function Landing() {
-  const { wallet, guest } = useBandSession();
+  const { wallet, guest, setGuest } = useBandSession();
   const fmt = useMoney();
 
   return (
@@ -139,10 +139,10 @@ export function Landing() {
           </p>
         )}
         <div className="hero-ctas rise d3">
-          {wallet || guest ? (
-            // already inside the app (the logo leads here): straight back to it
+          {/* the demo band and a connected wallet's own band are two places: both stay one click away */}
+          {guest ? (
             <Link href="/" className="btn outline big">
-              {wallet ? "Open your dashboard →" : "Back to the demo band →"}
+              Back to the demo band →
             </Link>
           ) : (
             // a plain link (/demo/) people can share and bookmark
@@ -150,6 +150,11 @@ export function Landing() {
               Explore the demo band →
             </Link>
           )}
+          {wallet ? (
+            <Link href="/" className="btn outline big" onClick={() => setGuest(false)}>
+              Open your dashboard →
+            </Link>
+          ) : null}
           <Link href="/venue-demo" className="btn outline big">
             Explore as a venue →
           </Link>
@@ -288,11 +293,9 @@ export function Landing() {
         <SignupForm big source="greenroom-bottom" />
         <div className="row closing-actions">
           <FollowX variant="button" />
-          {wallet ? null : (
-            <Link href="/demo" className="btn outline big">
-              Explore the demo →
-            </Link>
-          )}
+          <Link href="/demo" className="btn outline big">
+            Explore the demo →
+          </Link>
         </div>
       </section>
 

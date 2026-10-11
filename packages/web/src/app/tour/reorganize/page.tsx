@@ -31,7 +31,8 @@ export default function ReorganizePage() {
   const session = useBandSession();
   const wallet = useAnchorWallet();
   const fmt = useMoney();
-  const own = !!session.wallet;
+  // the band's own tour; the demo band's while the demo is open, even with a wallet connected
+  const own = !session.guest && !!session.wallet;
   const [run, setRun] = useState<RunSummary | null | undefined>(undefined);
   const [world, setWorld] = useState<{ cities: WorldCity[]; venues: WorldVenue[] }>({ cities: [], venues: [] });
   /** Venue id -> on-chain profile: only these venues can sign a replacement (own tours). */
@@ -50,11 +51,11 @@ export default function ReorganizePage() {
       if (!alive) return;
       setWorld(w);
       try {
-        const r = session.wallet ? await fetchLiveTour(session.wallet) : session.guest ? await getRun() : null;
+        const r = session.guest ? await getRun() : session.wallet ? await fetchLiveTour(session.wallet) : null;
         if (!alive) return;
         setRun(r);
         // a preview needs no venue keys; booking does
-        if (r && session.wallet) {
+        if (r && !session.guest && session.wallet) {
           const p = await registeredVenues(w);
           if (alive) {
             setProfiles(p);
@@ -195,7 +196,19 @@ export default function ReorganizePage() {
           {!own ? (
             <p className="small demo-note" style={{ marginTop: 10 }}>
               This is the demo band&apos;s recorded tour: you can try the choices, but only a band can book its own replacements.{" "}
-              <Link href="/tour/new">Plan your own tour</Link> to see it on yours.
+              {session.wallet ? (
+                <>
+                  Your own tour is one click away:{" "}
+                  <button className="link-btn" onClick={() => session.setGuest(false)}>
+                    leave the demo
+                  </button>
+                  .
+                </>
+              ) : (
+                <>
+                  <Link href="/tour/new">Plan your own tour</Link> to see it on yours.
+                </>
+              )}
             </p>
           ) : null}
 

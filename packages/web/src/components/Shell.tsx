@@ -81,7 +81,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [waiting, setWaiting] = useState(0);
   const [demoName, setDemoName] = useState<string | null>(null);
-  const demo = session.guest && !session.wallet;
+  // the demo band, with or without a wallet connected: the wallet's own pages wait until the visitor leaves the demo
+  const demo = session.guest;
   useEffect(() => {
     const visitorHome = (path === "/" && !session.wallet && !session.guest) || path === "/home";
     const t = visitorHome ? null : TITLES[path];
@@ -124,8 +125,8 @@ export function Shell({ children }: { children: ReactNode }) {
     return !!other && other !== session.wallet;
   })();
   // a wallet that is a venue (and not a band) goes to its venue page instead
-  const isVenue = !!session.wallet && session.profile === null && !!session.venue;
-  const needsSetup = !!session.wallet && session.profile === null && session.venue === null && bandPage && !otherBand;
+  const isVenue = !demo && !!session.wallet && session.profile === null && !!session.venue;
+  const needsSetup = !demo && !!session.wallet && session.profile === null && session.venue === null && bandPage && !otherBand;
   const toVenue = isVenue && bandPage && !otherBand;
   useEffect(() => {
     if (needsSetup) router.replace(SETUP);
@@ -171,7 +172,7 @@ export function Shell({ children }: { children: ReactNode }) {
             ) : null}
             {inApp ? (
               <Link href="/" className={`btn small ${SIGNUP_URL && !signedUp ? "outline" : "primary"}`}>
-                {session.wallet ? "Your dashboard" : "Back to the demo"}
+                {session.guest ? "Back to the demo" : "Your dashboard"}
               </Link>
             ) : session.reconnecting || path.startsWith("/tour") ? null : (
               // the connect screen on /tour has its own button: one call to action at a time
@@ -202,8 +203,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const who = session.wallet ? (session.profile ? session.profile.name : session.venue ? session.venue.name : short(session.wallet)) : null;
   // only items that lead somewhere: no band pages for a venue-only wallet or during setup;
   // Approvals while something waits (or in the demo, where the decisions are the story)
-  const venueOnly = !!session.venue && session.profile === null;
-  const navItems = (path === SETUP ? [] : session.venue ? [{ href: VENUE, label: "Your venue", icon: VENUE_ICON }, ...NAV] : NAV).filter((n) => {
+  const venueOnly = !demo && !!session.venue && session.profile === null;
+  const navItems = (path === SETUP ? [] : session.venue && !demo ? [{ href: VENUE, label: "Your venue", icon: VENUE_ICON }, ...NAV] : NAV).filter((n) => {
     if (venueOnly && BAND_PAGES.includes(n.href)) return false;
     if (n.href === "/approvals") return demo || ownRun || waiting > 0 || path === "/approvals";
     return true;
@@ -243,12 +244,15 @@ export function Shell({ children }: { children: ReactNode }) {
             </div>
             <p>
               <b>You are exploring the demo band{demoName ? `, ${demoName}` : ""}.</b>{" "}
-              <span className="banner-detail">A real tour the agents booked on Solana {CLUSTER}. No wallet needed: look around freely.</span>
+              <span className="banner-detail">
+                A real tour the agents booked on Solana {CLUSTER}.{" "}
+                {session.wallet ? "Your wallet stays connected; your own band is one click away." : "No wallet needed: look around freely."}
+              </span>
             </p>
             <div className="demo-actions">
               <CurrencySwitch />
               <button className="btn outline small" onClick={leaveDemo}>
-                Leave demo
+                {session.wallet ? (session.profile ? "Back to your band" : session.venue ? "Back to your venue" : "Back to your wallet") : "Leave demo"}
               </button>
             </div>
           </div>

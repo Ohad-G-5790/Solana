@@ -7,9 +7,9 @@ import { useBandSession } from "./BandSession";
 
 /**
  * The tour of the band on screen, for pages that are open to everyone (Venues,
- * Route planner): a connected wallet's own latest tour from chain state, the
- * demo band's recorded tour in guest mode, otherwise none. `mine` says whether
- * it may be called "your tour".
+ * Route planner): the demo band's recorded tour while the demo is open (a
+ * connected wallet or not), else a connected wallet's own latest tour from
+ * chain state, otherwise none. `mine` says whether it may be called "your tour".
  */
 export function useBandTour(): { tour: RunSummary | null; mine: boolean } {
   const session = useBandSession();
@@ -19,11 +19,11 @@ export function useBandTour(): { tour: RunSummary | null; mine: boolean } {
   useEffect(() => {
     let alive = true;
     setTour(null);
-    if (wallet) void fetchLiveTour(wallet).then((t) => alive && setTour(t), () => undefined);
-    else if (guest) void getRun().then((r) => alive && setTour(r));
+    if (guest) void getRun().then((r) => alive && setTour(r));
+    else if (wallet) void fetchLiveTour(wallet).then((t) => alive && setTour(t), () => undefined);
     return () => {
       alive = false;
     };
   }, [wallet, guest]);
-  return { tour, mine: !!wallet };
+  return { tour, mine: !!wallet && !guest };
 }
