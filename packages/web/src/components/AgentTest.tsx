@@ -9,6 +9,8 @@ import { SAMPLE_REQUESTS, venueDecides, type BandRequest, type BandRules, type V
 import { LAMPORTS_PER_EURO } from "@/lib/config";
 import { getWorld, type WorldCity, type WorldVenue } from "@/lib/run";
 import { RouteMap, type MapStop } from "./RouteMap";
+import { useMoney } from "./Currency";
+import { moneyText } from "@/lib/money";
 
 const COUNTRIES = ["DE", "AT", "FR", "PL", "CZ"];
 
@@ -78,6 +80,7 @@ export function BandAgentTest({ rules }: { rules: BandRules }) {
 
 /** A venue agent's inbox: each band agent's request and the venue agent's answer, with its reason. */
 export function VenueInbox({ rules, requests = SAMPLE_REQUESTS, limit }: { rules: VenueRules; requests?: BandRequest[]; limit?: number }) {
+  const fmt = useMoney();
   const rows = requests.map((r) => ({ r, d: venueDecides(rules, r) }));
   const offers = rows.filter((x) => x.d.offer);
   const shown = limit ? rows.slice(0, limit) : rows;
@@ -96,13 +99,13 @@ export function VenueInbox({ rules, requests = SAMPLE_REQUESTS, limit }: { rules
             <div>
               <b>{r.band}</b>
               <span className="small muted">
-                {r.genre} · {r.draw.toLocaleString()} people · €{r.priceEuro} · {r.showsPlayed ? `${r.showsPlayed} shows played` : "no record yet"} · from {r.homeCity}
+                {r.genre} · {r.draw.toLocaleString()} people · {fmt(r.priceEuro)} · {r.showsPlayed ? `${r.showsPlayed} shows played` : "no record yet"} · from {r.homeCity}
               </span>
-              <span className="small">{d.reasoning}</span>
+              <span className="small">{moneyText(d.reasoning, fmt)}</span>
             </div>
             {d.offer ? (
               <span className="inbox-money" title="Your share of the ticket money if the night sells out">
-                ≈ €{d.venueEuro.toLocaleString()}
+                ≈ {fmt(d.venueEuro)}
                 <span className="micro muted"> for you at a full house</span>
               </span>
             ) : null}

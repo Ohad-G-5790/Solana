@@ -3,6 +3,7 @@
 import { useAnchorWallet } from "@solana/wallet-adapter-react";
 import { routeTotals, legs, formatMinutes } from "@greenroom/world/geo";
 import Link from "next/link";
+import { useMoney } from "@/components/Currency";
 import { useEffect, useMemo, useState } from "react";
 import { useBandSession } from "@/components/BandSession";
 import { useBandTour } from "@/components/useBandTour";
@@ -17,6 +18,7 @@ import type { BandAccount } from "@/lib/greenroom";
 import { latestBandAgent } from "@/lib/agents";
 
 export default function NewTourPage() {
+  const fmt = useMoney();
   const wallet = useAnchorWallet();
   const { profile, profileError, guest } = useBandSession();
   // The demo band plans with the very same planner; only booking needs your own wallet.
@@ -231,7 +233,7 @@ export default function NewTourPage() {
         <div className="choices">
           {PRICES.map((p) => (
             <button key={p} className={`choice ${a.priceEuro === p ? "on" : ""}`} onClick={() => set({ priceEuro: p })} aria-pressed={a.priceEuro === p}>
-              €{p}
+              {fmt(p)}
             </button>
           ))}
           <label className="small muted row" style={{ gap: 6 }}>
@@ -386,7 +388,7 @@ export default function NewTourPage() {
           <details className="micro muted" style={{ marginTop: 4, maxWidth: 720 }}>
             <summary>How the devnet demo works</summary>
             The deposit is about 0.005 SOL of devnet money per show. Each show sells a sample of the room: one ticket on chain stands for {FANS_PER_TICKET} fans.
-            Prices are play money (€1 is {LAMPORTS_PER_EURO / 1e9} SOL), and sales run {SALES_MINUTES} minutes instead of months.
+            Prices are set in euros and paid in play money (€1 is {LAMPORTS_PER_EURO / 1e9} devnet SOL), and sales run {SALES_MINUTES} minutes instead of months.
           </details>
         </section>
       ) : null}
@@ -397,7 +399,7 @@ export default function NewTourPage() {
 /** What the band takes home and what it risks, before it books. */
 function Money({ plan }: { plan: TourPlan }) {
   const m = planMoney(plan);
-  const euro = (n: number) => `€${n.toLocaleString()}`;
+  const euro = useMoney();
   return (
     <div className="money" aria-label="Money">
       <div>

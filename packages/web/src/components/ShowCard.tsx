@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { dayLabel, euros, fans, pct, sol, timeLeft } from "@/lib/format";
+import { dayLabel, fans, pct, timeLeft } from "@/lib/format";
+import { totalEuro } from "@/lib/money";
+import { useMoney } from "./Currency";
 import { HEALTH_LABEL, type Health, type ShowView } from "@/lib/health";
 import { PLATFORM_LABEL } from "@greenroom/agents/platform";
 
@@ -37,9 +39,10 @@ function payeeLine(payees: { label: string; bps: number }[]): string {
   return [crew.length ? `crew: ${crew.join(", ")}` : "", fee ? `${PLATFORM_LABEL} ${fee.bps / 100}%` : ""].filter(Boolean).join(" · ");
 }
 
-/** bandUnits: a band's own devnet tour, shown in fans and euros instead of sample tickets and SOL. */
+/** bandUnits: a tour priced in the dashboard (else the agents priced it): decides what its lamports stand for. */
 export function ShowCard({ v, now, venueName, replacedByCity, bandUnits }: { v: ShowView; now: number; venueName: string; replacedByCity?: string; bandUnits?: boolean }) {
   const { run } = v;
+  const fmt = useMoney();
   return (
     <Link href={`/show?address=${run.show}`} className="card" style={{ display: "block" }}>
       <div className="row" style={{ justifyContent: "space-between" }}>
@@ -56,7 +59,7 @@ export function ShowCard({ v, now, venueName, replacedByCity, bandUnits }: { v: 
         <span>
           <b>{fans(v.sold)}</b> of {fans(v.capacity)} fans · ticket target {fans(v.required)}
         </span>
-        <span className="muted">{v.acct ? (bandUnits ? euros(v.escrowLamports) : sol(v.escrowLamports)) : ""}</span>
+        <span className="muted">{v.acct ? fmt(totalEuro(v.escrowLamports, bandUnits ? "app" : "agents")) : ""}</span>
       </div>
       <p className={`micro ${v.health === "at-risk" ? "warn" : "muted"}`} style={{ marginTop: 6 }}>
         {v.status}

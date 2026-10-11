@@ -7,7 +7,8 @@ import idl from "@/idl/greenroom.json";
 import { bandPda, connection, programId, readProgram, stateName } from "./greenroom";
 import { getWorld, type FeedMessage, type RunShow, type RunSummary } from "./run";
 import { APP_REGION, DEMO_DAY_SEC, SALES_SEC } from "./config";
-import { euros, fans } from "./format";
+import { fans } from "./format";
+import { totalEuro, type Scale } from "./money";
 import { venueKeys } from "./venue-keys";
 
 /**
@@ -124,19 +125,21 @@ const parser = new EventParser(programId, new BorshCoder(idl as Idl));
 const seen = new Map<string, FeedMessage[]>(); // signature -> decoded messages
 let nextId = 1_000_000;
 
-// Chain events speak in the tour's units: fans and euros for tours booked in the dashboard,
-// tickets and SOL for tours the agents booked at real devnet prices. Both texts are decoded once.
+// Chain events speak in fans, and mark money as ⟦eur:…⟧ (full-scale euros) for the feed to write in the
+// visitor's currency. What a lamport stands for depends on who priced the tour: the dashboard (text) or
+// the agents (textTickets). Both texts are decoded once.
 interface Units {
   count: (tickets: number) => string;
   bought: (tickets: number) => string;
   money: (lamports: number) => string;
 }
-const FANS: Units = { count: (t) => `${fans(t)} fans`, bought: (t) => `${fans(t)} more fans bought tickets`, money: (l) => euros(l) };
-const TICKETS: Units = {
-  count: (t) => `${t} ticket${t === 1 ? "" : "s"}`,
-  bought: (t) => `${t} more ticket${t === 1 ? "" : "s"} sold`,
-  money: (l) => `${(l / 1e9).toLocaleString("en", { maximumFractionDigits: 5 })} SOL`,
-};
+const unitsFor = (scale: Scale): Units => ({
+  count: (t) => `${fans(t)} fans`,
+  bought: (t) => `${fans(t)} more fans bought tickets`,
+  money: (l) => `⟦eur:${totalEuro(l, scale).toFixed(2)}⟧`,
+});
+const FANS = unitsFor("app");
+const TICKETS = unitsFor("agents");
 const n = (x: unknown) => Number(x);
 const describe: Record<string, (d: Record<string, unknown>, venues: Map<string, VenueInfo>, u: Units) => string> = {
   BandRegistered: (d) => `${d.name} registered its band profile.`,

@@ -44,7 +44,7 @@ export const UI_CHECKS: { id: string; title: string }[] = [
   { id: "ux-shared-controls", title: "buttons come from the shared set (btn, chip, choice, icon) so they look and behave alike" },
   { id: "ux-activity-grouped", title: "the agent feed tells the tour in phases, says who speaks, and starts compact" },
   { id: "ux-agent-venue", title: "an agent is made in a few clicks and tries its first deals at once; the venue demo shows a venue's side (its agent's answers, the night signed on Solana, who got the money)" },
-  { id: "ux-guest-path", title: "visitors without a wallet can still explore (demo band, venues, route planner): a live-demo banner, no wallet asked, and the logo always leads back to the main page" },
+  { id: "ux-guest-path", title: "visitors without a wallet can still explore (demo band, venues, route planner): a live-demo banner, no wallet asked, prices in the currency they pick (EUR, USD, SOL, BTC), and the logo always leads back to the main page" },
 ];
 
 const BASE = "/Solana";
@@ -224,6 +224,10 @@ export async function newPage(browser: Browser, fake: Fake, width = 1280, root =
   const shows = fake.tour ? await bookedShows(root) : new Map<string, string>();
   const { PublicKey } = await import("@solana/web3.js");
   const bandKey = PublicKey.findProgramAddressSync([Buffer.from("band"), new PublicKey(ADDRESS).toBuffer()], new PublicKey("4KSaYomRjbnijK1yAELZEGFMPsoPE6u7unY2T6mASUT8"))[0].toBase58();
+  // exchange rates for the currency switch: fixed, so amounts are predictable
+  await page.route(/api\.coingecko\.com/, (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ solana: { eur: 150 }, bitcoin: { eur: 60000 }, "usd-coin": { eur: 0.9 } }) }),
+  );
   await page.route(/api\.devnet\.solana\.com/, async (route) => {
     const req = JSON.parse(route.request().postData() || "{}") as { id: number; method: string; params: unknown[] } | { id: number; method: string; params: unknown[] }[];
     const answer = (r: { method: string; params: unknown[] }) => {
@@ -321,6 +325,8 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
       await page.goto(url("/"), { waitUntil: "domcontentloaded" });
       await page.locator("h1").first().waitFor({ timeout: 5000 });
       const h1 = (await page.locator("h1").first().textContent()) ?? "";
+      // the wallet button renders once the page is interactive (it reads the remembered wallet): wait for it
+      await page.getByRole("button", { name: /connect wallet|select wallet/i }).filter({ visible: true }).first().waitFor({ timeout: 5000 }).catch(() => undefined);
       const connectBtn = await page.getByRole("button", { name: /connect wallet|select wallet/i }).filter({ visible: true }).count();
       const personal = await page.locator(".stats, .wallet-panel, .itinerary").count();
       const menu = await page.locator(".sidebar, .nav").filter({ visible: true }).count();
@@ -716,6 +722,16 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
       const h1 = (await page.locator("h1").first().textContent()) ?? "";
       const banner = /live demo/i.test((await page.locator(".demo-banner").textContent().catch(() => "")) ?? "");
       const askWallet = await page.getByRole("button", { name: /connect wallet|select wallet/i }).filter({ visible: true }).count();
+      // prices follow the currency switch: the band's share in euros, then dollars, SOL and bitcoin
+      const shareStat = page.locator(".stat", { hasText: /your share/i }).first().locator(".value");
+      const shares: string[] = [];
+      for (const c of ["EUR", "USD", "SOL", "BTC"]) {
+        await page.locator(".demo-banner .currency-switch").getByRole("button", { name: c, exact: true }).click();
+        await page.waitForTimeout(300);
+        shares.push(((await shareStat.textContent()) ?? "").trim());
+      }
+      await page.locator(".demo-banner .currency-switch").getByRole("button", { name: "EUR", exact: true }).click();
+      const currencies = /^€/.test(shares[0]) && /^\$/.test(shares[1]) && / SOL$/.test(shares[2]) && / BTC$/.test(shares[3]);
       // the email sign-up is right there in the demo, on a phone too
       const demoSignup = await page.locator(".app-join").getByLabel("Your email").filter({ visible: true }).count();
       await page.setViewportSize({ width: 390, height: 844 });
@@ -764,6 +780,7 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
       if (/booked by agents/i.test(h1)) return "Explore the demo band did not open the demo";
       if (!banner) return "the demo does not say it is a live demo";
       if (askWallet) return "the demo asks for a wallet";
+      if (!currencies) return `the currency switch does not change the amounts (your share: ${shares.join(" / ")})`;
       if (!demoSignup || !phoneSignup) return `the demo has no email sign-up in view (desktop: ${demoSignup}, phone: ${phoneSignup})`;
       if (!home || !back) return `the logo does not lead back to the main page (landing: ${home}, way back: ${back})`;
       if (!venues) return "Venues does not lead from a country to a city to its rooms";

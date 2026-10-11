@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useBandSession } from "@/components/BandSession";
+import { useMoney } from "@/components/Currency";
 import { RegisterBand } from "@/components/Connect";
 import { WalletPanel } from "@/components/WalletPanel";
 import { Feed } from "@/components/Feed";
@@ -14,13 +15,15 @@ import { HealthBadge, ShowCard } from "@/components/ShowCard";
 import { pendingItems, type ApprovalsView, type ApprovalView } from "@/lib/approvals";
 import { CLUSTER, explorerUrl, POLL_MS, DEMO_DAY_SEC, FANS_PER_TICKET } from "@/lib/config";
 import { isRateLimit } from "@/lib/rpc";
-import { euros, fans, sol } from "@/lib/format";
+import { fans } from "@/lib/format";
+import { totalEuro, type Scale } from "@/lib/money";
 import { chainTime, fetchShows, type ShowAccount } from "@/lib/greenroom";
 import { bandTake, showView } from "@/lib/health";
 import { getApprovals, getRun, getWorld, isStaticMode, type RunSummary, type WorldCity, type WorldVenue } from "@/lib/run";
 
 export default function DashboardPage() {
   const session = useBandSession();
+  const fmt = useMoney();
   // The band this page is about: the connected wallet, or the demo band (?band= overrides for links).
   const [paramBand] = useState(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("band")));
   const authority = paramBand ?? session.authority;
@@ -154,11 +157,11 @@ export default function DashboardPage() {
   let take = 0;
   // a tour read from chain state was booked by the band itself (wizard or its own agents), not a recording
   const live = run.cluster === "live";
-  // fans and euros only for tours priced on the dashboard's scale (agent-booked tours use real SOL prices)
-  // money in euros for tours priced in the app's euro scale; agent runs keep their devnet SOL, said as such.
-  // Counts are fans everywhere: one ticket on chain stands for FANS_PER_TICKET people.
+  // Counts are fans and money is full scale everywhere (lib/money.ts): what a lamport stands for depends
+  // on who priced the tour, the dashboard (inApp) or the agents (a recording, or a band's own agents).
   const inFans = live && !!run.inApp;
-  const money = (lamports: number) => (inFans ? euros(lamports) : `${sol(lamports, 3)}`);
+  const scale: Scale = inFans ? "app" : "agents";
+  const money = (lamports: number) => fmt(totalEuro(lamports, scale));
   const count = { proposed: 0, onSale: 0, atRisk: 0, confirmed: 0, settled: 0, cancelled: 0 };
   for (const v of views) {
     if (v.state === "rejected") continue;
@@ -340,7 +343,7 @@ export default function DashboardPage() {
         </p>
       ) : null}
       <p className="small muted" style={{ marginTop: 8 }}>
-        A devnet demo at small scale: each ticket on chain stands for {FANS_PER_TICKET} fans, money is play money{inFans ? " shown in euros" : " in devnet SOL"}, and a tour
+        A devnet demo at small scale: each ticket on chain stands for {FANS_PER_TICKET} fans, money is devnet play money shown at full scale in the currency you pick, and a tour
         runs in about an hour instead of months (one tour day is {DEMO_DAY_SEC} seconds). Greenroom&apos;s 10% fee
         {live
           ? " is taken out of your share on every show that is played."

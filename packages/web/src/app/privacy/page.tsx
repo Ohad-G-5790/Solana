@@ -56,8 +56,12 @@ export default function PrivacyPage() {
         ohad-g-5790.github.io. Legal basis: our legitimate interest in a working, secure site (Art. 6(1)(f) GDPR).
       </p>
       <p>
-        Your browser&apos;s storage keeps a few settings on your own device, such as whether you opened the demo, closed a notice, signed up, or created a demo
-        agent. They are never sent to us, and clearing your browser data removes them.
+        Prices are set in euros. If you switch them to US dollars, SOL or bitcoin, your browser reads the current exchange rates from{" "}
+        <b>CoinGecko</b> (api.coingecko.com), which sees your IP address like any website; in euros it never does.
+      </p>
+      <p>
+        Your browser&apos;s storage keeps a few settings on your own device, such as whether you opened the demo, closed a notice, signed up, created a demo agent
+        or picked a currency. They are never sent to us, and clearing your browser data removes them.
       </p>
 
       <h2>Wallets and the blockchain</h2>

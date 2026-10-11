@@ -7,7 +7,9 @@ import { useCallback, useEffect, useState } from "react";
 import { Reconnecting, useBandSession } from "@/components/BandSession";
 import { ConnectScreen } from "@/components/Connect";
 import { CLUSTER, explorerUrl, POLL_MS } from "@/lib/config";
-import { short, sol } from "@/lib/format";
+import { fans, short } from "@/lib/format";
+import { scaleOfTicketPrice, ticketEuro } from "@/lib/money";
+import { useMoney } from "@/components/Currency";
 import type { ShowAccount, ShowStateName } from "@/lib/greenroom";
 
 type Row = { publicKey: PublicKey; account: ShowAccount; state: ShowStateName; band: string };
@@ -23,6 +25,7 @@ const STATE_TEXT: Record<ShowStateName, string> = {
 /** A venue's own home: its profile and the nights bands proposed to it, which it signs or declines. */
 export default function VenuePage() {
   const session = useBandSession();
+  const fmt = useMoney();
   const wallet = useAnchorWallet();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -112,8 +115,8 @@ export default function VenuePage() {
             <div key={r.publicKey.toBase58()} className="card">
               <b>{r.band}</b>
               <p className="small muted" style={{ marginTop: 4 }}>
-                {r.account.capacity} tickets at {sol(r.account.ticketPriceLamports, 4)} · your share {r.account.venueBps / 100}% · goes ahead at{" "}
-                {r.account.thresholdBps / 100}% sold
+                {fans(r.account.capacity)} fans at {fmt(ticketEuro(r.account.ticketPriceLamports, scaleOfTicketPrice(r.account.ticketPriceLamports)))} · your share{" "}
+                {r.account.venueBps / 100}% · goes ahead at {r.account.thresholdBps / 100}% sold
               </p>
               <div className="row" style={{ marginTop: 10 }}>
                 <button className="btn primary small" disabled={!!busy} onClick={() => act("Signed", async () => (await import("@/lib/greenroom")).acceptShow(wallet!, r.publicKey))}>

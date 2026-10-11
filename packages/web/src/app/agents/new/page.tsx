@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useMoney } from "@/components/Currency";
+import { moneyText } from "@/lib/money";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { BandAgentTest, VenueInbox } from "@/components/AgentTest";
@@ -24,6 +26,7 @@ export default function NewAgentPage() {
 
 /** Create an agent in a few clicks: who it works for, three or four answers, a name. */
 function NewAgent() {
+  const fmt = useMoney();
   const params = useSearchParams();
   const [kind, setKind] = useState<AgentKind | null>(params.get("kind") === "venue" ? "venue" : params.get("kind") === "band" ? "band" : null);
   const [cities, setCities] = useState<WorldCity[]>([]);
@@ -106,7 +109,7 @@ function NewAgent() {
             <div className="choices">
               {PRICES.map((p) => (
                 <button key={p} className={`choice ${band.priceEuro === p ? "on" : ""}`} onClick={() => setBand({ ...band, priceEuro: p })} aria-pressed={band.priceEuro === p}>
-                  €{p}
+                  {fmt(p)}
                 </button>
               ))}
             </div>
@@ -159,7 +162,7 @@ function NewAgent() {
             <div className="choices">
               {PRICES.map((p) => (
                 <button key={p} className={`choice ${venue.minPriceEuro === p ? "on" : ""}`} onClick={() => setVenue({ ...venue, minPriceEuro: p })} aria-pressed={venue.minPriceEuro === p}>
-                  €{p}+
+                  {fmt(p)}+
                 </button>
               ))}
             </div>
@@ -191,6 +194,7 @@ function NewAgent() {
 }
 
 function Created({ agent, onAnother }: { agent: AgentConfig; onAnother: () => void }) {
+  const fmt = useMoney();
   return (
     <div className="agent-new">
       <div className="agent-card hero">
@@ -206,7 +210,7 @@ function Created({ agent, onAnother }: { agent: AgentConfig; onAnother: () => vo
           <h1>{agent.name}</h1>
           <ul className="rules">
             {describeAgent(agent).map((r) => (
-              <li key={r}>{r}</li>
+              <li key={r}>{moneyText(r, fmt)}</li>
             ))}
           </ul>
         </div>

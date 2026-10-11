@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Providers } from "@/components/Providers";
 import { Shell } from "@/components/Shell";
+import { buildRates } from "@/lib/rates-build";
 import { DESCRIPTION, HOME_TITLE, SITE_URL } from "@/lib/site";
 // the brand type, shared with the agency deck, served with the site (no third-party font requests)
 import "@fontsource-variable/dm-sans";
@@ -46,7 +47,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#111512" };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const rates = await buildRates();
   return (
     <html lang="en">
       <head>
@@ -58,7 +60,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
       </head>
       <body>
-        <Providers>
+        <Providers rates={rates}>
           <Shell>{children}</Shell>
         </Providers>
       </body>
