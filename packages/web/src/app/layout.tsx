@@ -7,9 +7,17 @@ import "@fontsource-variable/dm-sans";
 import "@fontsource-variable/space-grotesk";
 import "./globals.css";
 
+/**
+ * The commit this page was built from, for the live checks (site-check.yml):
+ * Cloudflare Workers Builds, Cloudflare Pages and GitHub Actions each name it
+ * differently. Read when the static pages are built, not in the browser.
+ */
+const BUILD = process.env.WORKERS_CI_COMMIT_SHA || process.env.CF_PAGES_COMMIT_SHA || process.env.GITHUB_SHA || "local";
+
 export const metadata: Metadata = {
   title: "Greenroom",
   description: "AI agents that book concert tours on Solana: escrowed tickets, sell-through thresholds, automatic refunds and settlement.",
+  other: { "greenroom-build": BUILD },
 };
 
 export const viewport: Viewport = { themeColor: "#111512" };

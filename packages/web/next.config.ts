@@ -5,7 +5,7 @@ import type { NextConfig } from "next";
 //  - NEXT_OUTPUT=export: fully static site (GitHub Pages); the API folder is
 //    hidden by scripts/build-static.mjs and the client falls back to the
 //    bundled run in public/demo. NEXT_PUBLIC_BASE_PATH="/Solana" for a project page
-//    on github.io, empty on a custom domain (pages.yml takes it from the Pages settings).
+//    on github.io, empty on a domain root (greenroomtours.com on Cloudflare).
 const isExport = process.env.NEXT_OUTPUT === "export";
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
