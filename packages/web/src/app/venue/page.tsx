@@ -187,7 +187,7 @@ export default function VenuePage() {
                 <tr key={r.publicKey.toBase58()}>
                   <td>{r.band}</td>
                   <td>
-                    {r.account.ticketsSold} / {r.account.capacity}
+                    {fans(r.account.ticketsSold)} of {fans(r.account.capacity)} fans
                   </td>
                   <td className="small muted">{STATE_TEXT[r.state]}</td>
                   <td>

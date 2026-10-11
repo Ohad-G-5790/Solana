@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { Progress, StateBadge } from "@/components/ShowCard";
-import { explorerUrl, POLL_MS } from "@/lib/config";
+import { explorerUrl, FANS_PER_TICKET, POLL_MS } from "@/lib/config";
 import { dayLabel, short, timeLeft, fans } from "@/lib/format";
 import { ticketEuro, totalEuro, type Scale } from "@/lib/money";
 import { useMoney } from "@/components/Currency";
@@ -42,7 +42,9 @@ function ShowView() {
   const [tickets, setTickets] = useState<{ publicKey: PublicKey; account: TicketAccount }[]>([]);
   const [mine, setMine] = useState<TicketAccount | null>(null);
   const [now, setNow] = useState(0); // set from the chain clock on first poll
-  const [qty, setQty] = useState(1);
+  // the box keeps what is typed; the purchase uses it clamped to 1–10
+  const [qtyText, setQtyText] = useState("1");
+  const qty = Math.max(1, Math.min(10, Math.floor(Number(qtyText)) || 1));
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string; tx?: string; network?: boolean } | null>(null);
   /** The show as the recording has it: what the page shows when the chain has no account (or does not answer). */
@@ -225,7 +227,7 @@ function ShowView() {
             <div className="value">{timeLeft(Number(acct.date), now)}</div>
           </div>
           <div className="stat">
-            <div className="label">Ticket</div>
+            <div className="label">Ticket per fan</div>
             <div className="value">{fmt(ticketEuro(acct.ticketPriceLamports, scale))}</div>
           </div>
           <div className="stat">
@@ -291,10 +293,14 @@ function ShowView() {
           </div>
         ) : state === "onSale" || state === "confirmed" ? (
           <div className="row" style={{ marginTop: 10 }}>
-            <input className="input" type="number" min={1} max={10} value={qty} aria-label="Number of tickets" onChange={(e) => setQty(Math.max(1, Math.min(10, Number(e.target.value))))} />
+            <input className="input" type="number" min={1} max={10} value={qtyText} aria-label={`Tickets on chain (${FANS_PER_TICKET} fans each)`} onChange={(e) => setQtyText(e.target.value)} onBlur={() => setQtyText(String(qty))} />
             <button className="btn primary" disabled={busy} onClick={() => act("Purchase", () => buyTicket(wallet, address, qty))}>
-              Buy {qty} ticket{qty > 1 ? "s" : ""} · {fmt(totalEuro(Number(acct.ticketPriceLamports) * qty, scale))}
+              Buy for {fans(qty)} fans · {fmt(totalEuro(Number(acct.ticketPriceLamports) * qty, scale))}
             </button>
+            {/* the price above is per fan; a purchase on chain is a block of fans */}
+            <span className="micro muted">
+              The box counts tickets on chain; in this demo each one stands for {FANS_PER_TICKET} fans at {fmt(ticketEuro(acct.ticketPriceLamports, scale))} a fan.
+            </span>
           </div>
         ) : (
           <p className="muted small" style={{ marginTop: 6 }}>

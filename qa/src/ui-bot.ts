@@ -38,7 +38,7 @@ export const UI_CHECKS: { id: string; title: string }[] = [
   { id: "ux-create-tour", title: "creating a tour takes four answers, shows the route, the drive home and the money (Greenroom fee included) before anything is booked, and lets the band reorder it" },
   { id: "ux-booked-tour", title: "after booking, the dashboard shows your own tour in fans and euros: planned days, booked by you, what waits on whom, your show pages, your activity only, also on a phone" },
   { id: "ux-fast-paint", title: "every page shows its heading within 1.5 s even when the chain answers slowly" },
-  { id: "ux-phone-width", title: "no sideways scrolling at phone width (390 px)" },
+  { id: "ux-phone-width", title: "no sideways scrolling at phone width (390 px), and nothing in the header is cut off" },
   { id: "ux-names", title: "every button, link and field has an accessible name" },
   { id: "ux-headings-nav", title: "one main heading per page and the current page is marked in the navigation" },
   { id: "ux-plain-language", title: "band-facing pages speak plainly (no lamports, bps, PDAs or shell commands)" },
@@ -690,8 +690,19 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
         if (WALLET_PAGE(p)) await connect(page);
         await page.waitForTimeout(1500);
         const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        // a clipped page (overflow-x: clip) never scrolls, so the header's own controls are measured too
+        const clipped = await page.evaluate(() =>
+          Array.from(document.querySelectorAll(".public-top a, .public-top button, .public-top select, .topbar a, .topbar button, .topbar select"))
+            .filter((el) => (el as HTMLElement).offsetParent !== null && !el.closest("nav"))
+            .filter((el) => {
+              const r = el.getBoundingClientRect();
+              return r.left < -1 || r.right > window.innerWidth + 1;
+            })
+            .map((el) => ((el.textContent ?? "").trim() || el.getAttribute("aria-label") || el.tagName.toLowerCase()).slice(0, 24)),
+        );
         await shot(page, `phone${p.replace(/\//g, "-").replace(/-$/, "") || "-home"}`);
         if (over > 1) wide.push(`${p} +${over}px`);
+        if (clipped.length) wide.push(`${p} header cut off: ${clipped.join(", ")}`);
         await page.close();
       }
       return wide.length ? `pages scroll sideways: ${wide.join(", ")}` : null;

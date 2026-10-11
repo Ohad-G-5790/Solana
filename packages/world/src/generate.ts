@@ -51,6 +51,12 @@ function slug(s: string): string {
     .replace(/(^-|-$)/g, "");
 }
 
+/** A real act, with or without its "The". */
+function isRealBand(name: string): boolean {
+  const bare = name.toLowerCase().replace(/^the /, "");
+  return REAL_BAND_BLOCKLIST.has(bare) || REAL_BAND_BLOCKLIST.has(`the ${bare}`);
+}
+
 export function generateBands(rng: Rng, cities: City[], count: number, basePrice: number): Band[] {
   const used = new Set<string>();
   const bands: Band[] = [];
@@ -58,9 +64,12 @@ export function generateBands(rng: Rng, cities: City[], count: number, basePrice
   while (bands.length < count && guard++ < count * 50) {
     const adj = rng.pick(BAND_ADJ);
     const noun = rng.pick(BAND_NOUN);
-    const name = rng.pick(BAND_PATTERNS)(adj, noun);
+    let name = rng.pick(BAND_PATTERNS)(adj, noun);
     if (used.has(name) || name.length > 32 || REAL_BAND_BLOCKLIST.has(name.toLowerCase())) continue;
     used.add(name);
+    // "The Broken Mirrors" is the real "Broken Mirrors": renamed without a new draw, so every later band,
+    // crew member and fan keeps the key it has on chain
+    if (isRealBand(name)) name = `${name.replace(/^The /, "")} Revival`;
     const city = rng.pick(cities);
     const genre = rng.pick(GENRES);
     const draw = Math.round(rng.gauss(450, 350, 120, 2500));

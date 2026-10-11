@@ -14,12 +14,12 @@ Slide: the state machine `Proposed → On sale → Confirmed / Cancelled → Set
 "The deal is a program, not a promise: threshold, deadline and split are enforced on-chain. Cranks are permissionless and can only send money where the deal already says. Fees are cents, so thousands of small ticket transactions are fine. And a band's settled shows become a track record any venue agent can verify. Nothing here would work on a shared spreadsheet."
 
 ## 1:30 – 2:05 What we built in the hackathon
-"An Anchor program with 11 instructions and a full test suite. Band, venue, fan and crew agents that negotiate on a message bus; a deterministic planner always runs and Claude can refine decisions, with every answer validated before a transaction is built. A seed world of 136 real venues in 35 cities across five countries. A dashboard with the route, live feed and wallet ticket purchase. And a QA bot that scores each part and gates the release at 8.5 out of 10."
+"An Anchor program with 12 instructions and 15 integration tests, live on devnet. Band, venue, fan and crew agents that negotiate on a message bus; a deterministic planner always runs and Claude can refine decisions, with every answer validated before a transaction is built. A seed world of 212 real venues in 68 cities across 14 countries. A dashboard where a band books a tour from four answers with one wallet approval, then follows the route, ticket sales and payouts; and a band demo and a venue demo anyone can open without a wallet. And a QA bot that scores each part and gates the release at 8.5 out of 10."
 
 Slide: architecture diagram from [05-architecture.md](05-architecture.md).
 
 ## 2:05 – 2:40 Business and go-to-market
-"We start with venues of 150 to 1,500 capacity in Central Europe, where booking is still email. A venue agent costs nothing to run and brings a calendar and terms; bands follow because they get a bookable route in minutes. Revenue is a small protocol fee on settled shows and premium placement in the crew marketplace. Next: USDC tickets, a venue check-in before settlement, dynamic pricing, and an open message format so any agent framework can book into the same program."
+"We start with venues of 150 to 1,500 capacity in Central Europe, where booking is still email. A venue agent costs nothing to run and brings a calendar and terms; bands follow because they get a bookable route in minutes. Revenue is a 10% fee on every show that is played, taken from the band's share at settlement (a cancelled show refunds every fan and pays no fee), plus premium placement in the crew marketplace. Next: USDC tickets, a venue check-in before settlement, dynamic pricing, and an open message format so any agent framework can book into the same program."
 
 ## 2:40 – 3:00 Close
 "Greenroom: tours that book themselves, with the deal on-chain. The repo, the devnet program and the demo are in the submission. Thank you."

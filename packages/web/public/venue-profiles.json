@@ -570,9 +570,9 @@
    "authority": "AyppRDtmUy8jVG5KCGvKFAE3raChuV9aGo6dNfEVLKoE",
    "profile": "2PWU1kuED5poR6ZLHai2UzUk98iKoGN6wu2Co1q7y3ph"
   },
-  "vooruit-ghent": {
-   "authority": "B3nHvy6n1jz639pfrpPPXiejHU49hMXVPovaQ9ecW4mW",
-   "profile": "erbcVqdoTBbpBscMQyZjJ92rDErbaCFDkrfR45mgihf"
+  "viernulvier-ghent": {
+   "authority": "2h8NeWFZFs14iiqWffPYgQW92icau6gfgjLZbd1KTgbk",
+   "profile": "2nfPCKntdM2TurvAZrjCwtR2hAjxZEAoskaqQWU15v8y"
   },
   "reflektor-liege": {
    "authority": "7Nf5ErqfmbdTHYfeRTAzKD72KRHK3XC4B8KtYBGbLAb8",
@@ -769,6 +769,86 @@
   "posten-odense": {
    "authority": "Ai3QnfjyZcj4PTJvaY7msU9P6Y43J4wg4QjocAB3pzFN",
    "profile": "GmezNZhVwqMc2oVh6LTGj1qQYbjLoC6NXuX6WJMDc2f2"
+  },
+  "le-forum-liege": {
+   "authority": "7zRiZMVCFnipVqy1sQat44Ws9gmkCJv53nq6grY2SYnJ",
+   "profile": "GTvWYqbNaqukfzyEWm37N1x6MU3dzv2zXtYhmsvU6Ux9"
+  },
+  "annabel-rotterdam": {
+   "authority": "Dbwr1t2KCGMMFzKRcig8xJ4EoXuwmMCQAQzY2Wy5A8X5",
+   "profile": "BpFX8pgnJTwFsn66X4FZAcHKWM5x1XtnHau4pB6kd2fW"
+  },
+  "ekko-utrecht": {
+   "authority": "3DMsW1eotdYj6tMV1cZJg1EJTAPAkAdLF43GmQ6c9MQZ",
+   "profile": "CpzJKuszqJ16UqBFJsEwWc9yrn1X6LpHEpyYESxmNptR"
+  },
+  "paradox-tilburg": {
+   "authority": "3qn5zJQjraLBoaBwzNNR78auJMX9g6ZywxXqdXNf7yaz",
+   "profile": "7GWGoDd7HgbDJpkEiLuMDrqcmyQL4agyHsPPYLtdY1Ct"
+  },
+  "simplon-groningen": {
+   "authority": "EVVR7vhHPESxgMG37znMN5ApA2RsZQ7wF6HxUgUsdXtm",
+   "profile": "J9uGKdgzHsSVdkgHUBV21iARYSYH7EnAzAXVdi7HN7U2"
+  },
+  "merleyn-nijmegen": {
+   "authority": "97EHX33AZiNuGmgEBXhHrnoyWjqiBTJmossdofn2wSGD",
+   "profile": "NgW3X1nWZHVyEPX8A5vNfh7gEvpGEnSUxgirA1twhBU"
+  },
+  "bierhubeli-bern": {
+   "authority": "ByVpLAC7tQbnQEKkKEkEwNkFxykbenHFs5MorenCoGut",
+   "profile": "EFWWaowvphkxbqC4kftzzSfHzXY3wGd4hkumZVkVncyC"
+  },
+  "atlantis-basel": {
+   "authority": "2nbxb4Z4qgjjghasjKdSfzCA3kDHSiJRVi8zVbasBHY1",
+   "profile": "2EVKC4hwibN6NJ7bLFiRdeUpD5v7fJxkHqKer4aP1iFz"
+  },
+  "alhambra-geneva": {
+   "authority": "2SQKdc44N546EEERHyEAUJ2RAHf5s797jo1wtuhD1nyL",
+   "profile": "6NwKsNQBuPMkTjSWWSiPu7gN2N6PPB7DkXcFarVRhep7"
+  },
+  "le-romandie-lausanne": {
+   "authority": "4Pzr4SgfK1ezWHHUiRaguMKfF3KpAe2n9bmcz4XPzW3m",
+   "profile": "5DHj3KX39R3wPALdbZWkNUjVcUN9QNxsdy7WhMjNN7WA"
+  },
+  "tabacka-kulturfabrik-kosice": {
+   "authority": "AJVTUkrMhKiNW77Xe6h1yis2yrrqrVEbd9EzEtRAv7rs",
+   "profile": "J8XVguVoQHWG1X6r9wbg4SqjMEbTz2pyeHXyKXivmPAp"
+  },
+  "ih-rendezvenykozpont-szeged": {
+   "authority": "PPNoqgMzrA8oe4bGiMzuve4kjMZ23jwkwELFNqgmRZ9",
+   "profile": "7NwPFeME4E761KAdobygV2nWVCyhjS6HyewniBETKQfd"
+  },
+  "estragon-bologna": {
+   "authority": "BUCgeYT6DSNV9pvYivGCYQguKst2DvSYJ99tZt7QH2Hi",
+   "profile": "FKtHWnUrMubp5oEAXN81SFeXPZMywMzW7RWZ22N7Lnzc"
+  },
+  "largo-venue-rome": {
+   "authority": "61eghCZEFbAqgKisahz6JpFLB5x1ArDKwb1BD1WHqLFa",
+   "profile": "HQw6HvMBeNUWTDKwDwVmURmWRMU7H37Juapszxk7RqGL"
+  },
+  "spazio211-turin": {
+   "authority": "5fQQk3U9enAAELostKoGyzgvFEwoVMNi3tbKapRN355C",
+   "profile": "7RqfPoBtubZuaRtTzyuc2zgVmQH6oEgK126wjQ4rkJqS"
+  },
+  "tender-club-florence": {
+   "authority": "Fw15eb7r5EQjR5Wra55fUQtic599D1rPfpgtYzssNfuA",
+   "profile": "6Yqah1jHYzyKnZKAMQTxCEsvmNmP12TGnpc7wB2HaPya"
+  },
+  "pekarna-maribor": {
+   "authority": "9urLBHhYGjEKjT6VqMRfAUHRbm1p77gr9fsjLg8DjHfr",
+   "profile": "7QruyA6cpvC5Xd6ChTnp7V81fL3Q45CARhhdCfbhdwtY"
+  },
+  "16-toneladas-valencia": {
+   "authority": "4DGrJEeyu9Fg1Lu77Puqs1n77AAwUw6xQq4p2ZP2PLxp",
+   "profile": "58Z2egXfhrTvGychqgwqHEwmShopBmAWMnWcGhagQ1Wb"
+  },
+  "bilborock-bilbao": {
+   "authority": "8t4uFQChsR4V1YvroU7orMm9ZavJnnBS46tzaarwVenX",
+   "profile": "2Z6ipbBsfurxD2yzQnRKX36Waqgnue7RYv21N4gtb2yj"
+  },
+  "dexter-odense": {
+   "authority": "mmR3qp9HS1VXd4nNWzsop6Xk3dTQkFUu53p65vZsg33",
+   "profile": "5g2djx2nsxqMTPdvPVYreAmnXvDdoYGERL13iJHJehSy"
   }
  }
 }

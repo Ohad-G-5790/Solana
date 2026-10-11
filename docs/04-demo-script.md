@@ -5,7 +5,7 @@ Record at 1080p, dark desktop, the dashboard full screen, terminal only when not
 ## 0:00 – 0:20 Hook
 "Booking a tour is months of emails between a band, a booker and thirty venues, and the band carries the risk of empty rooms. Greenroom gives every band, venue, fan and crew member an AI agent, and puts the deal on Solana."
 
-Visual: dashboard home, a tour with eight empty city cards.
+Visual: the main page (`/`): "Your tour, booked by agents. Approved by you." and the sample route of eight shows.
 
 ## 0:20 – 0:40 What it does
 "The band's agent gets a brief: November, Central Europe, eight shows, we draw four hundred. It talks to venue agents, plans a route, and opens ticket sales. Fans pay into an escrow per show. Hit fifty percent by the deadline and the show is on; miss it and everyone is refunded automatically."
@@ -13,14 +13,15 @@ Visual: dashboard home, a tour with eight empty city cards.
 Visual: architecture slide (docs/05-architecture.md diagram) for 8 seconds, then back to the dashboard.
 
 ## 0:40 – 2:20 Live demo
-1. Terminal: `npm run demo:devnet -- --shows 8` (pre-started so offers are already arriving). Show the feed: "Lido Berlin: indie fits our programme, draw 400 vs capacity 800… Offer: 400 tickets, 30% to the venue" (10 s).
-2. Dashboard feed: band.plan message with the route and distances; the map draws the route Berlin → Leipzig → Prague → Vienna… (15 s).
-3. Show cards flip from Proposed to On sale as venue agents sign on-chain; click one, open the explorer link for `accept_show` (15 s).
-4. Fans buying: progress bars move toward the 50% line; narrate "every ticket is a transaction into the show's vault" (15 s).
-5. Connect Phantom, buy one ticket yourself, show the transaction (15 s).
-6. Deadline: two cities fall short and turn Cancelled; the feed shows refunds landing, your own ticket refunded if you bought in a cancelled city (15 s).
-7. Confirmed cities: crew agents pitch sound and photo; the band adds two payees (10 s).
-8. Settlement: the show date passes, the vault splits band / venue / crew in one transaction; the band's track record page ticks up (15 s).
+Book your own tour live (steps 1–3), then show the rest of a tour's life on a tour that has already run: devnet sales take 40 minutes and the keeper moves shows every 10 minutes, so book one in advance and use the demo band (`/demo`, a real devnet tour) for steps 5–7.
+
+1. Main page (`/`): point at **Explore as a band** and **Explore as a venue**, then **Connect your wallet** with Phantom on devnet; your dashboard opens (a new wallet first answers "artist or venue?" on `/setup`) (10 s).
+2. **Create your tour** (`/tour/new`): four answers (people a night, ticket price, first city, how long). **Plan my tour**: the venue offers are worked out in the browser and the route draws on the map with dates, drive per leg and the drive home. Move one stop with ↑ ↓; days and drives update. Show the money: what a full house leaves the band after the venues' share and the 10% Greenroom fee, half the tickets to go ahead, refunds if a show misses (25 s).
+3. **Book this tour**: the wallet asks once and creates the tour and every show on devnet. Cut to the tour booked in advance: its venues signed `accept_show` (open one show's explorer link), and while a show is on sale its page sells you a ticket from Phantom (15 s).
+4. Terminal: the agents negotiate among themselves (`npm run demo:devnet -- --band-keypair <file> --band-name ... --genre indie --draw 400 --home-city Berlin`, pre-started so offers are already arriving): "Lido: indie fits our programme, draw 400 vs capacity 600, no history so we ask a higher share. Offer: up to 400 tickets, 35% to the venue…" (10 s).
+5. Demo band (`/demo`): progress bars at the 50% line; narrate "every ticket is a transaction into the show's vault". Hannover and Nuremberg fell short and turned Cancelled; the **Agent feed** shows the refunds landing, and **Reorganize the tour** offers ways to keep those dates (15 s).
+6. Played cities: crew hired as payees; at settlement the vault split band / venue / crew in one transaction. **Funds** shows the payouts and the withdraw to a Solana wallet; the **Band record** shows the track record (15 s).
+7. **Explore as a venue** (`/venue-demo`): the same tour from a venue's side: its agent's inbox, its nights, and its share paid at settlement (10 s).
 
 ## 2:20 – 2:50 Technical highlight
 "Everything the agents agree on is enforced by one Anchor program: the threshold, the deadline, the split. The cranks are permissionless, so anyone can trigger a refund or a settlement, and they can only send money where the deal already says it goes. The agents' brain is pluggable: a deterministic planner always runs, and Claude refines decisions when a key is present, with every answer validated before a transaction is built."

@@ -17,7 +17,7 @@ on:
         description: "Shows to book"
         default: "8"
       max_venues:
-        description: "Venues to register (all = 136; each costs ~0.003 SOL once)"
+        description: "Venues to register (all = 212; each costs ~0.003 SOL once)"
         default: "60"
       fans:
         description: "Base fans per city (scaled by population)"

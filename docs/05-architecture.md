@@ -12,8 +12,8 @@
                          │               │               │
 ┌────────────────────────┴───┐  ┌────────┴────────┐  ┌───┴────────┐  ┌────────────┐
 │ Band agent                 │  │ Venue agents    │  │ Fan sim    │  │ Crank      │
-│ brief → request → plan →   │  │ offer / decline │  │ 60 fans    │  │ confirm,   │
-│ propose → hire crew        │  │ accept / reject │  │ per city   │  │ cancel,    │
+│ brief → request → plan →   │  │ offer / decline │  │ fans by    │  │ confirm,   │
+│ propose → hire crew        │  │ accept / reject │  │ city size  │  │ cancel,    │
 └────────────┬───────────────┘  └────────┬────────┘  └─────┬──────┘  │ refund,    │
              │          message bus (transcript.jsonl)      │         │ settle     │
              └──────────────────────┬────────────────────────┘         └─────┬──────┘
@@ -32,16 +32,16 @@
 |---|---|---|
 | Program | `programs/greenroom` (Rust, Anchor 1.2.1) | deal terms, escrow, state machine, payouts. Spec: [01-program-spec.md](01-program-spec.md) |
 | SDK | `packages/sdk` | PDAs, instruction wrappers, account fetchers, deterministic wallets, vendored IDL |
-| World | `packages/world` | `data/venues.json` loader (136 real venues in 35 cities), generators for 100 bands, 100 crew per city, fans per city |
-| Agents | `packages/agents` | message bus, brain, planner, band approvals and replacement options, band/venue agents, fan sim, crew offers, crank, orchestrator, CLI |
-| Dashboard | `packages/web` | the band's view: approvals, attention list, route with drive times, show health, venue finder, route planner, live feed, track record, wallet buy/refund |
+| World | `packages/world` | `data/venues.json` loader (212 real venues in 68 cities across 14 countries; the 76 of the second wave have approximate coordinates, `geo_precision: "approx"`), generators for 100 bands, 100 crew per city, and fans per city (a base, 60 in agent runs, scaled by the square root of the city's population in millions, 0.35× to 2×). Later waves are generated from their own seed stream, so the keys of venues already on-chain never change |
+| Agents | `packages/agents` | message bus, brain, planner, band approvals and replacement options, band/venue agents, venue offer rule (`offers.ts`), fan sim, crew offers, crank, keeper, orchestrator, CLI |
+| Dashboard | `packages/web` | `components/Dashboard.tsx` is the band's view, used by `/dashboard` (the wallet's band) and `/demo` (the demo band): attention list, route with drive times, show health. Around it: tour booking (`/tour/new`) and reorganizing (`/tour/reorganize`), approvals, venue finder, route planner, live feed, track record, Funds, wallet buy/refund, the agent form, a venue's page (`/venue`) and the venue demo (`/venue-demo`) |
 | QA | `qa/` | automated checks + rubric judge → weighted score, five-loop limit; UI bot (Chromium) for the user-experience score |
 
 ## How a tour happens
 
 1. **Brief.** The band agent is told countries, number of shows, window, draw, target price.
 2. **Request.** It broadcasts a `tour.request` with its on-chain track record (settled shows, tickets sold).
-3. **Offers.** Every venue agent in those countries evaluates fit (genre, draw vs capacity, history) and answers with an offer (capacity, share in bps, minimum price, free days) or declines.
+3. **Offers.** Every venue agent in those countries checks fit. The rule (`venueOfferHeuristic` in `packages/agents/src/offers.ts`, also used by the browser booking and the keeper) offers only when the band's draw fills at least half the room and no more than the room (`MIN_FILL` 0.5, `MAX_FILL` 1), and then only if the genre fits its programme, the band has a strong track record (three or more settled shows averaging at least half its draw), or the draw fills at least 80% of the room. The agent answers with an offer (capacity, share in bps, minimum price, free days) or declines with the reason. With Claude enabled the venue's answer is checked against the same bounds (share 25–40%, never more than the room) before it is used.
 4. **Band approves venues.** The band agent publishes an `approval.request` with every offer scored for fit and the drive from home; the planner's picks plus a few backups are recommended. The band answers in the dashboard (or auto-pilot takes the recommendation).
 5. **Plan.** From the approved venues only, the band agent keeps the best offer per city, ranks cities, orders them geographically (nearest neighbour + 2-opt), assigns days with a rest day after every third show and a travel day before any leg over 9 hours of driving, and respects availability. Claude, when enabled, may reorder or drop cities; the deterministic planner re-validates everything.
 6. **Band approves the route.** A second `approval.request` carries the itinerary, drive per leg, days off and money at threshold and sellout. Dropping stops triggers a re-plan; declining books nothing.
@@ -61,7 +61,7 @@ The hosted dashboard is static, so a band books without any server of ours:
 | Four answers → plan | `packages/web/src/lib/book.ts` `planFromAnswers` | runs the venue offer heuristic (`packages/agents/src/offers.ts`, pure) for every registered seed venue, then the planner; the route preview is the band's approval |
 | Venue keys | `packages/web/public/venue-profiles.json` (regenerate with `npx tsx src/export-venue-profiles.ts` in `packages/agents`) | venue id → authority and profile PDA, so the browser never scans program accounts |
 | Book | `bookTour` | `create_tour` plus one `propose_show` per stop, packed into as few transactions as fit, signed in one wallet prompt |
-| Keeper | `packages/agents/src/keeper.ts`, `.github/workflows/keeper.yml` | every 10 minutes on Actions: registers missing seed venues, answers proposed shows with the seed venue keys (deterministic, demo only) using the venue offer rule: share, price, capacity, threshold, no double booking (`venueTermsProblems`), simulates fans only for fair shows and within a per-run budget (ticket rent included), runs the crank (confirm, cancel, refund, settle); pauses fans when the demo wallet runs low |
+| Keeper | `packages/agents/src/keeper.ts`, `.github/workflows/keeper.yml` | every 10 minutes on Actions: registers missing seed venues (up to `--register`, 40 a run by default; a manual run of the workflow takes it as the `register` input), answers proposed shows with the seed venue keys (deterministic, demo only) using the venue offer rule: share, price, capacity, threshold, no double booking (`venueTermsProblems`), simulates fans only for fair shows and within a per-run budget (ticket rent included), runs the crank (confirm, cancel, refund, settle); pauses fans when the demo wallet runs low |
 
 The keeper holds only the demo wallet (an Actions secret) and the seed venues' deterministic demo keys; it never holds a band's key. Everything it does besides accepting is a permissionless crank.
 

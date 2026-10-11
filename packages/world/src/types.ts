@@ -41,7 +41,8 @@ export interface Venue {
   capacity: number;
   lat: number;
   lng: number;
-  geo_precision?: "venue" | "city";
+  /** venue: OpenStreetMap; city: the city centre; approx: typed from model knowledge, roughly at the venue. */
+  geo_precision?: "venue" | "city" | "approx";
   genres: Genre[];
   website?: string;
   notes?: string;

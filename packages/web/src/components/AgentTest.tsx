@@ -85,7 +85,10 @@ export function VenueInbox({ rules, requests = SAMPLE_REQUESTS, limit }: { rules
   const fmt = useMoney();
   const rows = requests.map((r) => ({ r, d: venueDecides(rules, r) }));
   const offers = rows.filter((x) => x.d.offer);
-  const shown = limit ? rows.slice(0, limit) : rows;
+  // compact: the first answers, the rest on demand
+  const [all, setAll] = useState(false);
+  const first = limit ?? 6;
+  const shown = all ? rows : rows.slice(0, first);
   // the agent's pick, on top: who to say yes to first (a demo: approving marks them, nothing is sent)
   const picks = recommendRequests(rules, rows);
   const picked = new Set(picks.map((x) => x.r.band));
@@ -97,13 +100,13 @@ export function VenueInbox({ rules, requests = SAMPLE_REQUESTS, limit }: { rules
         fictional bands.
       </p>
       <Recommendation
-        title={approved.size ? `You approved ${approved.size} night${approved.size === 1 ? "" : "s"}` : `Say yes to these ${picks.length} first`}
-        lead="The nights that fill your room, pay you the most and come with a record."
+        title={approved.size ? `You signed ${approved.size} night${approved.size === 1 ? "" : "s"}` : `Sign these ${picks.length} first`}
+        lead={`Your agent offered ${offers.length} nights by your rules; these fill your room, pay you the most and come with a record. Signing puts their tickets on sale (in the demo, nothing is sent).`}
         items={picks.map(({ r, d, fillPct }) => ({
           key: r.band,
           label: (
             <>
-              {r.band} {approved.has(r.band) ? <span className="badge rec">approved</span> : null}
+              {r.band} {approved.has(r.band) ? <span className="badge rec">signed</span> : null}
             </>
           ),
           why: `fills ${fillPct}% of your room · ≈ ${fmt(d.venueEuro)} for you at a full house · ${r.showsPlayed ? `${r.showsPlayed} shows played` : "a new band"}${rules.genres.includes(r.genre) ? ` · ${r.genre}, on your programme` : ""}`,
@@ -112,7 +115,7 @@ export function VenueInbox({ rules, requests = SAMPLE_REQUESTS, limit }: { rules
         action={
           approved.size ? null : (
             <button className="btn primary small" onClick={() => setApproved(new Set(picked))}>
-              Approve these {picks.length}
+              Sign these {picks.length}
             </button>
           )
         }
@@ -125,7 +128,7 @@ export function VenueInbox({ rules, requests = SAMPLE_REQUESTS, limit }: { rules
             </span>
             <div>
               <b>
-                {r.band} {picked.has(r.band) ? <span className="badge rec">{approved.has(r.band) ? "approved" : "recommended"}</span> : null}
+                {r.band} {picked.has(r.band) ? <span className="badge rec">{approved.has(r.band) ? "signed" : "recommended"}</span> : null}
               </b>
               <span className="small muted">
                 {r.genre} · {r.draw.toLocaleString()} people · {fmt(r.priceEuro)} · {r.showsPlayed ? `${r.showsPlayed} shows played` : "no record yet"} · from {r.homeCity}
@@ -141,6 +144,11 @@ export function VenueInbox({ rules, requests = SAMPLE_REQUESTS, limit }: { rules
           </li>
         ))}
       </ul>
+      {rows.length > shown.length ? (
+        <button className="btn outline small" style={{ marginTop: 10 }} onClick={() => setAll(true)}>
+          Show all {rows.length} answers
+        </button>
+      ) : null}
     </div>
   );
 }

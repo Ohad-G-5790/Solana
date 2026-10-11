@@ -14,10 +14,10 @@ Built for the Colosseum Crypto World's Fair hackathon (Solana track), October 20
 
 | Part | Where | Status |
 |---|---|---|
-| Anchor program: profiles, tours, shows with escrow vaults, tickets, threshold/refund/settlement cranks, crew payees | `programs/greenroom` | 11 instructions, 13 integration tests on a local validator; deployed on devnet |
+| Anchor program: profiles, tours, shows with escrow vaults, tickets, threshold/refund/settlement cranks, crew payees | `programs/greenroom` | 12 instructions, 15 integration tests on a local validator; deployed on devnet |
 | Agents: band, venues, fans, crew, crank, message bus, pluggable brain (heuristic or Claude) | `packages/agents` | end-to-end demo on localnet and devnet |
-| Seed world: 136 real venues in 35 cities across DE/AT/FR/PL/CZ, 100 generated bands, 100 crew and 60 fans per city | `packages/world`, `data/venues.json` | deterministic |
-| Dashboard for the band: connect a wallet, create a tour from four answers and book it with one approval, approvals (venues, route, replacement shows), route with drive times (round trips home, reorder or drop stops before booking), show health, venues by country → city → room, route planner, agent feed, wallet buy/refund, track record with a 0–10 reputation | `packages/web` | Next.js, design per `docs/DESIGN.md`; live on GitHub Pages |
+| Seed world: 212 real venues in 68 cities across 14 countries (DE, AT, FR, PL, CZ, BE, NL, CH, SK, HU, IT, SI, ES, DK; at least two venues per city; the 76 added in the second wave have approximate coordinates, see the file's `disclaimer`), 100 generated bands, 100 crew per city, and fans per city (a base, 60 in agent runs, scaled by the square root of the city's population) | `packages/world`, `data/venues.json` | deterministic |
+| Dashboard: connect a wallet, create a tour from four answers and book it with one approval, approvals (venues, route, replacement shows), route with drive times (round trips home, reorder or drop stops before booking), show health, reorganize a tour after cancellations, venues by country → city → room, route planner, agent feed, wallet buy/refund, Funds (payouts and withdraw), track record with a 0–10 reputation, an agent form, a venue's own page, and two demos without a wallet (a band and a venue) | `packages/web` | Next.js, design per `docs/DESIGN.md`; live on greenroomtours.com (Cloudflare), mirrored on GitHub Pages |
 | Keeper: lets seed venues accept, fans buy, and the crank confirm, refund and settle the shows bands book from the browser | `packages/agents/src/keeper.ts` | GitHub Actions, every 10 minutes |
 | QA bot: automated checks + rubric judge, weighted score, pass at 8.5, five-loop limit; UI bot that walks the dashboard in Chromium as a band would | `qa/` | `npm run qa`, `npm run ui-bot` |
 
@@ -28,7 +28,7 @@ Requirements: Node 20.18+, Rust 1.89+, Solana CLI 4.x, Anchor CLI 1.2.1. Windows
 ```bash
 git clone https://github.com/Ohad-G-5790/Solana.git greenroom && cd greenroom
 bash scripts/setup.sh                 # Windows: powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
-npm run test:program                  # program tests on a local validator (~2 min)
+npm run test:program                  # program tests on a local validator (~90 s)
 npm run demo:fast -- --keep           # agents book a tour end to end on a local validator (~4 min), validator stays up
 npm run dev -w @greenroom/web         # dashboard (reads devnet by default; see below for the local validator)
 ```
@@ -40,24 +40,25 @@ npm run dev -w @greenroom/web         # dashboard (reads devnet by default; see 
 No command line needed. On the [live site](https://greenroomtours.com):
 
 1. In Phantom (or Solflare), create an account for the band, switch it to Solana devnet (Phantom: Settings → Developer settings → Testnet mode) and give it a little devnet SOL.
-2. **Connect wallet.** Before that the site shows nothing personal; after it, the dashboard is that wallet's band. A wallet without a band profile is sent to the **Set up your band** page (`/setup`: name and genre, one approval of about 0.002 SOL), from every band page, and goes on to its dashboard once the profile is on-chain.
-3. **Create your first tour.** Four answers: how many people you bring (100, 200, 500, 1,000, 2,500 or 5,000), the ticket price, the first city, and how long the tour is (7 to 30 days).
-4. **Plan my tour.** The venue agents' offers are computed in the browser and the route appears on the map with dates, drive per leg and days off. Nothing is booked yet; change any answer and plan again.
+2. **Connect your wallet** (on the main page, or the top bar). Before that the site shows nothing personal; after it, `/dashboard` opens with that wallet's band. A wallet with no profile is sent to `/setup` from every band page, which first asks **artist or venue**: an artist gives the band's name and genre, a venue its name, city and standing capacity (one approval of about 0.002 SOL each). Once the profile is on-chain a band goes on to `/dashboard`, a venue to `/venue`.
+3. **Create your first tour** (`/tour/new`). Four answers: how many people you bring (100, 250, 500, 1,000, 2,000 or another number from 20 to 20,000), the ticket price (10 to 50 €, or your own up to 200 €), the first city (and whether to finish near it), and how long the tour is (7, 10, 14, 21 or 30 days).
+4. **Plan my tour.** The venue agents' offers are computed in the browser and the route appears on the map with dates, drive per leg, days off and the drive home, then the money: what a full house leaves the band after the venues' share and the 10% Greenroom fee, that each show goes ahead at half the tickets, and that fans are refunded if it misses. Nothing is booked yet; change any answer and plan again.
 5. **Book this tour.** Your wallet asks once and creates the tour and every show on devnet.
 
 From there it runs by itself: the **keeper** workflow (`.github/workflows/keeper.yml`, every 10 minutes on GitHub Actions, using the demo wallet secret) lets the seed venues sign the shows whose terms they would offer themselves (and decline the rest), simulates fans buying (each show sells at most 40 tickets of at most 200 €, and each run spends at most 0.3 SOL, ticket rent included), confirms or cancels each show at its deadline, refunds cancelled ones and settles the rest. Devnet clocks are compressed: sales run 40 minutes, each show sells a 5% sample of the room (12–40 tickets) at 1 € = 0.00001 SOL of play money. The seed venues' and simulated fans' keys derive from the public world seed, so they are demo keys for devnet only; the keeper refuses to run on mainnet and caps what the demo wallet spends on fans per run. Follow it on the Dashboard and in the **Agent feed**, which tells the tour in four phases (planning, booking, ticket sales, results): who said what (your agent, each venue, the fans, the settlement), one running line per show for ticket sales, and the latest few messages per phase with the rest a tap away. The negotiation (every venue's offer or decline with its reason, and your agent's plan) is recorded in the browser that booked the tour.
 
 The route preview asks whether the tour should finish near the first city (the default: the stop closest to home is played last) and lets you move stops earlier or later or drop them; days, drives and the drive home update as you go, compared with the agent's suggestion. The **Band record** shows a 0–10 reputation computed only from the on-chain record (fans per played show and shows played, both on a log scale: a stadium star with hundreds of shows is a 10). The `devnet-demo` workflow with `band = mine` and `history = only` plays a short past tour as your band to build that record.
 
-Visitors land on a short pitch (today versus with Greenroom, how it works, potential partners) with a large "This is a demo version" email sign-up for the full release; the app's menu appears once a wallet connects or they explore the demo band, and inside the app a slim notice keeps the sign-up at hand. Sign-ups land in a Google Sheet through a small Apps Script web app: paste `scripts/signup-sheet.gs` into the sheet (Extensions → Apps Script), deploy it as a web app that anyone can call, and put its URL in the repository variable `GREENROOM_SIGNUP_URL`. Each sign-up becomes a row (time, email, source), repeats are added once. Partner logos are round icons in `packages/web/public/partners/`, listed in `PARTNERS` in `components/Landing.tsx`. Solana, Phantom, Solflare, Backpack, Squads and Jupiter come from the MIT-licensed `@web3icons/core` package; Superteam Germany, Fuse Wallet, Pigeoning Productions, Nomadz and Bonk were cropped from the logos those partners supplied. Any other endpoint that takes a POSTed `email` field (Formspree and the like) works too; without one the notice shows without the form.
+Visitors land on the main page (`/`): a hero with a large "This is a demo version" email sign-up for the full release, **Explore as a band** (the demo band, `/demo`), **Explore as a venue** (`/venue-demo`), **Follow us on X** ([@GreenRoomTours](https://x.com/GreenRoomTours)) and a **Connect your wallet** card that opens `/dashboard`; below it a short pitch (today versus with Greenroom, how it works, potential partners) and a FAQ section that links to `/faq`. Prices follow a currency menu (EUR, USD, SOL, BTC). The app's menu appears once a wallet connects or a demo is opened, and inside the app a slim notice keeps the sign-up at hand. Sign-ups land in a Google Sheet through a small Apps Script web app: paste `scripts/signup-sheet.gs` into the sheet (Extensions → Apps Script), deploy it as a web app that anyone can call, and put its URL in the repository variable `GREENROOM_SIGNUP_URL`. Each sign-up becomes a row (time, email, source), repeats are added once. Partner logos are round icons in `packages/web/public/partners/`, listed in `PARTNERS` in `components/Landing.tsx`. Solana, Phantom, Solflare, Backpack, Squads and Jupiter come from the MIT-licensed `@web3icons/core` package; Superteam Germany, Fuse Wallet, Pigeoning Productions, Nomadz and Bonk were cropped from the logos those partners supplied. Any other endpoint that takes a POSTed `email` field (Formspree and the like) works too; without one the notice shows without the form.
 
 Developers can still run the agents as their own band from a terminal (`npm run demo:devnet -- --band-keypair <file> --band-name ... --genre ... --draw ... --home-city ... --approve`); keep key files out of the repository.
 
 ### Platform fee, agents and the venue view
 
-- **10% platform fee.** Every booked show carries one more payee: 10% of the ticket money to the Greenroom platform wallet, paid at settlement (out of the band's share, through the program's `add_payee`). Cancelled shows still refund every fan in full, so the fee is only paid on shows that are played. The receiving wallet is configuration, never a code default: the workflows use Greenroom's platform wallet `VWmCwdcsueHfRemR2jKfxCvBTfzzr1R7aQpZrkN112a` unless the repository variable `GREENROOM_PLATFORM_WALLET` names another, for the dashboard build (`NEXT_PUBLIC_PLATFORM_WALLET`) and the devnet runs (`GREENROOM_PLATFORM_WALLET`, or `--platform-wallet` on the agents CLI). A local build or run without one books shows without the fee.
-- **Create an agent in a few clicks** (`/agents/new`): a band agent (genre, home city, draw, price, longest drive) or a venue agent (city, capacity, genres, minimum price, share). It tries its first deals right away with the same rules the agents use on devnet; the tour wizard starts from the newest band agent. In the demo, agents live in the browser.
-- **Venue demo** (`/venue-demo`): the venue that played the recorded tour's best-selling show, from its side: its agent's inbox (sample band requests answered by its rules), the night signed on devnet with how it was agreed and who got the money, and its next four weeks.
+- **10% platform fee.** Every booked show carries one more payee: 10% of the ticket money to the Greenroom platform wallet, paid at settlement (out of the band's share, through the program's `add_payee`). Cancelled shows still refund every fan in full, so the fee is only paid on shows that are played. The receiving wallet is Greenroom's platform wallet `VWmCwdcsueHfRemR2jKfxCvBTfzzr1R7aQpZrkN112a`. The dashboard has it as its default in `packages/web/src/lib/config.ts` (Cloudflare's build gets no `NEXT_PUBLIC_*` settings); a build can name another with `NEXT_PUBLIC_PLATFORM_WALLET`, and only an explicitly empty value books shows without the fee. The workflows pass the same wallet unless the repository variable `GREENROOM_PLATFORM_WALLET` names another, to the dashboard builds (`NEXT_PUBLIC_PLATFORM_WALLET`) and the devnet runs. The agents CLI has no default: it takes `--platform-wallet` (or `GREENROOM_PLATFORM_WALLET`), and a local agents run without one books shows without the fee.
+- **Create an agent in a few clicks** (`/agents/new`): a band agent (genre, home city, draw with an "Other number" box, ticket price with a "More than €50" box, longest drive) or a venue agent (city, room size with an "Other size" box, genres, lowest ticket price with a "More than €50" box, share of 25, 30 or 35% or a custom one). Its name ends with the band or venue it works for (`Booker_TanteJu`). Once created it shows a preview of its first deals, worked out by the same rules the agents use on devnet, and ends in an email sign-up to get it live with the full version: no agent runs for it in the demo. Agents are kept in the browser (`/agents` lists them); the tour wizard starts from the newest band agent.
+- **Venue demo** (`/venue-demo`): an app with its own menu (Dashboard, Nights, Funds, Your agent) for a venue that played the recorded tour (of the settled shows, the one whose room fit the crowd best). Its agent books for profit (weekends for the acts that fill the room and earn the most) and still gives smaller artists a stage on weeknights. The Dashboard has the agent's inbox (sample band requests answered by its rules), the next two weeks, and the night signed on devnet with how it was agreed and who got the money; Nights is an irregular six-week calendar (Mondays closed, house club nights, private hires, free nights); Funds is the venue's payout; Your agent is the agent form filled in for that venue.
+- **Funds** (`/funds`, and `/venue-demo/funds` for the venue): what the played shows paid at settlement, show by show, and a withdraw to any Solana wallet. In the demos the withdraw is simulated; with your own wallet it sends real devnet SOL after you approve it. A venue wallet sees its venue's payouts. A bank account is shown as coming in the full version.
 
 **Renaming a band.** `rename_band` changes a band's name on-chain and keeps its record. The **program-upgrade** workflow (Actions) builds and tests the program, upgrades it on devnet with the upgrade authority's key (repository secret `GREENROOM_UPGRADE_AUTHORITY`; it stops before spending anything if that key is not the authority or its balance cannot cover the temporary upgrade buffer), then renames the band in `GREENROOM_BAND_WALLET` to its `rename_to` input. Locally: `npm run rename-band -w @greenroom/agents -- --wallet <band key> --name "Son of a Pigeon"`.
 
@@ -91,18 +92,41 @@ npm run deploy:devnet
 npm run demo:devnet -- --shows 8 --history
 ```
 
-The public devnet RPC rate-limits bursts, so the agents slow down off-localnet (one transaction at a time, short pauses) and retry transient errors; a run of 8 shows takes about 10 minutes there. A free Helius, RPC Fast or FluxRPC endpoint in `GREENROOM_RPC_URL` removes most of the waiting. Budget: about 0.003 SOL per simulated ticket (price plus the ticket account's rent, paid by the hub wallet) and 0.003 SOL per venue, so a full 136-venue, 8-show run needs roughly 1 SOL.
+The public devnet RPC rate-limits bursts, so the agents slow down off-localnet (one transaction at a time, short pauses) and retry transient errors; a run of 8 shows takes about 10 minutes there. A free Helius, RPC Fast or FluxRPC endpoint in `GREENROOM_RPC_URL` removes most of the waiting. Budget: about 0.003 SOL per simulated ticket (price plus the ticket account's rent, paid by the hub wallet) and 0.003 SOL per venue, so a full 212-venue, 8-show run needs roughly 1 SOL (`--max-venues` registers fewer).
 
-The program is deployed on devnet as `4KSaYomRjbnijK1yAELZEGFMPsoPE6u7unY2T6mASUT8` ([explorer](https://explorer.solana.com/address/4KSaYomRjbnijK1yAELZEGFMPsoPE6u7unY2T6mASUT8?cluster=devnet), deployed 2026-10-08, slot 508938533, tx `2RJsTWwsfgLoxCSgZWd4Mk4GamF3wUCE5btCHAv9ywCrX5P8fELyNyPTDhjoTdNFrcWVQikGta5PEdaYPLTPwYNY`). The devnet build predates one change in this repo, the settlement dust rule in `settle_show` (covered by the test suite); redeploying needs about 1.7 SOL of temporary buffer rent and happens at the next faucet top-up.
+The program is deployed on devnet as `4KSaYomRjbnijK1yAELZEGFMPsoPE6u7unY2T6mASUT8` ([explorer](https://explorer.solana.com/address/4KSaYomRjbnijK1yAELZEGFMPsoPE6u7unY2T6mASUT8?cluster=devnet), first deployed 2026-10-08, slot 508938533, tx `2RJsTWwsfgLoxCSgZWd4Mk4GamF3wUCE5btCHAv9ywCrX5P8fELyNyPTDhjoTdNFrcWVQikGta5PEdaYPLTPwYNY`). It was upgraded in place on 2026-10-11 with the **program-upgrade** workflow, so devnet runs the current program, `rename_band` and the settlement dust rule in `settle_show` included.
 
 ### Letting the agents think with Claude
 
 Copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY` (a Claude Console key, not a subscription login). The demo CLI loads `.env` from the repo root. The band agent, venue agents and crew hiring then use Claude for their decisions; the deterministic planner always runs first and validates every model answer. Without a key everything runs in heuristic mode, which is also what the tests and the QA bot use.
 
+## Site map
+
+| Route | What it is |
+|---|---|
+| `/` | the main page for everyone: email sign-up, **Explore as a band**, **Explore as a venue**, **Follow us on X**, **Connect your wallet** (opens `/dashboard`), the pitch and a FAQ section |
+| `/home` | the old address of the main page; the same page |
+| `/demo` | the demo band: the recorded devnet tour, no wallet needed; the band pages follow it while the demo is open |
+| `/dashboard` | the connected wallet's band: its tour, what waits on it, its money (a venue wallet is sent to `/venue`, a new wallet to `/setup`) |
+| `/setup` | a new wallet: artist or venue, then that profile's form |
+| `/venue` | a venue's own page: its profile and the shows bands proposed to it, which it signs or declines |
+| `/tour/new` | create a tour: four answers, the route, the drive home and the money, then one wallet approval |
+| `/tour/reorganize` | after cancelled dates: ways to keep each one, the agent's pick on top, the new route before anything is booked |
+| `/approvals` | the band's decisions in an agent run: venues, route, replacement shows |
+| `/venues` | venues by country → city → room, or a search by name |
+| `/planner` | route planner for any list of cities or venues |
+| `/band` | band record: the on-chain track record and the 0–10 reputation |
+| `/feed` | agent feed: the tour in four phases |
+| `/funds` | payouts at settlement and a withdraw to a Solana wallet |
+| `/show?address=…` | one show: tickets toward its threshold, buy a ticket, refund when cancelled |
+| `/agents`, `/agents/new` | the agents made in this browser, and the form that makes one |
+| `/venue-demo` | the venue demo, an app with its own menu: Dashboard, Nights (`/venue-demo/nights`), Funds (`/venue-demo/funds`), Your agent (`/venue-demo/agent`) |
+| `/faq`, `/privacy`, `/impressum` | questions and answers, privacy policy, legal notice |
+
 ## How a tour happens
 
 1. The band agent broadcasts a brief with its on-chain track record.
-2. Venue agents in the requested countries answer with offers (capacity, share, minimum price, free days) or decline.
+2. Venue agents in the requested countries answer with offers (capacity, share, minimum price, free days) or decline. A venue only offers when the band's draw fills between half the room and a full room.
 3. The band approves the venues it is willing to play (auto-pilot takes the agent's recommendation).
 4. The band agent plans the route (best offer per city, nearest-neighbour + 2-opt, rest days, a travel day before any leg over 9 hours of driving) and the band approves it; only then does the agent propose shows on-chain.
 5. Venue agents check each proposal against their offer and sign `accept_show`.
@@ -133,29 +157,34 @@ media/promo/            five 30-second promo videos (motion graphics) and their 
 
 `npm run qa` runs every automated check (build, clippy, program tests, agents unit + end-to-end, dashboard build/typecheck/lint/design tokens, the UI bot, world data, docs, developer experience), merges rubric judge scores from `qa/judge/*.json`, and writes `qa/reports/latest.md`. Each part is scored 1–10, the overall score is weighted, **8.5 passes**, and the bot stops after the fifth failed loop. `qa/reports/latest.md` and `qa/state.json` are kept in the repo so the loop history is visible. `npm run qa:dry` (and `qa:quick`, which skips the validator checks) does not count as a loop and writes `qa/reports/dry-run.md` instead.
 
-The **UI bot** (`qa/src/ui-bot.ts`, `npm run ui-bot`) checks that the dashboard is intuitive, not how it looks. It builds the static site and drives it in Chromium with a test wallet that cannot sign and a faked devnet. Its checks:
+The **UI bot** (`qa/src/ui-bot.ts`, `npm run ui-bot`) checks that the dashboard is intuitive, not how it looks. It builds the static site and drives it in Chromium with a test wallet that cannot sign and a faked devnet. Its 18 checks:
 
-- the first screen is a short pitch with the email sign-up and a single connect button; no app menu until a wallet connects or the demo is opened
-- connecting shows that wallet's band, with its address in the right case
+- the main page is a short pitch with the email sign-up in view, exactly two ways in (Explore as a band, Explore as a venue), Follow us on X, Connect your wallet and a Get updates link; no app menu or band data on it
+- connecting a wallet shows that wallet's own data right away
+- the demo band and a connected wallet's band are two places, one click apart
+- a new wallet is asked artist or venue, each choice opens its own setup form, every band page sends it there, and a fan can still open a show
 - a band without a tour sees one obvious next step
-- a tour takes four answers and shows the route, the drive home, money and risk before anything is booked, and the band can reorder it
-- after booking, the dashboard shows your own tour: the planned days, "booked by you", which shows wait on a venue, and only your activity
+- a tour takes four answers and shows the route, the drive home and the money (Greenroom fee included) before anything is booked, and the band can reorder it
+- after booking, the dashboard shows your own tour in fans and euros: planned days, "booked by you", what waits on whom, your show pages and only your activity, also on a phone
 - every page shows its heading within 1.5 s on a slow chain
-- nothing scrolls sideways at 390 px
+- nothing scrolls sideways at 390 px, and nothing in the header is cut off
 - every control has a name
 - each page has one heading and a marked nav item
 - no chain jargon on band pages
 - buttons come from one shared set
 - the agent feed tells the tour in phases, says who speaks and starts compact
-- visitors can explore without a wallet, and Venues goes country → city → rooms
+- both demos and a band's own wallet have Funds: payouts at settlement and a withdraw to a Solana wallet (simulated in the demos, a bank account named as coming)
+- an agent is made in a few clicks, named after its band or venue, shows its first deals and leads to the email to get it live; the venue demo is an app of its own that books for profit and still gives smaller artists a stage
+- when dates are cancelled, the dashboard offers to reorganize the tour, with the new route before anything is booked
+- visitors can explore without a wallet (demo band, venues, route planner), with a live-demo banner, prices in the currency they pick, questions and answers, and a logo that always leads back to the main page
 
 Each check is part of the **User experience** score, and `--shots <dir>` saves screenshots for a reviewer. On GitHub, the **qa** workflow (Actions → qa → Run workflow) runs the whole QA bot in the Anchor image, with the validator checks; tick *count* to record the loop.
 
 ## Hosting the dashboard
 
-The live site, https://greenroomtours.com, is built and served by Cloudflare straight from this repository on every push to `main` (Workers Builds: build command `npm run build:static -w @greenroom/web`, assets from `packages/web/out`, see `wrangler.jsonc`). That build gets no `NEXT_PUBLIC_*` settings, so the production values (devnet, the program id, the sign-up sheet, the platform fee wallet) are the defaults in `packages/web/src/lib/config.ts`. `.github/workflows/site-check.yml` waits until the domain serves each new commit and checks the email sign-up and the fee are live. `.github/workflows/pages.yml` publishes the same site to GitHub Pages as a mirror: https://ohad-g-5790.github.io/Solana/ (every page names greenroomtours.com as its canonical address). The email forms send to the Google Sheet script in `scripts/signup-sheet.gs` and say "Thanks" only when it answers `{ok: true}`; `.github/workflows/signup-check.yml` checks daily that the page can read that answer. The Impressum and the privacy policy read the operator's details from `packages/web/src/lib/legal.ts`. Prices are set in euros and shown in the visitor's pick of EUR, USD (USDC), SOL or BTC (`packages/web/src/lib/money.ts`: one money model, with the devnet play-money scales of dashboard-booked and agent-priced tours; rates from CoinGecko, read at build time and in the browser only for non-euro currencies). That build is a static export (`npm run build:static -w @greenroom/web`) that reads live account state from devnet and the recorded run bundled in `packages/web/public/demo`. To publish a new devnet run, copy its `summary.json` and `transcript.jsonl` over the bundled ones and push.
+The live site, https://greenroomtours.com, is built and served by Cloudflare straight from this repository on every push to `main` (Workers Builds: build command `npm run build:static -w @greenroom/web`, assets from `packages/web/out`, see `wrangler.jsonc`). That build gets no `NEXT_PUBLIC_*` settings, so the production values (devnet, the program id, the sign-up sheet, the platform fee wallet) are the defaults in `packages/web/src/lib/config.ts`. `.github/workflows/site-check.yml` waits until the domain serves each new commit and checks the email sign-up and the fee are live. The Worker is called `solana` in the Cloudflare dashboard, and `wrangler.jsonc` must keep that name. `.github/workflows/cloudflare.yml` can deploy the same build with wrangler from Actions when the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are set; without them it skips with a warning. `.github/workflows/pages.yml` publishes the same site to GitHub Pages as a mirror: https://ohad-g-5790.github.io/Solana/ (every page names greenroomtours.com as its canonical address). The email forms send to the Google Sheet script in `scripts/signup-sheet.gs` and say "Thanks" only when it answers `{ok: true}`; `.github/workflows/signup-check.yml` checks daily that the page can read that answer. The Impressum and the privacy policy read the operator's details from `packages/web/src/lib/legal.ts`. Prices are set in euros and shown in the visitor's pick of EUR, USD (USDC), SOL or BTC (`packages/web/src/lib/money.ts`: one money model, with the devnet play-money scales of dashboard-booked and agent-priced tours; rates from CoinGecko, read at build time and in the browser only for non-euro currencies). That build is a static export (`npm run build:static -w @greenroom/web`) that reads live account state from devnet and the recorded run bundled in `packages/web/public/demo`. To publish a new devnet run, copy its `summary.json` and `transcript.jsonl` over the bundled ones and push.
 
-Honest note on the bundled run: as of 2026-10-08 it is a three-show devnet tour in which every show was cancelled and refunded, because the demo's hub wallet ran out of devnet SOL mid-sale. The cancellations and refunds are real transactions; a funded eight-show run with confirmed and settled shows replaces it as soon as the faucet allows (the full local run is what the videos show).
+The bundled run is a real devnet tour recorded on 2026-10-09 with the heuristic brain: the demo band Cinema of Royal Street (metal, from Warsaw) asked for five shows. All five venues accepted. Dresden, Graz and Vienna reached their threshold and were settled, each with two crew members hired as payees (six in all). Hannover and Nuremberg missed it and were cancelled; their 12 tickets were refunded to 9 fans in 9 refund transactions, and each got a replacement show at half the capacity, which sold nothing and was cancelled too. In all: 7 shows proposed, 56 tickets sold, 169 messages. It was recorded before the 10% platform fee, so its shows have no fee payee.
 
 The same app also runs as a Node server (`npm run dev` / `next build`) with API routes that read `data/runs`; on Vercel set the root directory to `packages/web` and the `NEXT_PUBLIC_*` variables from `.env.example`.
 
@@ -167,7 +196,20 @@ The repository holds a dedicated devnet demo wallet as an encrypted Actions secr
 
 ## Continuous integration
 
-Three workflows run on every push to `main`: `ci` (type checks, unit tests, dashboard lint and build on Node, and the UI bot in Chromium with its screenshots as an artifact), `program` (builds the Anchor program, runs the 13 integration tests and a full agents run on a Linux validator inside the official Anchor 1.2.1 image; the container needs `--security-opt seccomp=unconfined` because the Agave 4.x validator requires io_uring), and `pages` (publishes the static dashboard). `keeper` runs every 10 minutes to move devnet shows along, and `qa` runs the QA bot on demand.
+The workflows in `.github/workflows`:
+
+| Workflow | When | What it does |
+|---|---|---|
+| `ci` | every push and pull request | type checks, unit tests, dashboard lint and build on Node, and the UI bot in Chromium with its screenshots as an artifact |
+| `program` | pushes to `main` that touch the program, tests, scripts or the TypeScript packages | builds the Anchor program, runs the 15 integration tests and a full agents run on a Linux validator inside the official Anchor 1.2.1 image; the container needs `--security-opt seccomp=unconfined` because the Agave 4.x validator requires io_uring |
+| `site-check` | pushes to `main` | waits until greenroomtours.com serves the merged commit, then checks the email sign-up and the fee wallet are live |
+| `cloudflare` | pushes to `main` | deploys the static dashboard with wrangler when `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are set; skips otherwise (Cloudflare's own Workers Builds serves the domain either way) |
+| `pages` | pushes to `main` | publishes the static dashboard to the GitHub Pages mirror |
+| `signup-check` | pull requests, pushes to `main`, daily | checks the sign-up script answers the page so it can say "Thanks" |
+| `keeper` | every 10 minutes | moves devnet shows along (venues sign, fans buy, the crank confirms, refunds and settles); a manual run takes `minutes` and `register`, how many missing seed venues to register on devnet |
+| `devnet-demo` | on demand | runs the agents against the devnet program with the demo wallet, or as your band with `band = mine`; can publish the run to the dashboard bundle |
+| `program-upgrade` | on demand | builds and tests the program, upgrades it on devnet with the upgrade authority's key, and can rename your band |
+| `qa` | on demand | runs the whole QA bot in the Anchor image, validator checks included; tick `count` to record the loop |
 
 ## Windows note
 

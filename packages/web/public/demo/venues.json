@@ -1,5 +1,5 @@
 {
-  "disclaimer": "Good-faith, approximate seed data for a hackathon demo. Venues are real and believed to be operating as of generation, but capacities are rough standing figures compiled from third-party listings and model knowledge (see each record's 'source'), genres are loose tags, and coordinates come from OpenStreetMap Nominatim (geo_precision 'venue') or the city centre (geo_precision 'city'). Verify before relying on any value for real bookings.",
+  "disclaimer": "Good-faith, approximate seed data for a hackathon demo. Venues are real and believed to be operating as of generation, but capacities are rough standing figures compiled from third-party listings and model knowledge (see each record's 'source'), genres are loose tags, and coordinates come from OpenStreetMap Nominatim (geo_precision 'venue') or the city centre (geo_precision 'city'); venues added in the second wave of countries are 'approx' (typed from model knowledge, roughly at the venue, not checked against a map). Verify before relying on any value for real bookings.",
   "generated": "2026-10-11",
   "cities": [
     {
@@ -2901,7 +2901,7 @@
       "capacity": 2000,
       "lat": 50.8481,
       "lng": 4.3484,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "rock",
         "indie",
@@ -2920,7 +2920,7 @@
       "capacity": 650,
       "lat": 50.855,
       "lng": 4.366,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "indie",
         "folk",
@@ -2938,7 +2938,7 @@
       "capacity": 650,
       "lat": 50.8535,
       "lng": 4.3377,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "hiphop",
         "rock",
@@ -2956,7 +2956,7 @@
       "capacity": 800,
       "lat": 51.2236,
       "lng": 4.4447,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "metal",
         "rock",
@@ -2972,9 +2972,9 @@
       "city": "Antwerp",
       "country": "BE",
       "capacity": 1300,
-      "lat": 51.2047,
-      "lng": 4.4364,
-      "geo_precision": "venue",
+      "lat": 51.2117,
+      "lng": 4.4404,
+      "geo_precision": "approx",
       "genres": [
         "indie",
         "folk",
@@ -2992,7 +2992,7 @@
       "capacity": 650,
       "lat": 51.0531,
       "lng": 3.7265,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "jazz",
         "folk",
@@ -3003,20 +3003,20 @@
       "wave": 2
     },
     {
-      "id": "vooruit-ghent",
-      "name": "Vooruit",
+      "id": "viernulvier-ghent",
+      "name": "Viernulvier",
       "city": "Ghent",
       "country": "BE",
       "capacity": 1000,
       "lat": 51.0476,
       "lng": 3.7276,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "indie",
         "electronic",
         "rock"
       ],
-      "notes": "Arts centre in a 1914 socialist festival hall.",
+      "notes": "Arts centre in the 1914 Vooruit festival hall (named Viernulvier since 2022).",
       "source": "model knowledge",
       "wave": 2
     },
@@ -3028,7 +3028,7 @@
       "capacity": 800,
       "lat": 50.642,
       "lng": 5.5687,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "rock",
         "electronic",
@@ -3046,7 +3046,7 @@
       "capacity": 1500,
       "lat": 52.3622,
       "lng": 4.8838,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "rock",
         "indie",
@@ -3065,7 +3065,7 @@
       "capacity": 1500,
       "lat": 52.3647,
       "lng": 4.8811,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "rock",
         "hiphop",
@@ -3084,7 +3084,7 @@
       "capacity": 350,
       "lat": 52.377,
       "lng": 4.8955,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "indie",
         "hiphop",
@@ -3102,7 +3102,7 @@
       "capacity": 400,
       "lat": 51.9179,
       "lng": 4.4743,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "indie",
         "rock",
@@ -3120,7 +3120,7 @@
       "capacity": 2000,
       "lat": 52.0928,
       "lng": 5.1132,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "rock",
         "pop",
@@ -3139,7 +3139,7 @@
       "capacity": 2000,
       "lat": 51.5598,
       "lng": 5.0866,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "metal",
         "rock",
@@ -3157,7 +3157,7 @@
       "capacity": 500,
       "lat": 53.2178,
       "lng": 6.5643,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "indie",
         "punk",
@@ -3175,7 +3175,7 @@
       "capacity": 1100,
       "lat": 51.8434,
       "lng": 5.8455,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "rock",
         "electronic",
@@ -3193,7 +3193,7 @@
       "capacity": 600,
       "lat": 47.3804,
       "lng": 8.5409,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "punk",
         "metal",
@@ -3211,7 +3211,7 @@
       "capacity": 1000,
       "lat": 47.3428,
       "lng": 8.5373,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "rock",
         "indie",
@@ -3229,7 +3229,7 @@
       "capacity": 400,
       "lat": 47.3666,
       "lng": 8.5463,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "indie",
         "pop",
@@ -3247,7 +3247,7 @@
       "capacity": 800,
       "lat": 46.9497,
       "lng": 7.4366,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "hiphop",
         "electronic",
@@ -3266,7 +3266,7 @@
       "capacity": 900,
       "lat": 47.5622,
       "lng": 7.5915,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "indie",
         "rock",
@@ -3284,7 +3284,7 @@
       "capacity": 600,
       "lat": 46.2057,
       "lng": 6.1395,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "punk",
         "metal",
@@ -3302,7 +3302,7 @@
       "capacity": 1000,
       "lat": 46.5196,
       "lng": 6.6171,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "rock",
         "metal",
@@ -3320,7 +3320,7 @@
       "capacity": 400,
       "lat": 48.1452,
       "lng": 17.1109,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "indie",
         "rock",
@@ -3338,7 +3338,7 @@
       "capacity": 800,
       "lat": 48.1503,
       "lng": 17.1129,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "rock",
         "metal",
@@ -3356,7 +3356,7 @@
       "capacity": 500,
       "lat": 48.1588,
       "lng": 17.125,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "rock",
         "metal",
@@ -3372,9 +3372,9 @@
       "city": "Košice",
       "country": "SK",
       "capacity": 600,
-      "lat": 48.7213,
-      "lng": 21.2581,
-      "geo_precision": "venue",
+      "lat": 48.7104,
+      "lng": 21.2453,
+      "geo_precision": "approx",
       "genres": [
         "indie",
         "rock",
@@ -3392,7 +3392,7 @@
       "capacity": 600,
       "lat": 47.4772,
       "lng": 19.0624,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "indie",
         "rock",
@@ -3411,7 +3411,7 @@
       "capacity": 1300,
       "lat": 47.4987,
       "lng": 19.0526,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "rock",
         "indie",
@@ -3430,7 +3430,7 @@
       "capacity": 1000,
       "lat": 47.4636,
       "lng": 19.0582,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "punk",
         "metal",
@@ -3448,7 +3448,7 @@
       "capacity": 2500,
       "lat": 47.469,
       "lng": 19.0588,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "metal",
         "rock"
@@ -3465,7 +3465,7 @@
       "capacity": 800,
       "lat": 46.2468,
       "lng": 20.1467,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "rock",
         "indie"
@@ -3482,7 +3482,7 @@
       "capacity": 1000,
       "lat": 45.4446,
       "lng": 9.2003,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "indie",
         "rock",
@@ -3500,7 +3500,7 @@
       "capacity": 3000,
       "lat": 45.4925,
       "lng": 9.1858,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "rock",
         "metal",
@@ -3518,7 +3518,7 @@
       "capacity": 500,
       "lat": 45.5129,
       "lng": 9.2121,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "metal",
         "punk",
@@ -3536,7 +3536,7 @@
       "capacity": 500,
       "lat": 44.5089,
       "lng": 11.3517,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "indie",
         "punk",
@@ -3554,7 +3554,7 @@
       "capacity": 600,
       "lat": 41.9117,
       "lng": 12.5291,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "indie",
         "electronic",
@@ -3572,7 +3572,7 @@
       "capacity": 800,
       "lat": 45.0418,
       "lng": 7.6515,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "indie",
         "rock",
@@ -3590,7 +3590,7 @@
       "capacity": 1000,
       "lat": 43.7913,
       "lng": 11.2167,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "rock",
         "metal",
@@ -3608,7 +3608,7 @@
       "capacity": 1000,
       "lat": 46.07,
       "lng": 14.4919,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "indie",
         "rock",
@@ -3627,7 +3627,7 @@
       "capacity": 300,
       "lat": 46.0577,
       "lng": 14.526,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "rock",
         "metal",
@@ -3645,7 +3645,7 @@
       "capacity": 250,
       "lat": 46.0566,
       "lng": 14.5167,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "punk",
         "metal",
@@ -3663,7 +3663,7 @@
       "capacity": 400,
       "lat": 46.5597,
       "lng": 15.647,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "rock",
         "indie"
@@ -3680,7 +3680,7 @@
       "capacity": 1500,
       "lat": 41.3977,
       "lng": 2.1913,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "indie",
         "rock",
@@ -3699,7 +3699,7 @@
       "capacity": 1200,
       "lat": 41.3743,
       "lng": 2.1694,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "indie",
         "electronic",
@@ -3717,7 +3717,7 @@
       "capacity": 900,
       "lat": 40.4271,
       "lng": -3.7006,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "rock",
         "indie",
@@ -3735,7 +3735,7 @@
       "capacity": 2500,
       "lat": 40.4127,
       "lng": -3.7215,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "rock",
         "metal",
@@ -3753,7 +3753,7 @@
       "capacity": 400,
       "lat": 40.4199,
       "lng": -3.7008,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "indie",
         "rock",
@@ -3771,7 +3771,7 @@
       "capacity": 300,
       "lat": 39.473,
       "lng": -0.3866,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "indie",
         "rock"
@@ -3788,7 +3788,7 @@
       "capacity": 600,
       "lat": 43.2621,
       "lng": -2.9318,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "rock",
         "folk",
@@ -3806,7 +3806,7 @@
       "capacity": 1500,
       "lat": 55.6676,
       "lng": 12.5452,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "rock",
         "indie",
@@ -3825,7 +3825,7 @@
       "capacity": 600,
       "lat": 55.6772,
       "lng": 12.5657,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "rock",
         "metal",
@@ -3843,7 +3843,7 @@
       "capacity": 350,
       "lat": 55.674,
       "lng": 12.5965,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "punk",
         "rock",
@@ -3861,7 +3861,7 @@
       "capacity": 1000,
       "lat": 56.15,
       "lng": 10.2117,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "rock",
         "hiphop",
@@ -3879,7 +3879,7 @@
       "capacity": 700,
       "lat": 56.161,
       "lng": 10.205,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "indie",
         "rock",
@@ -3897,13 +3897,367 @@
       "capacity": 1000,
       "lat": 55.4024,
       "lng": 10.3876,
-      "geo_precision": "venue",
+      "geo_precision": "approx",
       "genres": [
         "rock",
         "pop",
         "hiphop"
       ],
       "notes": "Odense's rhythmic venue in the old post building.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "le-forum-liege",
+      "name": "Le Forum",
+      "city": "Liège",
+      "country": "BE",
+      "capacity": 2000,
+      "lat": 50.6413,
+      "lng": 5.5719,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "pop",
+        "indie"
+      ],
+      "notes": "Art-deco theatre that hosts the city's bigger concerts.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "annabel-rotterdam",
+      "name": "Annabel",
+      "city": "Rotterdam",
+      "country": "NL",
+      "capacity": 1100,
+      "lat": 51.9263,
+      "lng": 4.4734,
+      "geo_precision": "approx",
+      "genres": [
+        "electronic",
+        "hiphop",
+        "indie"
+      ],
+      "notes": "Club and concert hall by the Hofplein line.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "ekko-utrecht",
+      "name": "EKKO",
+      "city": "Utrecht",
+      "country": "NL",
+      "capacity": 400,
+      "lat": 52.0966,
+      "lng": 5.1144,
+      "geo_precision": "approx",
+      "genres": [
+        "indie",
+        "punk",
+        "electronic"
+      ],
+      "notes": "Small club for new indie and punk.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "paradox-tilburg",
+      "name": "Paradox",
+      "city": "Tilburg",
+      "country": "NL",
+      "capacity": 200,
+      "lat": 51.5577,
+      "lng": 5.089,
+      "geo_precision": "approx",
+      "genres": [
+        "jazz",
+        "folk"
+      ],
+      "notes": "Jazz and improvised music stage.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "simplon-groningen",
+      "name": "Simplon",
+      "city": "Groningen",
+      "country": "NL",
+      "capacity": 800,
+      "lat": 53.2224,
+      "lng": 6.5591,
+      "geo_precision": "approx",
+      "genres": [
+        "electronic",
+        "indie",
+        "hiphop"
+      ],
+      "notes": "Music venue in a former Simplon bicycle factory.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "merleyn-nijmegen",
+      "name": "Merleyn",
+      "city": "Nijmegen",
+      "country": "NL",
+      "capacity": 250,
+      "lat": 51.842,
+      "lng": 5.8662,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "indie"
+      ],
+      "notes": "Doornroosje's small stage for new bands.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "bierhubeli-bern",
+      "name": "Bierhübeli",
+      "city": "Bern",
+      "country": "CH",
+      "capacity": 1000,
+      "lat": 46.955,
+      "lng": 7.429,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "pop",
+        "indie"
+      ],
+      "notes": "Bern's classic concert hall above the old town.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "atlantis-basel",
+      "name": "Atlantis",
+      "city": "Basel",
+      "country": "CH",
+      "capacity": 600,
+      "lat": 47.5528,
+      "lng": 7.5877,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "jazz",
+        "pop"
+      ],
+      "notes": "Club on the Klosterberg.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "alhambra-geneva",
+      "name": "Alhambra",
+      "city": "Geneva",
+      "country": "CH",
+      "capacity": 700,
+      "lat": 46.2028,
+      "lng": 6.144,
+      "geo_precision": "approx",
+      "genres": [
+        "folk",
+        "jazz",
+        "indie"
+      ],
+      "notes": "Restored 1920s hall in the old town.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "le-romandie-lausanne",
+      "name": "Le Romandie",
+      "city": "Lausanne",
+      "country": "CH",
+      "capacity": 500,
+      "lat": 46.5228,
+      "lng": 6.63,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "punk",
+        "indie"
+      ],
+      "notes": "Rock club in the vaults under the Grand-Pont.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "tabacka-kulturfabrik-kosice",
+      "name": "Tabačka Kulturfabrik",
+      "city": "Košice",
+      "country": "SK",
+      "capacity": 500,
+      "lat": 48.7185,
+      "lng": 21.2622,
+      "geo_precision": "approx",
+      "genres": [
+        "indie",
+        "electronic",
+        "folk"
+      ],
+      "notes": "Culture centre in a former tobacco factory.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "ih-rendezvenykozpont-szeged",
+      "name": "IH Rendezvényközpont",
+      "city": "Szeged",
+      "country": "HU",
+      "capacity": 800,
+      "lat": 46.2507,
+      "lng": 20.1494,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "pop"
+      ],
+      "notes": "Szeged's youth house and concert hall.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "estragon-bologna",
+      "name": "Estragon",
+      "city": "Bologna",
+      "country": "IT",
+      "capacity": 1500,
+      "lat": 44.5196,
+      "lng": 11.3672,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "indie",
+        "pop"
+      ],
+      "notes": "Bologna's mid-size rock club.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "largo-venue-rome",
+      "name": "Largo Venue",
+      "city": "Rome",
+      "country": "IT",
+      "capacity": 800,
+      "lat": 41.8866,
+      "lng": 12.5247,
+      "geo_precision": "approx",
+      "genres": [
+        "indie",
+        "rock"
+      ],
+      "notes": "Club for touring indie bands in Pigneto.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "spazio211-turin",
+      "name": "Spazio211",
+      "city": "Turin",
+      "country": "IT",
+      "capacity": 800,
+      "lat": 45.0952,
+      "lng": 7.6885,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "punk",
+        "indie"
+      ],
+      "notes": "Turin's alternative live club.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "tender-club-florence",
+      "name": "Tender Club",
+      "city": "Florence",
+      "country": "IT",
+      "capacity": 250,
+      "lat": 43.7768,
+      "lng": 11.2445,
+      "geo_precision": "approx",
+      "genres": [
+        "indie",
+        "electronic"
+      ],
+      "notes": "Small club near the Fortezza.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "pekarna-maribor",
+      "name": "Pekarna",
+      "city": "Maribor",
+      "country": "SI",
+      "capacity": 300,
+      "lat": 46.553,
+      "lng": 15.643,
+      "geo_precision": "approx",
+      "genres": [
+        "punk",
+        "metal",
+        "electronic"
+      ],
+      "notes": "Alternative culture centre in a former army bakery.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "16-toneladas-valencia",
+      "name": "16 Toneladas",
+      "city": "Valencia",
+      "country": "ES",
+      "capacity": 400,
+      "lat": 39.469,
+      "lng": -0.3926,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "punk",
+        "metal"
+      ],
+      "notes": "Rock club for touring bands.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "bilborock-bilbao",
+      "name": "Bilborock",
+      "city": "Bilbao",
+      "country": "ES",
+      "capacity": 600,
+      "lat": 43.257,
+      "lng": -2.929,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "metal",
+        "punk"
+      ],
+      "notes": "Concert hall in a former church.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "dexter-odense",
+      "name": "Dexter",
+      "city": "Odense",
+      "country": "DK",
+      "capacity": 200,
+      "lat": 55.3976,
+      "lng": 10.3833,
+      "geo_precision": "approx",
+      "genres": [
+        "jazz",
+        "folk"
+      ],
+      "notes": "Odense's jazz club.",
       "source": "model knowledge",
       "wave": 2
     }

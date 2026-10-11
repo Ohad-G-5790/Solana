@@ -17,7 +17,7 @@ Working name: **Greenroom** (the backstage room where band, venue and crew meet 
 | LLM access | No API key at kickoff, Claude subscription only. Anthropic's terms do not allow app agents on a subscription login, so the agents use a Claude Console API key when one is set and a deterministic heuristic brain otherwise (what tests, QA and the recorded runs use). |
 | Currency | SOL |
 | Deal terms | 50% threshold, deadline before the show, band 70 / venue 30, permissionless cranks |
-| Proof of past concerts | On-chain track record. Seed world: 100 bands, real venues in major cities of Germany, Austria, France, Poland and Czechia (`data/venues.json`, capacities approximate) |
+| Proof of past concerts | On-chain track record. Seed world: 100 bands, real venues in major cities of Germany, Austria, France, Poland and Czechia (`data/venues.json`, capacities approximate). Later extended by nine more countries (Belgium, the Netherlands, Switzerland, Slovakia, Hungary, Italy, Slovenia, Spain, Denmark) to 212 venues in 68 cities; the newer venues have approximate coordinates |
 | Frontend | Full dashboard following `docs/DESIGN.md` (Spotify-inspired dark system) |
 | Crew layer | In scope: 100 fake crew profiles per city; their agents pitch services to the band on confirmed shows; the band can add them as payees |
 | Fans | Simulated fan population per city with wallets, plus a real wallet buy button |
@@ -89,7 +89,7 @@ The versions that were installed (Anchor 0.30.1, Solana CLI 1.18.18, Rust 1.81) 
 | Anchor CLI | 0.30.1 | 1.2.1 | built from source with `cargo install --git https://github.com/otter-sec/anchor --tag v1.2.1 anchor-cli` |
 | Node | 24 | 24 | ok |
 | WSL | broken | broken | Windows-native tooling only |
-| Test runner | | `solana-test-validator` 4.1.2 | verified it starts and answers RPC on this machine; LiteSVM and Surfpool have no Windows binaries |
+| Test runner | | `solana-test-validator` 1.18.18 | the 4.1.2 validator cannot unpack its genesis archive on Windows, so `scripts/local-validator.mjs` starts the 1.18 one and the program is built for SBPF v0; LiteSVM and Surfpool have no Windows binaries |
 | Dev wallet | none | `~/.config/solana/id.json`, address `3Aon5LFqG7y9Q1fdqMhMDctxFwxFtvGcZvnTfseHvJcz` | devnet airdrop was rate-limited; use https://faucet.solana.com |
 
 Two Windows quirks to bake into the repo: list the program explicitly in the workspace `members` instead of `programs/*` (cargo cannot expand that glob on Windows), and always commit `Cargo.lock`.

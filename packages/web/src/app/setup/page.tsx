@@ -16,7 +16,7 @@ export default function SetupPage() {
   const session = useBandSession();
   const router = useRouter();
   const [role, setRole] = useState<"artist" | "venue" | null>(null);
-  const target = !session.wallet ? null : session.profile ? "/" : session.venue ? "/venue" : null;
+  const target = !session.wallet ? null : session.profile ? "/dashboard" : session.venue ? "/venue" : null;
   useEffect(() => {
     if (target) router.replace(target);
   }, [target, router]);
@@ -28,7 +28,7 @@ export default function SetupPage() {
         {session.profileError ? `${CLUSTER} is busy, so reading your wallet takes a moment. This page keeps trying by itself.` : "Reading your wallet…"}
       </p>
     );
-  if (target) return <p className="muted">{target === "/" ? "Opening your dashboard…" : "Opening your venue…"}</p>;
+  if (target) return <p className="muted">{target === "/dashboard" ? "Opening your dashboard…" : "Opening your venue…"}</p>;
   return (
     <>
       <WalletPanel />

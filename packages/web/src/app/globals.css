@@ -314,7 +314,7 @@ p {
   box-shadow: inset 0 0 0 1px var(--accent);
 }
 .badge.proposed {
-  color: var(--warning);
+  color: var(--info);
 }
 .badge.at-risk {
   color: var(--on-accent);
@@ -783,7 +783,8 @@ p {
   border-bottom: 0;
   padding-bottom: 0;
 }
-input[type="checkbox"] {
+input[type="checkbox"],
+input[type="radio"] {
   accent-color: var(--accent);
   width: 16px;
   height: 16px;
@@ -2659,7 +2660,8 @@ a.brand:hover {
   font-size: 11px;
 }
 .stat .value {
-  font-size: clamp(26px, 2.6vw, 34px);
+  font-size: clamp(22px, 2.4vw, 30px);
+  white-space: nowrap;
   letter-spacing: -0.02em;
   margin-top: 8px;
   color: var(--text);
@@ -3111,6 +3113,11 @@ a.brand:hover {
   .nav a {
     flex: none;
   }
+  /* the row fades at its right edge: there is more to scroll to */
+  .nav {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+  }
   .sidebar .brand {
     padding-bottom: 6px;
   }
@@ -3495,4 +3502,23 @@ a.brand:hover {
 .choice.disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+@media (max-width: 560px) {
+  /* one line in the demos on a phone: the long reason is for wider screens */
+  .connect-banner .long {
+    display: none;
+  }
+  /* calendar names break between words, never inside one */
+  .week-grid .night b {
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+@media (min-width: 561px) {
+  .connect-banner .short {
+    display: none;
+  }
 }
