@@ -1,0 +1,467 @@
+{
+  "loop": 4,
+  "at": "2026-10-11T21:41:49.141Z",
+  "overall": 9.49,
+  "passed": true,
+  "passScore": 8.5,
+  "components": [
+    {
+      "id": "program",
+      "title": "On-chain program",
+      "weight": 0.2,
+      "automated": 10,
+      "judge": 9,
+      "judgeNotes": "One file per instruction, an explicit five-state machine, every authority a Signer bound by has_one or seeds+stored bump, no init_if_needed, checked lamport/bps math, a system-PDA vault with a rent float so PDA-signed transfers never break rent, settlement that checks each remaining account against the stored payee list in order, and all 12 events emitted. The previous blocking gap is closed: buy_ticket.rs:42-44 refuses purchases on an OnSale show once threshold_deadline has passed (SalesClosed), so an undecided show cannot be rescued late, and the clippy range lint is fixed. tests/greenroom.ts now covers 13 cases with about 25 error-code assertions including reject_show from a stranger (244-251), a real check_threshold TooEarly before deadline2 (298-300), the late-purchase SalesClosed path (383), rent/float accounting, split rounding and PayeeMismatch, with waits on the chain clock. Remaining items are small: an unchecked multiply in threshold_met, a misleading error label on the ticket/show has_one, no way to reclaim the vault float or Show rent after a terminal state, and a few untested error codes.",
+      "score": 9.6,
+      "checks": [
+        {
+          "id": "program-build",
+          "component": "program",
+          "title": "anchor build succeeds (SBPF v0, platform-tools v1.54)",
+          "ok": true,
+          "critical": true,
+          "detail": "…olana-serialize-utils v3.1.2\n   Compiling serde_bytes v0.11.19\n   Compiling bitflags v2.13.2\n   Compiling solana-define-syscall v3.0.0\n   Compiling keccak-const v0.2.0\n   Compiling solana-invoke v0.5.0\n   Compiling const-crypto v0.3.0\n   Compiling solana-loader-v3-interface v6.1.1\n   Compiling anchor-attribute-program v1.2.1\n   Compiling solana-instructions-sysvar v3.0.1\n   Compiling anchor-lang-error v1.2.1\n   Compiling solana-stake-interface v2.0.2\n   Compiling anchor-derive-accounts v1.2.1\n   Compiling anchor-attribute-constant v1.2.1\n   Compiling anchor-attribute-event v1.2.1\n   Compiling anchor-derive-serde v1.2.1\n   Compiling anchor-attribute-account v1.2.1\n   Compiling solana-feature-gate-interface v3.1.0\n   Compiling solana-program-pack v3.1.0\n   Compiling anchor-derive-space v1.2.1\n   Compiling anchor-attribute-access-control v1.2.1\n   Compiling base64 v0.21.7\n   Compiling solana-program-option v3.1.0\n   Compiling anchor-lang v1.2.1\n   Compiling greenroom v0.1.0 (<repo>/programs/greenroom)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 25.05s\n     Running unittests src/lib.rs (<repo>/target/debug/deps/greenroom-131ae86ba791142b)\n",
+          "command": "npm run build:program",
+          "durationMs": 165771
+        },
+        {
+          "id": "program-clippy",
+          "component": "program",
+          "title": "cargo clippy reports no errors",
+          "ok": true,
+          "detail": "….0\n    Checking solana-stable-layout v3.0.1\n    Checking solana-serialize-utils v3.1.2\n    Checking serde_bytes v0.11.19\n    Checking keccak-const v0.2.0\n    Checking solana-define-syscall v3.0.0\n    Checking bitflags v2.13.2\n    Checking solana-loader-v3-interface v6.1.1\n    Checking solana-instructions-sysvar v3.0.1\n    Checking solana-invoke v0.5.0\n    Checking const-crypto v0.3.0\n    Checking solana-stake-interface v2.0.2\n    Checking solana-feature-gate-interface v3.1.0\n    Checking solana-program-pack v3.1.0\n   Compiling anchor-attribute-access-control v1.2.1\n   Compiling anchor-derive-space v1.2.1\n    Checking solana-program-option v3.1.0\n    Checking base64 v0.21.7\n   Compiling anchor-attribute-error v1.2.1\n   Compiling anchor-attribute-account v1.2.1\n   Compiling anchor-attribute-event v1.2.1\n    Checking anchor-lang-error v1.2.1\n   Compiling anchor-derive-serde v1.2.1\n   Compiling anchor-attribute-constant v1.2.1\n   Compiling anchor-derive-accounts v1.2.1\n   Compiling anchor-attribute-program v1.2.1\n    Checking anchor-lang v1.2.1\n    Checking greenroom v0.1.0 (<repo>/programs/greenroom)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 17.43s\n",
+          "command": "cargo clippy -p greenroom --no-deps -- -D warnings -A unexpected_cfgs",
+          "durationMs": 17488
+        },
+        {
+          "id": "program-tests",
+          "component": "program",
+          "title": "integration tests pass on a local validator",
+          "ok": true,
+          "critical": true,
+          "detail": "15 passing, 0 failing\n… the band's share (385ms)\n    ✔ settles after the show date and splits the escrow (66344ms)\n    ✔ pays shares too small to fund an empty wallet to the band instead of failing (14167ms)\n    ✔ renames the band and keeps its track record; only the band can, and not too long (855ms)\n    ✔ cancels an under-sold show after the deadline and refunds every ticket (834ms)\n\n\n  15 passing (2m)\n\n(node:7640) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/tests/greenroom.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to <repo>/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+          "command": "npm run test:program",
+          "durationMs": 96451
+        },
+        {
+          "id": "program-error-paths",
+          "component": "program",
+          "title": "every instruction has a happy-path and an error-path test",
+          "ok": true,
+          "detail": "missing: none; error-path assertions: 30",
+          "durationMs": 1
+        },
+        {
+          "id": "program-safety",
+          "component": "program",
+          "title": "no init_if_needed, checked math on lamports, PDA-signed transfers",
+          "ok": true,
+          "detail": "ok",
+          "durationMs": 1
+        }
+      ]
+    },
+    {
+      "id": "agents",
+      "title": "Agents",
+      "weight": 0.2,
+      "automated": 10,
+      "judge": 8.8,
+      "judgeNotes": "I checked commit 4c5634b against each earlier finding in the code. Typecheck is clean and all 23 agents tests pass (~17 s). Fixed: venueTermsProblems now rejects any proposal below the 40-ticket sample cap whose implied draw does not fit the room, whatever the genre, and allows at most a 300 bps discount on the venue share. That is exactly the strongHistory discount, the only askBps term the browser and the keeper can disagree on. I replayed every dashboard-style booking (6 draws x all genres x 136 seed venues x two track records, 4,934 offers) through the keeper's rule and none was falsely rejected. Each FanSim tick now gets a buy limit of floor(left / (2 x dearest price + rent)), so a tick can no longer overshoot the run budget or the band's share. The venue model can no longer offer 0 tickets or a 0 price. A low minPrice cannot cut the price anyway, because the planner uses max(minPrice, target). Mostly fixed: each selling band gets an equal share (perRun / selling.size) and the start band rotates. Shares are per band profile, though, so one actor with k band wallets still gets k/(k+n) of the budget. The share is also recomputed every tick, so a band that starts selling after another has spent its full share early in the run gets nothing until the next run. New: under a tight share, FanSim fills a band's shows in getProgramAccounts order, so its later tour dates can starve and cancel because of the budget, not demand. The model's minPriceLamports has no upper bound in validate, and the planner books max(minPrice, target), so in auto-pilot a model answer can set the ticket price. The 'fan budget reached' log fires once per run even when only one band's share ran out, and it still reaches only the console. Still open: no test covers the per-band share, the tick limit, the in-genre fit rejection or the new venue validate (the only budget test sets the budget to 0). Cancelled and expired shows are re-read every tick. FanSim is rebuilt per run with an empty `bought`, and 'already in use' is retried. The fans' fairness re-check passes [] for other dates. The mainnet guard is a deny-list. keeper.yml still greps away the keeper's own 429 tick-failure lines. DEMO_DAY_SEC is still defined in three places. The core agent work stays strong: venue and band negotiation with track-record-aware asks, the geographic planner with travel and rest days and availability, every Claude decision validated with a heuristic fallback, and no model near a signer. The keeper is now fair per band and bounded per tick, but it is under-tested and still has rough operational edges.",
+      "score": 9.5,
+      "checks": [
+        {
+          "id": "agents-typecheck",
+          "component": "agents",
+          "title": "agents and sdk packages type-check",
+          "ok": true,
+          "critical": true,
+          "detail": "\n> @greenroom/sdk@0.1.0 typecheck\n> tsc --noEmit -p tsconfig.json\n\n\n> @greenroom/agents@0.1.0 typecheck\n> tsc --noEmit -p tsconfig.json\n\n",
+          "command": "npm run typecheck -w @greenroom/sdk -w @greenroom/agents",
+          "durationMs": 3569
+        },
+        {
+          "id": "agents-unit",
+          "component": "agents",
+          "title": "planner, brain and bus unit tests pass",
+          "ok": true,
+          "detail": "…ay before a leg too long to drive on a show day\n  ---\n  duration_ms: 0.397339\n  type: 'test'\n  ...\n# Subtest: planTour with roundTrip finishes near home instead of far away\nok 24 - planTour with roundTrip finishes near home instead of far away\n  ---\n  duration_ms: 4.713234\n  type: 'test'\n  ...\n# Subtest: scheduleRoute keeps the band's own order and re-plans the days\nok 25 - scheduleRoute keeps the band's own order and re-plans the days\n  ---\n  duration_ms: 0.656606\n  type: 'test'\n  ...\n1..25\n# tests 25\n# suites 0\n# pass 25\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 16862.377321\n",
+          "command": "npm test -w @greenroom/agents",
+          "durationMs": 17081
+        },
+        {
+          "id": "agents-e2e",
+          "component": "agents",
+          "title": "end-to-end demo on a local validator: shows booked, tickets sold, at least one cancellation fully refunded, settlements done",
+          "ok": true,
+          "critical": true,
+          "detail": "{\"proposed\":13,\"accepted\":12,\"rejected\":1,\"confirmed\":4,\"cancelled\":8,\"refunded\":40,\"settled\":4,\"ticketsSold\":136,\"crewHired\":8,\"replacements\":5,\"messages\":441,\"brain\":\"heuristic\"}\n",
+          "command": "node scripts/demo-local.mjs --fast",
+          "durationMs": 237024
+        },
+        {
+          "id": "agents-guardrails",
+          "component": "agents",
+          "title": "LLM answers are validated and never sign; heuristic path has no network dependency",
+          "ok": true,
+          "detail": "brain validates model output and holds no keys",
+          "durationMs": 0
+        }
+      ]
+    },
+    {
+      "id": "dashboard",
+      "title": "Dashboard",
+      "weight": 0.2,
+      "automated": 10,
+      "judge": 8.7,
+      "judgeNotes": "The dashboard now answers the questions a band has, and most of the previous points are fixed. Each stop on the band's own tour gives its fans, how many more it needs, and when sales close or the show starts (Dashboard.tsx:321-328; 7-booked-dashboard.png: 'sales close in 29m 54s', 'show in 1h 0m'). The agent feed shows where each show stands until devnet's history loads (Dashboard.tsx:498-501, Feed.tsx:185-190). It counts fans everywhere (Feed.tsx:29-41; 5-agent-feed.png: '(140 of 260 fans)', '0 of 260 fans sold (needed 140)') and leaves operator notes out (Feed.tsx:46, :219). Explorer links are complete: the tour in the hero (Dashboard.tsx:354), each show page (show/page.tsx:183), a receipt on every feed line (Feed.tsx:264-268), each payout (13-funds-demo.png) and the venue's played show (phone-venue-demo-nights.png). Previous notes, fixed: (1) the deadline and the feed are back. (2) The price reads 'Ticket per fan €20' beside 'Buy for 20 fans · €400', with a note (show/page.tsx:230, :298, :302). (3) 'CONNECT WALLET' is whole in the phone header (phone-public.png), and the bot now measures it (ui-bot.ts:693-705). Calendar names no longer break mid-word (phone-venue-demo-nights.png). phone-venues.png and phone-planner.png show their own pages. (4) Radios are green (globals.css:786-787; 12-reorganize.png). Stat values stay on one line (globals.css:2663-2664; 8-own-show.png). (5) The demo Funds page shows the last payout, not the same total twice (13-funds-demo.png). (6) 'Waiting for venue' is now info blue (globals.css:316-317). Partly fixed: the phone menu brings the current page into view only after a tap. On a fresh load or reload, the effect (Shell.tsx:157-161, which reruns only when the path changes) fires before the menu settles. On the current build I measured Funds at x 650-740 in a 390 px view with scrollLeft 0, which matches phone-funds.png and phone-feed.png; the edge fade (globals.css:3117-3120) is faint. The wallet card's '≈ €' line (Funds.tsx:79) needs exchange rates. Those load only for a currency other than euro, or at build time (Currency.tsx:44), so phone-funds.png still shows a bare '1.5 SOL' beside '€0'. Still open, most important first: green is used as decoration, which DESIGN.md forbids ('never decorative, always functional'). There are 51 raw green tints, glows and gradients plus a second mint #8ef0b0 (globals.css:1357, 2611, 2625), on the band hero, the avatar and the email notice. That notice now sits above every band page (Shell.tsx:355), so 7-booked-dashboard.png and 8-own-show.png show three filled green pills before any content. The band hero h1 grows to 54px (globals.css:2635) and breaks 'Son of a Pigeon' over two lines. A chosen option is a white pill in Funds (13-funds-demo.png) but a green outline in Reorganize (12-reorganize.png). The show page never says the clock is compressed: 'Sales close in 29m 50s' and 'Show in 59m 50s' sit beside 'Day 1' (8-own-show.png). No screenshot shows a fan buying or claiming a refund. New and smaller: the band's own dashboard never gives the ticket target as a number and has no progress bar, because the show grid is hidden for app tours (Dashboard.tsx:451). A stop says '120 more fans and it goes ahead', and the target (200) appears only on the show page. The feed's fallback waits for the first chain read (Feed.tsx:188). phone-booked-dashboard.png has no feed at all, partly because it was taken without a pause. With a 3 s RPC, the feed appeared 12 s after the stops. The progress bar's tooltip counts tickets and says 'threshold' (ShowCard.tsx:28). The feed cuts the tour name to 'Cinema of Royal Street Central E' (5-agent-feed.png). 12-reorganize.png shows '26 tickets, confirms at 13' under '520 fans · goes ahead at 260'. An uncommitted edit runs that text through plain() (tour/reorganize/page.tsx:281), but it is not built or screenshotted yet. setLive is only ever set to true (show/page.tsx:115), so after client-side navigation the show page keeps the previous show's money scale.",
+      "score": 9.5,
+      "checks": [
+        {
+          "id": "web-build",
+          "component": "dashboard",
+          "title": "next build succeeds",
+          "ok": true,
+          "critical": true,
+          "detail": "…[1m✓\u001b[22m\u001b[39m Compiled successfully in 4.9s\n\u001b[37m\u001b[1m \u001b[22m\u001b[39m Running TypeScript ...\n\u001b[37m\u001b[1m \u001b[22m\u001b[39m Finished TypeScript in 6.3s ...\n\u001b[37m\u001b[1m \u001b[22m\u001b[39m Collecting page data using 3 workers ...\n\u001b[37m\u001b[1m \u001b[22m\u001b[39m Generating static pages using 3 workers (0/31) ...\n\u001b[37m\u001b[1m \u001b[22m\u001b[39m Generating static pages using 3 workers (7/31) \r\n\u001b[37m\u001b[1m \u001b[22m\u001b[39m Generating static pages using 3 workers (15/31) \r\n\u001b[37m\u001b[1m \u001b[22m\u001b[39m Generating static pages using 3 workers (23/31) \r\n\u001b[32m\u001b[1m✓\u001b[22m\u001b[39m Generating static pages using 3 workers (31/31) in 952ms\n\u001b[37m\u001b[1m \u001b[22m\u001b[39m Finalizing page optimization ...\n\n\u001b[4mRoute (app)\u001b[24m\n┌ ○ /\n├ ○ /_not-found\n├ ○ /agents\n├ ○ /agents/new\n├ ƒ /api/approvals\n├ ƒ /api/feed\n├ ƒ /api/run\n├ ƒ /api/world\n├ ○ /apple-icon.png\n├ ○ /approvals\n├ ○ /band\n├ ○ /dashboard\n├ ○ /demo\n├ ○ /faq\n├ ○ /feed\n├ ○ /funds\n├ ○ /home\n├ ○ /icon.svg\n├ ○ /impressum\n├ ○ /planner\n├ ○ /privacy\n├ ○ /robots.txt\n├ ○ /setup\n├ ○ /show\n├ ○ /sitemap.xml\n├ ○ /tour/new\n├ ○ /tour/reorganize\n├ ○ /venue\n├ ○ /venue-demo\n├ ○ /venue-demo/agent\n├ ○ /venue-demo/funds\n├ ○ /venue-demo/nights\n└ ○ /venues\n\n\n○  (Static)   prerendered as static content\nƒ  (Dynamic)  server-rendered on demand\n\n",
+          "command": "npm run build -w @greenroom/web",
+          "durationMs": 13467
+        },
+        {
+          "id": "web-typecheck",
+          "component": "dashboard",
+          "title": "web package type-checks and lints",
+          "ok": true,
+          "detail": "\n> @greenroom/web@0.1.0 typecheck\n> tsc --noEmit -p tsconfig.json\n\n\n> @greenroom/web@0.1.0 lint\n> eslint .\n\n",
+          "command": "npm run typecheck -w @greenroom/web && npm run lint -w @greenroom/web",
+          "durationMs": 15475
+        },
+        {
+          "id": "web-design-tokens",
+          "component": "dashboard",
+          "title": "design tokens follow docs/DESIGN.md (brand palette: green-tinted dark surfaces, #1ed760 accent, pill radius)",
+          "ok": true,
+          "detail": "all tokens present",
+          "durationMs": 8
+        },
+        {
+          "id": "web-wallet-flows",
+          "component": "dashboard",
+          "title": "wallet buy and refund flows are wired",
+          "ok": true,
+          "detail": "buyTicket, refundTicket and explorer links present",
+          "durationMs": 4
+        }
+      ]
+    },
+    {
+      "id": "ux",
+      "title": "User experience",
+      "weight": 0.1,
+      "automated": 10,
+      "judge": 8.6,
+      "judgeNotes": "Most of the last review's dead ends and phone faults are fixed, and the band path is still the strongest part. What remains is mostly too much chrome and a few mixed units. Remaining: (1) Too much chrome on a phone. The demos still stack the Live demo, Connect wallet and email cards (Shell.tsx:295-336). The connect card is shorter now (ConnectBanner.tsx:30-38), but the band's name still starts about 650 px down in phone-demo.png and the venue's about 640 px down in phone-venue-demo.png. On every page of your own wallet, the email card sits between the top bar and the heading (Shell.tsx:355; phone-dashboard.png, phone-funds.png). (2) The main page's first desktop screen still asks seven things (1-public.png). Three filled green buttons (Get updates twice, Connect your wallet) outweigh Explore as a band and Explore as a venue, the two stated ways in, which are the only outline buttons (Landing.tsx:128-153). The sample window's green Approve looks like a button but does nothing (Landing.tsx:177). The phone hides the top-bar Get updates (Shell.tsx:227). (3) Some units are still mixed. The tour wizard's own-price box shows no unit and is always in euros (tour/new/page.tsx:248-261, 3-questions.png). The agent form says '€ a ticket' whatever currency is picked (AgentBuilder.tsx:171,231). Withdraw asks for 'Amount in SOL' (Funds.tsx:210, phone-funds.png). The Venues badge says 'offered 511 tickets · 32%' (venues/page.tsx:292, 9-venues-city.png). Reorganize's fine print says '26 tickets, confirms at 13' under '520 fans · goes ahead at 260' (tour/reorganize/page.tsx:280, 12-reorganize.png). The feed still shows 'opened on-chain (#6)' and splits to two decimals such as '65.46% band … 2.17% lighting tech' (5-agent-feed.png). The demo progress steps are labelled 'Venues OK / Route OK' (Dashboard.tsx:290-291). (4) New issues. A fan buys in blocks of 20: 'Buy for 20 fans · €400', with 'The box counts tickets on chain' and 'You hold 1 ticket for 20 fans' (show/page.tsx:285,298-302). A venue wallet's proposal card says 'Sign this night' but never says which night or when (venue/page.tsx:138-157), and a failed signature shows the raw error (:81). The demo dashboard lists the same seven shows twice, as route stops and as Shows cards (Dashboard.tsx:451-467, phone-demo.png). The venue inbox's 'and 7 more in the list below' points at rows that are folded away, and one pick (The Lantern Choir) is among them (Recommendation.tsx:27, 11-venue-demo.png). Smaller: the planner's empty state says 'load your current tour' while the demo's button says 'Load the demo tour' (planner/page.tsx:224,259). The drive in a city row does not say where it is measured from (venues/page.tsx:264 vs :229). The venue demo repeats 'This is a demo version' under its own demo banner (DemoNotice.tsx:19,50). Nights cuts names with an ellipsis, so the phone shows 'North… Static' (phone-venue-demo-nights.png). Fixed since last time: setup now opens /dashboard (setup/page.tsx:19,31). The phone menu fades at its edge and scrolls to the current page (globals.css:3116-3120, Shell.tsx:157-161, phone-venue-demo-agent.png). The phone header button is no longer cut off (phone-public.png), and the UI bot now measures that (ui-bot.ts:693-702). Connect on venues, planner and FAQ keeps the visitor on that page (Shell.tsx:241-247), so phone-planner, phone-venues and phone-faq.png now show those pages. A venue wallet has Funds with its own payouts (Shell.tsx:196,264; Funds.tsx:40-45), and its nights are counted in fans (venue/page.tsx:190). The venue inbox opens at 6 answers with Show all, and Sign these 3 is explained (AgentTest.tsx:88-105,147-151). The feed speaks in fans and hides the hub-wallet note (Feed.tsx:22-46,349). Demo Funds shows Last payout instead of a repeat of Available (13-funds-demo.png). The quantity box no longer clamps while typing (show/page.tsx:122-124). The wizard's wording is fixed (tour/new/page.tsx:210). Still good: four answers with defaults (3-questions.png). The route, the drive home, the money and the fee appear before Book, with reorder, drop and a comparison with the agent's route (4-route-preview.png). Each stop shows its own deadline and 'N more fans and it goes ahead' (7-booked-dashboard.png, 8-own-show.png). 'Nothing for you to do' notes say when the band can wait. Empty states each have one action (phone-approvals, phone-band, phone-agents, phone-tour-reorganize.png). Reorganize preselects the agent's pick and previews the new route; in the demo it honestly offers nothing to book. Agent creation ends in a preview and the email sign-up. The demo and the wallet stay apart, and the 18 UI-bot checks pass.",
+      "score": 9.4,
+      "checks": [
+        {
+          "id": "ux-public-first",
+          "component": "ux",
+          "title": "the main page is a short pitch with the email sign-up in view, exactly two ways in (Explore as a band, Explore as a venue), Follow us on X, Connect your wallet, and a Get updates link in the top bar; no app menu or band data on it",
+          "ok": true,
+          "detail": "ok",
+          "command": "npx tsx qa/src/ui-bot.ts",
+          "durationMs": 400488
+        },
+        {
+          "id": "ux-connect-shows-mine",
+          "component": "ux",
+          "title": "connecting a wallet shows that wallet's own data right away",
+          "ok": true,
+          "detail": "ok",
+          "command": "npx tsx qa/src/ui-bot.ts",
+          "durationMs": 0
+        },
+        {
+          "id": "ux-wallet-connect",
+          "component": "ux",
+          "title": "connecting Phantom never gets stuck: an approval that takes 15 s (unlock, read) still opens the wallet's dashboard while the button says to approve in Phantom; a closed popup leaves a usable button and a one-line reason, and a retry connects; a wallet that never answers can be cancelled and another one picked",
+          "ok": true,
+          "detail": "ok",
+          "command": "npx tsx qa/src/ui-bot.ts",
+          "durationMs": 0
+        },
+        {
+          "id": "ux-wallet-session",
+          "component": "ux",
+          "title": "the wallet session holds: a reload reconnects a trusted Phantom silently (no popup, no flash of the connect screen), Disconnect sticks across a reload, and switching accounts in Phantom switches the session",
+          "ok": true,
+          "detail": "ok",
+          "command": "npx tsx qa/src/ui-bot.ts",
+          "durationMs": 0
+        },
+        {
+          "id": "ux-demo-separate",
+          "component": "ux",
+          "title": "the demo band and a connected wallet's own band are two places: with a wallet connected, the demo still opens the demo band (never the wallet's band, its setup or a connect screen), one click leads back to the wallet's band, and the demo's connect-wallet banner opens the wallet's own account",
+          "ok": true,
+          "detail": "ok",
+          "command": "npx tsx qa/src/ui-bot.ts",
+          "durationMs": 0
+        },
+        {
+          "id": "ux-new-wallet-setup",
+          "component": "ux",
+          "title": "a new wallet is asked whether it is an artist or a venue, each choice opens its own setup form, every band page sends it there, and a fan can still open a show",
+          "ok": true,
+          "detail": "ok",
+          "command": "npx tsx qa/src/ui-bot.ts",
+          "durationMs": 0
+        },
+        {
+          "id": "ux-next-step",
+          "component": "ux",
+          "title": "a band without a tour sees one obvious next step",
+          "ok": true,
+          "detail": "ok",
+          "command": "npx tsx qa/src/ui-bot.ts",
+          "durationMs": 0
+        },
+        {
+          "id": "ux-create-tour",
+          "component": "ux",
+          "title": "creating a tour takes four answers, shows the route, the drive home and the money (Greenroom fee included) before anything is booked, and lets the band reorder it",
+          "ok": true,
+          "detail": "ok",
+          "command": "npx tsx qa/src/ui-bot.ts",
+          "durationMs": 0
+        },
+        {
+          "id": "ux-booked-tour",
+          "component": "ux",
+          "title": "after booking, the dashboard shows your own tour in fans and euros: planned days, booked by you, what waits on whom, your show pages, your activity only, also on a phone",
+          "ok": true,
+          "detail": "ok",
+          "command": "npx tsx qa/src/ui-bot.ts",
+          "durationMs": 0
+        },
+        {
+          "id": "ux-fast-paint",
+          "component": "ux",
+          "title": "every page shows its heading within 1.5 s even when the chain answers slowly",
+          "ok": true,
+          "detail": "ok",
+          "command": "npx tsx qa/src/ui-bot.ts",
+          "durationMs": 0
+        },
+        {
+          "id": "ux-phone-width",
+          "component": "ux",
+          "title": "no sideways scrolling at phone width (390 px), and nothing in the header is cut off",
+          "ok": true,
+          "detail": "ok",
+          "command": "npx tsx qa/src/ui-bot.ts",
+          "durationMs": 0
+        },
+        {
+          "id": "ux-names",
+          "component": "ux",
+          "title": "every button, link and field has an accessible name",
+          "ok": true,
+          "detail": "ok",
+          "command": "npx tsx qa/src/ui-bot.ts",
+          "durationMs": 0
+        },
+        {
+          "id": "ux-headings-nav",
+          "component": "ux",
+          "title": "one main heading per page and the current page is marked in the navigation",
+          "ok": true,
+          "detail": "ok",
+          "command": "npx tsx qa/src/ui-bot.ts",
+          "durationMs": 0
+        },
+        {
+          "id": "ux-plain-language",
+          "component": "ux",
+          "title": "band-facing pages speak plainly (no lamports, bps, PDAs or shell commands)",
+          "ok": true,
+          "detail": "ok",
+          "command": "npx tsx qa/src/ui-bot.ts",
+          "durationMs": 0
+        },
+        {
+          "id": "ux-shared-controls",
+          "component": "ux",
+          "title": "buttons come from the shared set (btn, chip, choice, icon) so they look and behave alike",
+          "ok": true,
+          "detail": "ok",
+          "command": "npx tsx qa/src/ui-bot.ts",
+          "durationMs": 0
+        },
+        {
+          "id": "ux-activity-grouped",
+          "component": "ux",
+          "title": "the agent feed tells the tour in phases, says who speaks, and starts compact",
+          "ok": true,
+          "detail": "ok",
+          "command": "npx tsx qa/src/ui-bot.ts",
+          "durationMs": 0
+        },
+        {
+          "id": "ux-funds",
+          "component": "ux",
+          "title": "both demos and a band's own wallet have Funds: what the shows paid at settlement, and a withdraw to a Solana wallet (simulated in the demos, a bank account named as coming)",
+          "ok": true,
+          "detail": "ok",
+          "command": "npx tsx qa/src/ui-bot.ts",
+          "durationMs": 0
+        },
+        {
+          "id": "ux-agent-venue",
+          "component": "ux",
+          "title": "an agent is made in a few clicks, named after the band or venue it works for, tries its first deals at once and leads to the email to get it live; the venue demo is an app of its own (dashboard, irregular nights, funds, its agent) and says its agent books for profit and still gives smaller artists a stage",
+          "ok": true,
+          "detail": "ok",
+          "command": "npx tsx qa/src/ui-bot.ts",
+          "durationMs": 0
+        },
+        {
+          "id": "ux-reorganize",
+          "component": "ux",
+          "title": "when dates are cancelled, the dashboard offers to reorganize the tour: each lost date with ways to keep it or drop it, the agent's pick on top, and the new route before anything is booked",
+          "ok": true,
+          "detail": "ok",
+          "command": "npx tsx qa/src/ui-bot.ts",
+          "durationMs": 0
+        },
+        {
+          "id": "ux-guest-path",
+          "component": "ux",
+          "title": "visitors without a wallet can still explore (demo band, venues, route planner): a live-demo banner, no wallet asked, prices in the currency they pick (EUR, USD, SOL, BTC), one connect-wallet banner, a Follow us on X button under the main page's buttons, questions and answers for search engines, and the logo always leads back to the main page",
+          "ok": true,
+          "detail": "ok",
+          "command": "npx tsx qa/src/ui-bot.ts",
+          "durationMs": 0
+        }
+      ]
+    },
+    {
+      "id": "world",
+      "title": "Seed world",
+      "weight": 0.1,
+      "automated": 10,
+      "judge": 8.6,
+      "judgeNotes": "Every blocking point of the last review is fixed, and the data is now realistic and honestly labelled; what is left is loader robustness and test coverage. Fixed: the world-data check uses a box from southern Spain to northern Denmark (qa/src/checks.ts:250) and passes on the current file (68 cities, 212 venues, none short, none out of range). Twenty venues were added so every city has at least two, and world.test.ts:50-61 checks each city's count, country and wave. My own per-country bounding-box pass puts 0 of 212 venues outside their country and every venue within 8 km of its city centre except Le Grand Mix (Tourcoing, 12.7 km, stated in its notes). All 76 second-wave venues are geo_precision 'approx', which the disclaimer and types.ts:44-45 define. De Roma (51.2117, 4.4404) and Kulturpark Košice (48.7104, 21.2453) now sit at plausible spots. Vooruit is now viernulvier-ghent, with the rename in its notes. README.md:19, docs/05-architecture.md:35, docs/06-submission.md:19 and docs/07-presentation-script.md:17 now say 212 venues in 68 cities across 14 countries. 'The Broken Mirrors' is now 'Broken Mirrors Revival' through isRealBand (generate.ts:54-58, 72), and no other key moved. A golden test pins the wave-1 seeds (world.test.ts:40-48). I checked that the 136 wave-1 venues, 3,500 wave-1 crew, 5,745 wave-1 fans and 99 of 100 bands are identical to f4c1eec. The full world is deterministic, venue-profiles.json matches the regenerated keys for all 212 venues, and packages/web/public/demo/venues.json is byte-identical to data/venues.json. I spot-checked the wave-2 rooms: AB, Botanique, Trix, Paradiso, Melkweg, 013, TivoliVredenburg, Doornroosje, Rote Fabrik, Dachstock, Les Docks, A38, Akvárium, Dürer Kert at its 2022 site, Alcatraz, Estragon, Kino Šiška, Razzmatazz, La Riviera, Vega, Train, Posten and the new second rooms. All are the right venues with plausible capacities and coordinates. A few points are a few hundred metres off (Vera's is at the Vismarkt, not Oosterstraat), which 'approx' covers. Still open from last time: loadVenueFile checks only the two arrays (generate.ts:37-43). The slug regex still has raw combining marks (generate.ts:48). All 100 bands still come from the five first-wave countries (generate.ts:170), and the README does not say so. All 76 wave-2 venues have no website and give 'model knowledge' as their only source, so 127 of 212 capacities now rest on model knowledge; this is labelled. New: the real-name assertion (world.test.ts:60) runs on a world built with bands: 1 (world.test.ts:51). It only ever sees 'Cinema of Royal Street', so it would not catch the regression it was written for. The golden test's fan (world.test.ts:42, 47) is generated with bands: 100 and crewPerCity: 1. That matches neither the keeper (bands: 1, packages/agents/src/keeper.ts:120) nor the devnet demo (100 crew per city), so 'as registered on devnet' overstates it. Crew and fan seeds come from their position in the random stream, so adding the 20 venues moved every wave-2 crew and fan key: 0 of 3,300 crew and 0 of 4,791 fans match f4c1eec, and 0 of 304 at the keeper's settings. The 55 wave-2 venues that were kept also kept their keys. Deriving each seed from the master seed and its label alone would make keys independent of options and later additions. Smaller: 24 of 33 wave-2 cities are at the two-venue minimum, including Rome (2.87 M people) and Barcelona (1.6 M), while every wave-1 city has 3 to 5. readWorld (packages/web/src/lib/server-data.ts:164) drops geo_precision and source, so the dashboard cannot mark approximate pins, although the Venues page does call capacities approximate (packages/web/src/app/venues/page.tsx:107-108). The world-no-real-bands check (qa/src/checks.ts:266-274) only tests that the word banks exist.",
+      "score": 9.4,
+      "checks": [
+        {
+          "id": "world-data",
+          "component": "world",
+          "title": "venues.json is valid: >= 2 venues per city, coordinates in range, real-venue disclaimer",
+          "ok": true,
+          "critical": true,
+          "detail": "68 cities, 212 venues; short: none; out of range: 0",
+          "durationMs": 1
+        },
+        {
+          "id": "world-tests",
+          "component": "world",
+          "title": "world generator tests pass (100 unique bands, 100 crew per city, deterministic)",
+          "ok": true,
+          "detail": "…ies leaves the first wave's seeds as they were\nok 6 - keys already on chain never move: adding countries leaves the first wave's seeds as they were\n  ---\n  duration_ms: 8.560438\n  type: 'test'\n  ...\n# Subtest: every city has at least two venues, in its own country and wave\nok 7 - every city has at least two venues, in its own country and wave\n  ---\n  duration_ms: 5.038361\n  type: 'test'\n  ...\n1..7\n# tests 7\n# suites 0\n# pass 7\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 453.125056\n",
+          "command": "npm test -w @greenroom/world",
+          "durationMs": 679
+        },
+        {
+          "id": "world-no-real-bands",
+          "component": "world",
+          "title": "generated band names are invented (word-bank combinations only)",
+          "ok": true,
+          "detail": "names are generated from word banks",
+          "durationMs": 0
+        }
+      ]
+    },
+    {
+      "id": "docs",
+      "title": "Docs and submission",
+      "weight": 0.1,
+      "automated": 10,
+      "judge": 8.6,
+      "judgeNotes": "Every point from the previous review is fixed, and the headline facts now match the code. Checked: 12 instructions (programs/greenroom/src/lib.rs:28-117) and 15 tests (tests/greenroom.ts:101-448) in README.md:17, docs/06-submission.md:19, docs/07-presentation-script.md:17 and docs/01-program-spec.md:43,69; 212 venues in 68 cities and 14 countries, 76 of them approximate (data/venues.json), in README.md:19, docs/05-architecture.md:35 and docs/00-kickoff.md:20; the 10% fee taken from the band's share (packages/agents/src/platform.ts:12, packages/web/src/lib/config.ts:38) in README.md:58, docs/06-submission.md:27 and docs/07-presentation-script.md:22; a site map at README.md:103-124 that covers all 24 pages under packages/web/src/app; all 10 workflows at README.md:201-212; the 18 UI bot checks at README.md:160-179 (qa/src/ui-bot.ts:33-50); the bundled run at README.md:187 (3 settled, 4 cancelled, 9 refunds, 6 crew, 56 tickets, 169 messages, no fee payee, as in packages/web/public/demo/summary.json); the devnet upgrade at README.md:97 (program-upgrade succeeded on Oct 11, and the program has not changed since Oct 10); the wizard options at README.md:44 (packages/web/src/lib/book.ts:23-25); the Lido offer at docs/04-demo-script.md:21 (capacity 600, 35%, 400 tickets, all from packages/agents/src/offers.ts); and the error, event and test lists in the spec, which match error.rs, events.rs and the tests. Nothing in the core docs claims a feature that does not exist, and future work is labelled as future (escrow interest, bank withdrawals, USDC). Remaining issues, most important first. (1) README.md:101 says to copy .env.example and set ANTHROPIC_API_KEY to get the Claude brain, but .env.example:9 sets GREENROOM_BRAIN=heuristic, contradicting its own comment at :8. packages/agents/src/cli.ts:14 loads that value and packages/agents/src/brain.ts:142 gives it priority over the key, so following the README leaves the agents on heuristics. (2) The promo videos that README.md:153 points to still state the old fee: media/promo/src/v3.js:62,76 says 'Greenroom fee ≤1%' and 'Greenroom's fee: 1% or less', media/promo/README.md:27 still sources '≤1%' from docs/06-submission.md, and v4.js:47 shows the band at 70% with no fee. README.md:153 also says five videos, but media/promo/out has 20. (3) The devnet costs are stale: README.md:87 says tickets cost 0.001 SOL and README.md:95 says about 0.003 SOL per simulated ticket, but packages/agents/src/orchestrator.ts:141 prices from a 0.005 SOL base (the bundled tickets cost 5,674,866 lamports each), so the 'roughly 1 SOL' budget is low. (4) Clarity: the first screen works in 60 seconds (tagline, live link, a one-paragraph pitch, the table at README.md:15-22), but the README runs to about 5,000 words. Paragraphs of 220-270 words at README.md:48, 52 and 185 mix judge-facing content with operator chores (Apps Script deployment, the Worker's name, where the partner logos came from). Near the top, nothing says that /demo shows a real devnet tour without a wallet, and there is no screenshot. (5) The submission copy is not finished: the video links at docs/06-submission.md:39 are placeholders a day before the deadline (docs/00-kickoff.md:7); the description is 431 words under an 'about 350 words' heading (docs/06-submission.md:11); and the demand-validation section (:30) names no product, sign-up count or venue conversation. Minor: .env.example:27 leaves NEXT_PUBLIC_SIGNUP_URL empty with a Formspree comment, and README.md:189 says to copy the NEXT_PUBLIC_* values from .env.example, which would turn the sign-up off (config.ts:28); .env.example also omits NEXT_PUBLIC_PLATFORM_WALLET. docs/02-plan.md:11 says the SDK uses Kit, but it uses web3.js (packages/sdk/package.json). docs/05-architecture.md:78 ('the band never signs through the dashboard') needs scoping to agent runs, now that bands book with their own wallet (packages/web/src/lib/book.ts:295).",
+      "score": 9.4,
+      "checks": [
+        {
+          "id": "docs-readme",
+          "component": "docs",
+          "title": "README has a one-paragraph pitch, quick start, architecture and demo sections",
+          "ok": true,
+          "critical": true,
+          "detail": "ok (32728 chars)",
+          "durationMs": 1
+        },
+        {
+          "id": "docs-set",
+          "component": "docs",
+          "title": "spec, plan, rubric, design and demo script exist",
+          "ok": true,
+          "detail": "all present",
+          "durationMs": 0
+        },
+        {
+          "id": "docs-env-example",
+          "component": "docs",
+          "title": ".env.example documents every variable used",
+          "ok": true,
+          "detail": "ok",
+          "durationMs": 2
+        }
+      ]
+    },
+    {
+      "id": "devex",
+      "title": "Developer experience",
+      "weight": 0.1,
+      "automated": 10,
+      "judge": 8.8,
+      "judgeNotes": "The two hard gaps from the last review are closed and verified: origin/main at https://github.com/Ohad-G-5790/Solana is public, holds five commits with Cargo.lock, package-lock.json, qa/reports/* and qa/state.json tracked and the working tree clean, every push ran the ci and pages workflows green (gh run list), and the program is live on devnet with .env.example, packages/agents/src/cli.ts and packages/web/src/lib/config.ts all defaulting to it so a fresh clone works without any local file. Setup is one script per OS that no longer writes .env.local (packages/web/.env.local.example is an explicit opt-in), test and demo are one command each with the Windows 1.18 validator shim hidden in scripts/local-validator.mjs, .gitattributes normalises line endings, qa:dry is the non-counting run, LICENSE and CLAUDE.md exist, and git grep finds no secrets, keypairs or machine paths in tracked files (the ignored .local/ and the empty migrations/ never reach the repository). What keeps it under 9: CI still proves only the Node side, so the program build/tests and the Unix path of setup.sh, test-program.mjs and demo-local.mjs have never run anywhere but the author's Windows machine; sync:idl is still an inline node -e; there is no root qa:quick or an engines field; and the committed demo bundle is a run that failed for lack of SOL, so the one-command static publish currently ships a tour that never reached settlement.",
+      "score": 9.5,
+      "checks": [
+        {
+          "id": "devex-scripts",
+          "component": "devex",
+          "title": "root scripts: build:program, test:program, demo, deploy:devnet, qa",
+          "ok": true,
+          "detail": "ok",
+          "durationMs": 0
+        },
+        {
+          "id": "devex-lockfiles",
+          "component": "devex",
+          "title": "Cargo.lock and package-lock.json are present and not ignored",
+          "ok": true,
+          "detail": "ok",
+          "durationMs": 1
+        },
+        {
+          "id": "devex-no-secrets",
+          "component": "devex",
+          "title": "no API keys or private keys committed",
+          "ok": true,
+          "critical": true,
+          "detail": "clean",
+          "durationMs": 45
+        },
+        {
+          "id": "devex-setup-doc",
+          "component": "devex",
+          "title": "setup script exists for Windows and Unix",
+          "ok": true,
+          "detail": "ok",
+          "durationMs": 0
+        }
+      ]
+    }
+  ]
+}
