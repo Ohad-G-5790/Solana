@@ -1376,7 +1376,7 @@ input[type="checkbox"] {
   padding: 6px 12px;
 }
 /* the hero's sign-up: a lit card, the first thing a visitor can do */
-.signup-box {
+.join-card {
   position: relative;
   margin-top: 36px;
   width: 100%;
@@ -1391,7 +1391,7 @@ input[type="checkbox"] {
   box-shadow: 0 0 0 1px rgba(30, 215, 96, 0.45) inset, 0 30px 80px -30px rgba(30, 215, 96, 0.45);
   scroll-margin-top: 100px;
 }
-.signup-box .signup-tag {
+.join-card .join-tag {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -1404,29 +1404,29 @@ input[type="checkbox"] {
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.signup-box .signup-tag i {
+.join-card .join-tag i {
   font-style: normal;
   font-size: 15px;
 }
-.signup-box h2 {
+.join-card h2 {
   font-size: clamp(22px, 3vw, 30px);
   line-height: 1.15;
   text-wrap: balance;
 }
-.signup-box > p {
+.join-card > p {
   text-wrap: balance;
   font-size: 16px;
   line-height: 1.45;
   color: var(--text-soft);
 }
-.signup-box > p b {
+.join-card > p b {
   color: var(--text);
 }
-.signup-box > p.micro {
+.join-card > p.micro {
   font-size: 12px;
   color: var(--text-muted);
 }
-.signup-box .signup.big {
+.join-card .join-form.big {
   margin-top: 4px;
   background: rgba(10, 13, 11, 0.7);
 }
@@ -1442,14 +1442,14 @@ input[type="checkbox"] {
   color: var(--text) !important;
   box-shadow: 0 0 0 1px var(--border-light) inset;
 }
-.signup {
+.join-form {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   align-items: center;
 }
 /* the big sign-up: one capsule, the button inside */
-.signup.big {
+.join-form.big {
   width: 100%;
   max-width: 520px;
   flex-wrap: nowrap;
@@ -1460,10 +1460,10 @@ input[type="checkbox"] {
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14) inset, 0 20px 60px -20px rgba(30, 215, 96, 0.35);
   transition: box-shadow 0.2s;
 }
-.signup.big:focus-within {
+.join-form.big:focus-within {
   box-shadow: 0 0 0 1px var(--accent) inset, 0 20px 60px -16px rgba(30, 215, 96, 0.5);
 }
-.signup.big .input {
+.join-form.big .input {
   flex: 1 1 auto;
   min-width: 0;
   width: auto;
@@ -1472,17 +1472,17 @@ input[type="checkbox"] {
   font-size: 16px;
   padding: 12px 18px;
 }
-.signup.big .input:focus {
+.join-form.big .input:focus {
   outline: none;
 }
-.signup.big .btn {
+.join-form.big .btn {
   flex: none;
   padding: 15px 26px;
 }
-.signup-done {
+.join-done {
   color: var(--accent);
 }
-.signup-done.big {
+.join-done.big {
   padding: 14px 22px;
   border-radius: 9999px;
   background: rgba(30, 215, 96, 0.1);
@@ -1971,14 +1971,14 @@ img.monogram {
   .landing .hero {
     padding-top: 40px;
   }
-  .signup.big .btn {
+  .join-form.big .btn {
     padding: 13px 16px;
   }
-  .signup-box {
+  .join-card {
     padding: 22px 10px 18px;
     border-radius: 20px;
   }
-  .signup-box .signup.big .btn {
+  .join-card .join-form.big .btn {
     padding: 13px 14px;
     letter-spacing: 0.06em;
   }
@@ -1996,7 +1996,7 @@ img.monogram {
     font-size: 11px !important;
     letter-spacing: 0.02em !important;
   }
-  .signup.big .input {
+  .join-form.big .input {
     padding: 10px 12px;
   }
   .window {
@@ -2031,7 +2031,7 @@ img.monogram {
 
 /* ---------- demo notice ---------- */
 /* inside the app: the email sign-up, lit like the landing's, on every page */
-.demo-notice {
+.app-join {
   position: relative;
   display: flex;
   flex-wrap: wrap;
@@ -2043,21 +2043,21 @@ img.monogram {
   background: linear-gradient(90deg, rgba(30, 215, 96, 0.14), rgba(30, 215, 96, 0.04));
   box-shadow: 0 0 0 1px rgba(30, 215, 96, 0.45) inset;
 }
-.demo-notice .notice-text {
+.app-join .notice-text {
   flex: 1 1 280px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
 }
-.demo-notice .notice-text .small {
+.app-join .notice-text .small {
   font-size: 14px;
   color: var(--text-soft);
 }
-.demo-notice .notice-text b {
+.app-join .notice-text b {
   color: var(--text);
 }
-.demo-notice .signup-tag {
+.app-join .join-tag {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -2070,34 +2070,34 @@ img.monogram {
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.demo-notice .signup-tag i {
+.app-join .join-tag i {
   font-style: normal;
 }
-.demo-notice .notice-form {
+.app-join .notice-form {
   flex: 1 1 360px;
   max-width: 460px;
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
-.demo-notice .signup.big {
+.app-join .join-form.big {
   max-width: none;
   padding: 4px;
   background: rgba(10, 13, 11, 0.7);
 }
-.demo-notice .signup.big .input {
+.app-join .join-form.big .input {
   padding: 9px 14px;
   font-size: 15px;
 }
-.demo-notice .signup.big .btn {
+.app-join .join-form.big .btn {
   padding: 10px 18px;
   font-size: 12px;
 }
-.demo-notice .signup-done.big {
+.app-join .join-done.big {
   font-size: 14px;
   padding: 10px 16px;
 }
-.demo-notice > .icon-btn {
+.app-join > .icon-btn {
   position: absolute;
   top: 8px;
   right: 8px;
@@ -2895,20 +2895,20 @@ a.brand:hover {
     padding: 6px 10px;
   }
   /* the sign-up on a phone: the line, then the form full width */
-  .demo-notice {
+  .app-join {
     gap: 10px;
     padding: 12px 44px 12px 12px;
     margin-bottom: 14px;
   }
-  .demo-notice .notice-text,
-  .demo-notice .notice-form {
+  .app-join .notice-text,
+  .app-join .notice-form {
     flex: 1 1 100%;
     max-width: none;
   }
-  .demo-notice .notice-form {
+  .app-join .notice-form {
     margin-right: -32px;
   }
-  .demo-notice .signup.big .btn {
+  .app-join .join-form.big .btn {
     padding: 10px 12px;
     letter-spacing: 0.04em;
   }

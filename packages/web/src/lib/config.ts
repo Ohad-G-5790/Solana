@@ -18,8 +18,12 @@ export const FANS_PER_TICKET = 20;
 export const APP_REGION = "Greenroom app";
 /** Ticket sales of a dashboard booking run this long before each show's deadline. */
 export const SALES_SEC = 40 * 60;
-/** Where the demo notice sends sign-up emails (a form service endpoint); empty hides the form. */
-export const SIGNUP_URL = process.env.NEXT_PUBLIC_SIGNUP_URL ?? "";
+/**
+ * Where the email sign-ups go: the Google Sheet's Apps Script web app
+ * (scripts/signup-sheet.gs). A build can point it elsewhere with
+ * NEXT_PUBLIC_SIGNUP_URL; only an explicitly empty value hides the forms.
+ */
+export const SIGNUP_URL = process.env.NEXT_PUBLIC_SIGNUP_URL ?? "https://script.google.com/macros/s/AKfycbzA2vwWOATCPKEMqpTcOjjEcKwOm6aiWfSRMFGj7r7VIoSqpueM6YbcHJ_hPVHnkFlF/exec";
 export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 /**
  * Where the 10% platform fee of every booked show goes (a payee paid at

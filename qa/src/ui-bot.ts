@@ -333,14 +333,14 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
       const demo = await page.getByRole("button", { name: /explore the demo band/i }).count();
       // the email sign-up is the page's first ask: in the first screen, and a "Get updates" link in the bar
       const signupInView = await page
-        .locator(".signup-box form")
+        .locator(".join-card form")
         .first()
         .evaluate((f) => f.getBoundingClientRect().bottom <= window.innerHeight)
         .catch(() => false);
       const barUpdates = await page.locator(".public-top").getByRole("link", { name: /get updates/i }).count();
       // the sign-up: the address goes out and the visitor is thanked
       let signup = "no sign-up form";
-      if (await page.locator(".signup-box form").count()) {
+      if (await page.locator(".join-card form").count()) {
         let posted = "";
         await page.route(/script\.google\.com|formspree|signup/, async (r) => {
           posted = r.request().postData() ?? "";
@@ -387,7 +387,7 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
       // innerText applies CSS text-transform: an upper-cased address is a different address
       const button = await page.locator(".wallet-adapter-button-trigger").first().innerText();
       // the email sign-up follows the visitor into the app
-      const appSignup = await page.locator(".demo-notice").getByLabel("Your email").filter({ visible: true }).count();
+      const appSignup = await page.locator(".app-join").getByLabel("Your email").filter({ visible: true }).count();
       await shot(page, "2-connected");
       // with a wallet connected the logo still leads to the main page, and back
       await page.locator(".sidebar .brand").click();
@@ -704,9 +704,9 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
       const banner = /live demo/i.test((await page.locator(".demo-banner").textContent().catch(() => "")) ?? "");
       const askWallet = await page.getByRole("button", { name: /connect wallet|select wallet/i }).filter({ visible: true }).count();
       // the email sign-up is right there in the demo, on a phone too
-      const demoSignup = await page.locator(".demo-notice").getByLabel("Your email").filter({ visible: true }).count();
+      const demoSignup = await page.locator(".app-join").getByLabel("Your email").filter({ visible: true }).count();
       await page.setViewportSize({ width: 390, height: 844 });
-      const phoneSignup = await page.locator(".demo-notice").getByLabel("Your email").filter({ visible: true }).count();
+      const phoneSignup = await page.locator(".app-join").getByLabel("Your email").filter({ visible: true }).count();
       await shot(page, "phone-demo");
       await page.setViewportSize({ width: 1280, height: 900 });
       // the logo: back to the main page, and from there back into the demo
