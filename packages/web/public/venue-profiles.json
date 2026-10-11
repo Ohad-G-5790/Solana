@@ -545,6 +545,230 @@
   "arena-pilsen-plzen": {
    "authority": "EEQmLN1qtoiwM5PiEKtCRWtFWEwxVHJDP2r6YUo2w79J",
    "profile": "6n8x9qWoZf4GtqWyEpftxxwxWYzpembNdUrmBFTQ6zjd"
+  },
+  "ancienne-belgique-brussels": {
+   "authority": "Ejd6wZoEeroeBksykGJAd65J4QRrRTWpG8Uj5g9FNbbn",
+   "profile": "Df9Sps6aHJPBw6NrFL48278CQeG2N611csgr6apg15Mt"
+  },
+  "botanique-brussels": {
+   "authority": "G4BGkQcki2RyX6KyiPq8BNHJZGy1acaQCa5vcYzmaYw8",
+   "profile": "HcSz5dBTDqtn1CUmq7sabD5MaNb9oG5M9jpqdfc3DDQ7"
+  },
+  "vk-concerts-brussels": {
+   "authority": "2TTe7m1YwaQTgb1kAmkifDPUNp2Prc9A1GamNme4qga1",
+   "profile": "HNgPQy8EtfH582CepNbi3XkiPvugELxSyoKn7GwkZG5t"
+  },
+  "trix-antwerp": {
+   "authority": "ANCowxqoSL32bjWCrvtXsDYcbrkVEAM8pK7vEqS4gmMh",
+   "profile": "8JGSQghm4ukfSRDvuyVdX4zErSZAHB7z3btP4QtmmKe8"
+  },
+  "de-roma-antwerp": {
+   "authority": "36D68w7nQqVzJR6y5UpTtfHrfyZ1Kq8tupvHuyAxoU1K",
+   "profile": "H91iBzf2w6wgjtuqJXwhn56rFw2sm5EziNdMmCujFy4S"
+  },
+  "handelsbeurs-ghent": {
+   "authority": "AyppRDtmUy8jVG5KCGvKFAE3raChuV9aGo6dNfEVLKoE",
+   "profile": "2PWU1kuED5poR6ZLHai2UzUk98iKoGN6wu2Co1q7y3ph"
+  },
+  "vooruit-ghent": {
+   "authority": "B3nHvy6n1jz639pfrpPPXiejHU49hMXVPovaQ9ecW4mW",
+   "profile": "erbcVqdoTBbpBscMQyZjJ92rDErbaCFDkrfR45mgihf"
+  },
+  "reflektor-liege": {
+   "authority": "7Nf5ErqfmbdTHYfeRTAzKD72KRHK3XC4B8KtYBGbLAb8",
+   "profile": "8L4T93UqWtThwvqYeyza8sXim29wAiMKYk8S4tAXDr96"
+  },
+  "paradiso-amsterdam": {
+   "authority": "HSN6Fuj79pUEvFDh5SjoNhs8BmnHpYfg2MGicojoUazA",
+   "profile": "9u3qZCvewZrvQvHpCWQF8MWms3m4MuXzUqxTTZS3FwLy"
+  },
+  "melkweg-amsterdam": {
+   "authority": "6Na8YE2X9hng2brLu52yqJbpHve8YBirULSgNvFCra8G",
+   "profile": "5BPRoNSUUKHf8wU6eHEztHrXYJU4q6BcDs46TMZDYMUs"
+  },
+  "bitterzoet-amsterdam": {
+   "authority": "9sVfL63dpQZZLmjCNEwvfBuXLTctAWAjR8DGqFpJEwEQ",
+   "profile": "5Uzwe1hTQqWxiJqjyFH3BngjS5dLqGSZGPmMXFFnwgzE"
+  },
+  "rotown-rotterdam": {
+   "authority": "5yGABmbpf5rS3N15jc15EvdWVTjsmnfZfnfNm3t7CXac",
+   "profile": "5thGpeqr2RFRztZfZMcqNLFUEuBw8bFxX7LJuFhMRjPV"
+  },
+  "tivolivredenburg-utrecht": {
+   "authority": "8gsxkfZrms4v2GiqSjX5Ey5quAPPPSPLD3JhtHjNjRk8",
+   "profile": "Do6Aupz9BGhu7TJT1TkznrQMxaFUJvxQzy9EeApXLVGP"
+  },
+  "013-tilburg": {
+   "authority": "5UKnKDheK5QTfToaUXh4U6cR94R2pe5mz6b7DzpukFeo",
+   "profile": "9EbUfpSuPd8MkcRouVoFKrmdU87SY5r8h1kZsYMUQpQF"
+  },
+  "vera-groningen": {
+   "authority": "Dhsdn5h4oSMKEQ4F6RrkiuKReWXQh7Nu4NKZBF2noZh2",
+   "profile": "HJKYEbwdogiQfUKKG46Kktt4iUdpbtJ1t5171wyQxcU7"
+  },
+  "doornroosje-nijmegen": {
+   "authority": "aajwNScYvTjnN4bmZoaw4VfcWEoz6GNzDD4KkLgWXCk",
+   "profile": "GKExv5MCswUmFJVTJwv48rVm81akZgaTJbNRJRZgfZC7"
+  },
+  "dynamo-zurich": {
+   "authority": "CMhbAUo2qmaSGj2drXsdBRkrs6NwjBx2Fn2iHmEDsw7r",
+   "profile": "9ZCK1TVGbtTpRnEdm34X1W25kTq3Q8gQNkEmvWfKHPmu"
+  },
+  "rote-fabrik-zurich": {
+   "authority": "H7oK3j7T81XwaBVYg8E9erobxg7E4waVv5Lpm6Lsw8UE",
+   "profile": "wfEqj9PswxLLMzYB2Bnc4AVZYCHRecwUriQ9uScA2yV"
+  },
+  "mascotte-zurich": {
+   "authority": "BknFSxoxX8S86nYh2PD9ppmytWUfvEdKApHFoEswLwwV",
+   "profile": "Czs8XoMMkPsbVDDv2BJ73Fd2YPwF46Tg9GPtHFTpA8ef"
+  },
+  "dachstock-bern": {
+   "authority": "DnhKpQCFsRJypbvc9wkJpezmXJe7c3qwh24zPi9ZctsR",
+   "profile": "7roLJ3EQ7rhWTrLqAKWfi7yeGm2Rdf4k4YPyVcqQstHW"
+  },
+  "kaserne-basel-basel": {
+   "authority": "AbGqcWVk5wZXkQm5CvGPRnqsT7dgEB64HKiArMTqWUpv",
+   "profile": "GMvLovSmBDBhywQk9A2Wzkn9eV2ap8yewWxP5Mb9ooz3"
+  },
+  "l-usine-geneva": {
+   "authority": "Bhzy6pqijWgzSLTSACf3hZZq5HCfx9CsdXLebuQHvedq",
+   "profile": "BAhQtU1KmFhtDqoeLtvEAuSfhQhM4a4brTj7w8hXareZ"
+  },
+  "les-docks-lausanne": {
+   "authority": "57z5rU16uKYHFcva99mdyyGEcniabFPNnpR7GK9SGN8w",
+   "profile": "6UYgyWb1rWJyj5GJazuazwXcuWMK4geGSP8Hra78ErSq"
+  },
+  "kc-dunaj-bratislava": {
+   "authority": "A4aRcP7qFHUT31vcNXQt2BZnmdGtiMt9EurTt2K7ATzn",
+   "profile": "3uax9qVRPpjPLekEDK9TAzfYf9bfU6ruSTjRayicRmwe"
+  },
+  "majestic-music-club-bratislava": {
+   "authority": "GV5yZtTsnxnHdyE8PGnd5NquWzLgUmNAQHDJnXcqXnji",
+   "profile": "GpAGNzrbgyRugZQdRsjfwMXCEbdR9WjJ3ThEmUFxT99f"
+  },
+  "randal-club-bratislava": {
+   "authority": "8D89Wzjs5ZeF1sbe6tkanDVZGRmGCwDzkgRou9WGy3D9",
+   "profile": "B7cS7k3A95bseKj1QeeMUMrNrDewVTKhFjGGdsQmfrxy"
+  },
+  "kulturpark-kosice": {
+   "authority": "EChzf5mEwmTKYaxttjSWvWSobEYoL83cyk2yk1KZuFB5",
+   "profile": "BVrTNiSZkNPB5F369c57X7UKVUXzSKuw4nVHYmja6Un2"
+  },
+  "a38-budapest": {
+   "authority": "8zFSzPinhzndAapVvb7jgSTCpuuRMpFpMGrg1S8WcNZY",
+   "profile": "412mjGnbtLESg6RgSoBU5sLxTsi2v4kB6jKyxcKGXZSj"
+  },
+  "akvarium-klub-budapest": {
+   "authority": "GhKXbNM5aqFxFLG7BaEbPvETs9cVHysCNYaitGBvZkZt",
+   "profile": "HL9xubamz4rdNtFzAj4J3hiYQRggfS3a8CVBDqM6L5ca"
+  },
+  "durer-kert-budapest": {
+   "authority": "2C7hYX8ksQC7xXmVC5LML33rU1oUWzo2SZ1fxJTWfRas",
+   "profile": "DkQS6Z7xjo3B14XVSUNd8f86ZQFZgaWBQMV91CzR87iQ"
+  },
+  "barba-negra-budapest": {
+   "authority": "VH5RMyHg2uxBjkEz5wW798TSpzKeAx1d1HvS7mwDkyQ",
+   "profile": "Cq4wJghpDPejQAdXoSqS7uHbbtGz9Xegi3AvyX6u6EMe"
+  },
+  "jate-klub-szeged": {
+   "authority": "BDG7A5mNqmQRFMDFkJVdRqQKWHtzgajFEKMMNEEidvy2",
+   "profile": "J7TECBLkCzss21WmhDrz3YhMfinGz1GwB6m7bnR9MjxX"
+  },
+  "magazzini-generali-milan": {
+   "authority": "8UXNbMqhWRqG5JTjjaxkQwSxAjLXx4h4BFmhiiHB9HbP",
+   "profile": "He9dRM6afADhgTGGLQQQnqtrdbCSrWzHFQiQvAS18SAu"
+  },
+  "alcatraz-milan": {
+   "authority": "6QLt3SXyrgUg2vyXiaiaXGPNPRDkfgxYRnK6ofKq94xH",
+   "profile": "39VobVWHXXwvmWWVDiDb8AAXL2dowrM5GpuwbeYuqxJp"
+  },
+  "legend-club-milan": {
+   "authority": "DdfMFaA43MDStWjkXXqdq21zZRW5TY1UNJqgyTvnPvhX",
+   "profile": "GJDPz3QcemvbWDUAV9qCjrYgS3nRAggqzbwkvzqYMTm3"
+  },
+  "locomotiv-club-bologna": {
+   "authority": "EATihTo4UzTQhW7DkBWicq5EmAUk6pbSfr5o1MsuK2ci",
+   "profile": "FoeYMZ51xnw4WNm4Gugqg1B4NMbFScyMzSVTDzZKCARv"
+  },
+  "monk-rome": {
+   "authority": "BsLLMdcbbb1eQRETrgr33aH2mrKcPYLbS5Ppb2PQJoey",
+   "profile": "2PThzgZ2wJXVbhdm3fdQBabucXxNsXuJiMHVpdizQfuo"
+  },
+  "hiroshima-mon-amour-turin": {
+   "authority": "9CcGLUWWvXxUxwBa8qMLYm93KCpAHwJozTRUsarWyJUG",
+   "profile": "5v76td5H2xHUwKBQst1aVSfNpkWFmQNL2H3D3jHLLSHT"
+  },
+  "viper-theatre-florence": {
+   "authority": "Bh3qmoDrAwMeBZABrm7uHjCXxygUgYxKNNfCeq9qrSJm",
+   "profile": "2TDnnFftJTjp4amPVyMsGhXBQ2xLRicanGDTXmEnFLdA"
+  },
+  "kino-siska-ljubljana": {
+   "authority": "76RB1MhBSyRKL8FomkHv18cW3Peajy5iPtTQWYQKkTPo",
+   "profile": "HJKYf6iizqusCJjwZzPMsxNnRFD1vUaRhTbrLHxqTrNU"
+  },
+  "orto-bar-ljubljana": {
+   "authority": "3JgMHXP4LLaiee7oBERBug5qaHQ3oJgvX5tUkgJxX78V",
+   "profile": "HJBhKU9qkFZwyadMcFqWGS9XayWcnjrHqs71whbiqVJS"
+  },
+  "klub-gromka-ljubljana": {
+   "authority": "CrMYMMRwr5T9kcBe4bkRwyuke7yz3Wu6NypoSakXdwVD",
+   "profile": "JEFtKtxZSA4PtVDuDsrY8KYyjS3W5srugPJvp8xLzNnW"
+  },
+  "stuk-maribor": {
+   "authority": "84SVvpguCCVkMPVn37rob3KXaRPJtJPEY25od4nkeHs",
+   "profile": "Fi5tsSJjPHWNsz4w8LoNxYLGtkSMYYzrRaVXznDCKLXa"
+  },
+  "razzmatazz-barcelona": {
+   "authority": "2zwRFTHb4dzw9TvDaWafeDPDZjWe85frDFuCYQkEA1ob",
+   "profile": "EafHhV6dx9X5HHhQLF1LNEcVjW3uxX1Ufz8jCjNB1kyh"
+  },
+  "sala-apolo-barcelona": {
+   "authority": "4fmEnqiteCPzw9UCP8JTSULNVLxzHr2qFin6YCSnP8NU",
+   "profile": "EWLR7EzHFVnYnTQ37abzNXjLUEWrSHsNJokSs3itfb97"
+  },
+  "sala-but-madrid": {
+   "authority": "3UCEYkTLBm9zEJvk6YDanvQv8oreaqGHeeXTC8n8qf14",
+   "profile": "6qYsYgffRb9iH26i5F8gBqS32jR74cAhQNk5MgemZAZu"
+  },
+  "la-riviera-madrid": {
+   "authority": "5iV1EpPzRjPj6LB2cs1zHMgFUzFepkk9nNJKhMkEho7s",
+   "profile": "7Ed8m3YLhkMSRcQ1hK9nmVGwX9FnqJb4GDTiLnnuLPWj"
+  },
+  "sala-el-sol-madrid": {
+   "authority": "k5mnYo5nfDnNtTg8ct6nov7GSXhAti6hFF7rSRPMsxH",
+   "profile": "3PvDoJi4m91U9KnLkvHVNncBLTqQkGrnx1k32XDTFxVT"
+  },
+  "loco-club-valencia": {
+   "authority": "6S5qLWpZYVYprRzNuvkUNC5bmFuMQRksyHDLR2n85jZb",
+   "profile": "H7s4zyLBsyeX7sJ7BozT5XgSNCyn171PHLCj1bkjrSJ2"
+  },
+  "kafe-antzokia-bilbao": {
+   "authority": "8mFk8cHPwuhr18AaNmbwHZoMtqq1FtZBB4Pk7t2i21yz",
+   "profile": "38Zj7KjuWc2V2q92QwjH2Gcn9h3xq78UojCR6fcTsV4w"
+  },
+  "vega-copenhagen": {
+   "authority": "2KkWfukLstFgArYvgv2XzNh9Zczy2wdZdvwMM47FeyVJ",
+   "profile": "H3iwbtxm8qJFwSWgnXCw2EKpXXe2fMryuDBiMuSTFDFG"
+  },
+  "pumpehuset-copenhagen": {
+   "authority": "a5nnPPqQRDBREJpvLR3SVncaDeF9SJXzcaFPT1er3P7",
+   "profile": "DDKGVCpspHVqychvC3RSV56pJq4cJuEWdHz1TpmiQRWT"
+  },
+  "loppen-copenhagen": {
+   "authority": "3G59DG4NypH36m5WPESPaqE5CSduiXFadVrzhWAuYE8S",
+   "profile": "AdhvQN5BKMApmniCTRhb9UNEm1FvnddwLxiEAQTw9M6C"
+  },
+  "train-aarhus": {
+   "authority": "Dxr7Ux3zfSpuv9XuhcgdBEfF9SYPjQ4RTFua1F7U8PrB",
+   "profile": "J5dNMowHG72ZmNP7y5arYviqjduiLoqYBEnriYsvK49x"
+  },
+  "voxhall-aarhus": {
+   "authority": "9S6tTfBcG1MfCywCFQKKfwukvrA4mkeFQfxGmRinrb4p",
+   "profile": "2ek9zbdCRAXRmrLvoqWQhph9rq9BtHWrFrAgBs8CMgt8"
+  },
+  "posten-odense": {
+   "authority": "Ai3QnfjyZcj4PTJvaY7msU9P6Y43J4wg4QjocAB3pzFN",
+   "profile": "GmezNZhVwqMc2oVh6LTGj1qQYbjLoC6NXuX6WJMDc2f2"
   }
  }
 }

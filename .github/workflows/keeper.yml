@@ -14,6 +14,9 @@ on:
       minutes:
         description: "How long this run keeps going"
         default: "7"
+      register:
+        description: "How many seed venues missing on chain to register this run (each gets 0.003 SOL for its rent)"
+        default: "40"
 
 concurrency:
   group: keeper
@@ -43,10 +46,11 @@ jobs:
           GREENROOM_RPC_URL: ${{ secrets.GREENROOM_RPC_URL || 'https://api.devnet.solana.com' }}
           # the job has 12 minutes: keep a manual run inside them
           MINUTES: ${{ inputs.minutes && (inputs.minutes > 10 && '10' || inputs.minutes) || '7' }}
+          REGISTER: ${{ inputs.register || '40' }}
         # bash runs with pipefail, so a crashed keeper fails the step; 429 retries are counted, not printed
         shell: bash
         run: |
-          npm run keeper -w @greenroom/agents -- --rpc "$GREENROOM_RPC_URL" --wallet "$HOME/.config/solana/demo.json" --minutes "$MINUTES" 2>&1 | tee /tmp/keeper.log | grep -v "429 Too Many"
+          npm run keeper -w @greenroom/agents -- --rpc "$GREENROOM_RPC_URL" --wallet "$HOME/.config/solana/demo.json" --minutes "$MINUTES" --register "$REGISTER" 2>&1 | tee /tmp/keeper.log | grep -v "429 Too Many"
           echo "rate-limited RPC answers retried: $(grep -c '429 Too Many' /tmp/keeper.log || true)"
       - name: Remove the wallet file
         if: always()

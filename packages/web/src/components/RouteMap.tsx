@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { BASE_PATH } from "@/lib/config";
+import { COUNTRY_NAMES } from "@/lib/countries";
 import type { WorldVenue } from "@/lib/run";
 
 /** Countries the seed world has venues in; drawn a shade lighter and labelled. */
-const TOUR_COUNTRIES = new Set(["Germany", "Austria", "France", "Poland", "Czechia"]);
+const TOUR_COUNTRIES = new Set(Object.values(COUNTRY_NAMES));
 
 type Country = { name: string; rings: [number, number][][] };
 let bordersPromise: Promise<Country[]> | null = null;
@@ -44,7 +45,7 @@ export interface MapStop {
 
 const W = 900;
 const H = 440;
-const REGION = { minLat: 42, maxLat: 55.5, minLng: -5, maxLng: 24 };
+const REGION = { minLat: 36, maxLat: 58, minLng: -10, maxLng: 24 };
 
 /**
  * Equirectangular map drawn as SVG, longitude scaled by cos(latitude) so

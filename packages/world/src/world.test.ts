@@ -29,7 +29,8 @@ test("world generates the requested scale with unique bands", { skip: !existsSyn
   assert.ok(w.venues.length >= w.cities.length * 2, "at least two venues per city");
   for (const v of w.venues) {
     assert.ok(v.capacity > 50 && v.capacity < 20000, `${v.name} capacity ${v.capacity}`);
-    assert.ok(v.lat > 41 && v.lat < 56 && v.lng > -6 && v.lng < 25, `${v.name} coordinates`);
+    // from southern Spain to northern Denmark, from Bilbao to Košice
+    assert.ok(v.lat > 36 && v.lat < 58 && v.lng > -10 && v.lng < 25, `${v.name} coordinates`);
     assert.ok(w.cities.some((c) => c.name === v.city), `${v.name} city ${v.city} is in cities`);
   }
   const again = generateWorld({ bands: 100, crewPerCity: 100, fansPerCity: 50 });

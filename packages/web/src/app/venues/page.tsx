@@ -1,5 +1,6 @@
 "use client";
 
+import { COUNTRY_NAMES } from "@/lib/countries";
 import type { VenueChoice } from "@greenroom/agents/approvals";
 import { drive, formatMinutes, type Drive } from "@greenroom/world/geo";
 import Link from "next/link";
@@ -17,7 +18,7 @@ const SIZES = [
   { id: "l", label: "800–2,000", min: 801, max: 2000 },
   { id: "xl", label: "2,000+", min: 2001, max: Infinity },
 ];
-const COUNTRY_NAMES: Record<string, string> = { DE: "Germany", AT: "Austria", FR: "France", PL: "Poland", CZ: "Czechia" };
+
 const MAX_DRIVE = [
   { id: "any", label: "Any distance", minutes: Infinity },
   { id: "3", label: "Within 3 h", minutes: 180 },

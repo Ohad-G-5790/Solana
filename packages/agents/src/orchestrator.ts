@@ -133,7 +133,7 @@ export async function runDemo(opts: RunOptions): Promise<RunSummary> {
   const client = GreenroomClient.fromKeypair(connection, opts.payer);
   const isLocal = /127\.0\.0\.1|localhost/.test(opts.rpcUrl);
   const brain = opts.brain ?? makeBrain();
-  const countries = opts.countries ?? ["DE", "AT", "FR", "PL", "CZ"];
+  const countries = opts.countries ?? ["DE", "AT", "FR", "PL", "CZ", "BE", "NL", "CH", "SK", "HU", "IT", "SI", "ES", "DK"];
   const seed = opts.seed ?? "greenroom-2026";
 
   // Demo ticket prices: 0.01 SOL locally, 0.001 SOL on public clusters so a

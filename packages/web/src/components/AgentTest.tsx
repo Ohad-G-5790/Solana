@@ -1,5 +1,6 @@
 "use client";
 
+import { TOUR_COUNTRIES } from "@/lib/countries";
 import { toVenueOffer, venueOfferHeuristic } from "@greenroom/agents/offers";
 import { planTour } from "@greenroom/agents/planner";
 import type { City } from "@greenroom/world";
@@ -13,7 +14,7 @@ import { RouteMap, type MapStop } from "./RouteMap";
 import { useMoney } from "./Currency";
 import { moneyText } from "@/lib/money";
 
-const COUNTRIES = ["DE", "AT", "FR", "PL", "CZ"];
+const COUNTRIES = TOUR_COUNTRIES;
 
 /**
  * A band agent's first try, in this browser: every venue answers its request
