@@ -5,7 +5,9 @@ import { PublicKey } from "@solana/web3.js";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { explorerUrl, POLL_MS } from "@/lib/config";
-import { fans, sol } from "@/lib/format";
+import { fans } from "@/lib/format";
+import { totalEuro, type Scale } from "@/lib/money";
+import { useMoney } from "@/components/Currency";
 import { reputation, reputationLabel, REPUTATION_SCALE } from "@/lib/reputation";
 import { bandPda, fetchBand, type BandAccount } from "@/lib/greenroom";
 import { useBandSession } from "@/components/BandSession";
@@ -87,6 +89,9 @@ function recordFromRun(run: RunSummary): BandNumbers {
 }
 
 function BandRecord({ band, profile, run, authority, note }: { band: BandNumbers; profile: string; run: RunSummary | null; authority: string | null; note?: string }) {
+  const fmt = useMoney();
+  // the recorded band's money was priced by its agents; any other band books in the dashboard
+  const scale: Scale = !authority || (run && authority === run.band.authority) ? "agents" : "app";
   const avg = band.showsCompleted > 0 ? Math.round(Number(band.ticketsSoldTotal) / band.showsCompleted) : 0;
   const rep = reputation(band);
   return (
@@ -139,7 +144,7 @@ function BandRecord({ band, profile, run, authority, note }: { band: BandNumbers
         </div>
         <div className="stat">
           <div className="label">Ticket money paid out</div>
-          <div className="value">{sol(band.grossSettledLamports, 2)}</div>
+          <div className="value">{fmt(totalEuro(band.grossSettledLamports, scale))}</div>
         </div>
         <div className="stat">
           <div className="label">Tours</div>

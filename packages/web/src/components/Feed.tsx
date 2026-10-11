@@ -4,16 +4,28 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { fetchChainEvents, fetchShowEvents } from "@/lib/chain-live";
 import { explorerUrl, POLL_MS } from "@/lib/config";
 import { fans } from "@/lib/format";
+import { moneyText, ticketEuro, totalEuro } from "@/lib/money";
+import { useMoney } from "./Currency";
 import { getFeed, type FeedMessage } from "@/lib/run";
 
 /**
- * Agents write their own shorthand: days counted from 0 and, in older recorded
- * runs, raw lamports. Show days from 1 and SOL, like the rest of the dashboard.
+ * Agents write their own shorthand: days counted from 0, ticket counts on chain
+ * and raw lamports on their price scale. Show days from 1, fans, and money in
+ * the visitor's currency (lib/money.ts), like the rest of the dashboard. Chain
+ * events (lib/chain-live.ts) mark their amounts as ⟦eur:…⟧, already in euros.
  */
-export function plain(text: string): string {
-  return text
-    .replace(/\b(\d{4,}) lamports\b/g, (_, n: string) => `${(Number(n) / 1e9).toLocaleString("en", { maximumFractionDigits: 4 })} SOL`)
-    .replace(/\bday (\d+)\b/gi, (_, n: string) => `day ${Number(n) + 1}`);
+export function plain(text: string, money: (eur: number) => string): string {
+  return (
+    moneyText(text, money)
+      .replace(/⟦eur:(-?[\d.]+)⟧/g, (_, v: string) => money(Number(v)))
+      // a ticket price: what one fan pays
+      .replace(/\b(\d+) tickets at (\d{4,}) lamports\b/g, (_, t: string, l: string) => `${fans(Number(t))} fans at ${money(ticketEuro(Number(l), "agents"))}`)
+      // any other amount is ticket money (payouts, refunds): full scale
+      .replace(/\b(\d{4,}) lamports\b/g, (_, l: string) => money(totalEuro(Number(l), "agents")))
+      // the band's share in a route plan; other SOL amounts are real wallet balances and stay as they are
+      .replace(/(share[^:.]*: )(\d+(?:\.\d+)?) SOL\b/g, (_, head: string, v: string) => `${head}${money(totalEuro(Number(v) * 1e9, "agents"))}`)
+      .replace(/\bday (\d+)\b/gi, (_, n: string) => `day ${Number(n) + 1}`)
+  );
 }
 
 /** Where each show stands, as feed lines: the Activity view before devnet returns the event history. */
@@ -97,7 +109,7 @@ export function Feed({
   empty?: string;
   /** show address -> city, so chain events say where they happened */
   cityOf?: Record<string, string>;
-  /** chain events of a tour booked in the dashboard: fans and euros (else tickets and SOL) */
+  /** chain events of a tour booked in the dashboard: its money on the dashboard's price scale (else the agents') */
   inFans?: boolean;
   /** shown when the chain has no events yet but the tour already has news (e.g. tickets sold) */
   fallback?: FeedMessage[];
@@ -109,10 +121,11 @@ export function Feed({
 }) {
   const [items, setItems] = useState<FeedMessage[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const fmt = useMoney();
   const say = (m: FeedMessage) => {
     const city = cityOf?.[String((m.data as { show?: string } | undefined)?.show ?? "")];
     const chainText = (m.data as { textTickets?: string } | undefined)?.textTickets;
-    const t = plain(!inFans && chainText ? chainText : m.text);
+    const t = plain(!inFans && chainText ? chainText : m.text, fmt);
     return city && !t.includes(city) ? `${city}: ${t}` : t;
   };
   const [error, setError] = useState<string | null>(null);

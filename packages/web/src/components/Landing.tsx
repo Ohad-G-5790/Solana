@@ -4,6 +4,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { BASE_PATH, SIGNUP_URL } from "@/lib/config";
 import { useBandSession } from "./BandSession";
+import { moneyText } from "@/lib/money";
+import { CurrencySwitch, useMoney } from "./Currency";
 import { LegalLinks } from "./LegalLinks";
 import { RouteMap, type MapStop } from "./RouteMap";
 import { SignupForm } from "./Signup";
@@ -15,7 +17,15 @@ const PAINS = [
   { what: "A half-empty room", today: "You find out on the night, after paying for the van and the hotel.", ours: "A show that misses its ticket target is called off early. Every fan is refunded." },
   { what: "Getting paid", today: "Chasing the door split for weeks after the show.", ours: "Band, venue and crew are paid automatically when the show settles." },
   { what: "The deal", today: "A handshake and a long email thread.", ours: "Terms both sides sign. Nothing is booked before you say yes." },
+  {
+    what: "Money before the show",
+    today: "Fans pay months ahead, but the ticket company and the promoter hold the money and keep the interest. You see it weeks after the show.",
+    ours: "The ticket money waits in your show's safe on Solana and earns interest for you until payday (coming in the full version).",
+  },
 ];
+
+/** The escrow's money at work, for the example on the main page: a full 8-show tour, three months ahead. */
+const YIELD_EXAMPLE = { shows: 8, fans: 400, price: 30, months: 3, rate: 0.04 };
 
 const STEPS: { title: string; text: string; icon: ReactNode }[] = [
   {
@@ -30,7 +40,7 @@ const STEPS: { title: string; text: string; icon: ReactNode }[] = [
   },
   {
     title: "Sell or save the date",
-    text: "Fans pay into a safe. If a show misses its target, every fan gets their money back.",
+    text: "Fans pay into a safe. If a show misses its target, every fan gets their money back. In the full version the money earns interest for you while it waits.",
     icon: <path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6zM8.5 12l2.5 2.5 4.5-5" />,
   },
   {
@@ -97,6 +107,7 @@ function Icon({ children }: { children: ReactNode }) {
  */
 export function Landing() {
   const { wallet, guest } = useBandSession();
+  const fmt = useMoney();
 
   return (
     <div className="landing">
@@ -159,7 +170,7 @@ export function Landing() {
               {CHAT.map((m, i) => (
                 <div key={i} className={`bubble ${m.tone}`} style={{ animationDelay: `${0.9 + i * 0.55}s` }}>
                   <span className="who">{m.who}</span>
-                  {m.text}
+                  {moneyText(m.text, fmt)}
                 </div>
               ))}
               <div className="approve-card" style={{ animationDelay: `${0.9 + CHAT.length * 0.55}s` }}>
@@ -222,6 +233,7 @@ export function Landing() {
             </ul>
           </div>
         </div>
+        <YieldCard />
       </section>
 
       <section className="pitch" id="how">
@@ -274,8 +286,44 @@ export function Landing() {
           <span className="dot" /> Greenroom
         </span>
         <span className="micro muted">The demo runs on Solana devnet with play money: nothing you do here costs real money.</span>
+        <CurrencySwitch />
         <LegalLinks />
       </footer>
+    </div>
+  );
+}
+
+/** The escrow is not idle money: a selling point no band had before, shown with a worked example in the visitor's currency. */
+function YieldCard() {
+  const fmt = useMoney();
+  const e = YIELD_EXAMPLE;
+  const held = e.shows * e.fans * e.price;
+  const earned = held * e.rate * (e.months / 12);
+  return (
+    <div className="yield-card">
+      <div>
+        <span className="eyebrow">Coming in the full version</span>
+        <h3>Your ticket money works while it waits.</h3>
+        <p className="muted">
+          Fans pay months before the show. Today that money sits with the ticket company and the promoter, and the interest is theirs; the band is paid weeks after
+          the last song. On Greenroom the money waits in your show&apos;s safe on Solana, so it can earn interest for you until payday, and it still goes back to every
+          fan if a show misses its target.
+        </p>
+      </div>
+      <div className="yield-numbers" aria-label="An example">
+        <div>
+          <b>{fmt(held)}</b>
+          <span className="micro muted">
+            in the safe for a full {e.shows}-show tour: {e.fans} fans a night at {fmt(e.price)}
+          </span>
+        </div>
+        <div>
+          <b className="good">+{fmt(earned)}</b>
+          <span className="micro muted">
+            for the band over {e.months} months, at an example {e.rate * 100}% a year
+          </span>
+        </div>
+      </div>
     </div>
   );
 }

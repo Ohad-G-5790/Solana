@@ -3,9 +3,12 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { describeAgent, loadAgents, removeAgent, type AgentConfig } from "@/lib/agents";
+import { moneyText } from "@/lib/money";
+import { useMoney } from "@/components/Currency";
 
 /** The agents created in this browser, and the way to make one. */
 export default function AgentsPage() {
+  const fmt = useMoney();
   const [agents, setAgents] = useState<AgentConfig[] | null>(null);
   useEffect(() => setAgents(loadAgents()), []);
 
@@ -56,7 +59,7 @@ export default function AgentsPage() {
               <h3>{a.name}</h3>
               <ul className="rules">
                 {describeAgent(a).map((r) => (
-                  <li key={r}>{r}</li>
+                  <li key={r}>{moneyText(r, fmt)}</li>
                 ))}
               </ul>
               <Link href={a.kind === "band" ? "/tour/new" : "/venue-demo"} className="small">

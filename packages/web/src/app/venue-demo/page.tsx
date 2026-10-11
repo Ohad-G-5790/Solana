@@ -4,8 +4,11 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { VenueInbox } from "@/components/AgentTest";
 import { SAMPLE_REQUESTS, venueDecides, type VenueRules } from "@/lib/agents";
-import { CLUSTER, explorerUrl, FANS_PER_TICKET } from "@/lib/config";
-import { fans, sol } from "@/lib/format";
+import { CLUSTER, explorerUrl } from "@/lib/config";
+import { fans } from "@/lib/format";
+import { ticketEuro, totalEuro } from "@/lib/money";
+import { useMoney } from "@/components/Currency";
+import { plain } from "@/components/Feed";
 import { getFeed, getRun, getWorld, type FeedMessage, type RunShow, type RunSummary, type WorldVenue } from "@/lib/run";
 
 const NIGHTS = 28;
@@ -18,6 +21,7 @@ const COUNTRY: Record<string, string> = { DE: "Germany", AT: "Austria", FR: "Fra
  * requests are sample bands answered by the same venue rules.
  */
 export default function VenueDemoPage() {
+  const fmt = useMoney();
   const [run, setRun] = useState<RunSummary | null | undefined>(undefined);
   const [venues, setVenues] = useState<WorldVenue[]>([]);
   const [feed, setFeed] = useState<FeedMessage[]>([]);
@@ -119,7 +123,7 @@ export default function VenueDemoPage() {
         <Stat label="Band agents asked" value={String(SAMPLE_REQUESTS.length)} hint="sample requests this season (below)" />
         <Stat label="Nights offered" value={String(offers.length)} hint="by your agent's rules" />
         <Stat label="Booked on devnet" value={`${fans(show.ticketsSold)} fans`} hint={`of ${fans(show.capacity)} for the night signed on Solana`} />
-        <Stat label="Paid to you" value={show.state === "settled" ? sol((total * venueBps) / 10_000, 3) : "after the show"} hint="devnet SOL, automatically at settlement" />
+        <Stat label="Paid to you" value={show.state === "settled" ? fmt(totalEuro((total * venueBps) / 10_000, "agents")) : "after the show"} hint="automatically at settlement" />
       </div>
 
       <h2 style={{ margin: "26px 0 10px" }}>Booked on Solana {CLUSTER}</h2>
@@ -128,7 +132,7 @@ export default function VenueDemoPage() {
           <span className="eyebrow">Day {show.day} · {show.state}</span>
           <h3 style={{ marginTop: 4 }}>{run.band.name}</h3>
           <p className="small muted">
-            {fans(show.ticketsSold)} of {fans(show.capacity)} fans · ticket target {fans(Math.ceil((show.capacity * (show.thresholdBps ?? 5000)) / 10_000))} · one ticket on chain ({sol(show.ticketPriceLamports ?? 0, 4)}) stands for {FANS_PER_TICKET} fans
+            {fans(show.ticketsSold)} of {fans(show.capacity)} fans · ticket target {fans(Math.ceil((show.capacity * (show.thresholdBps ?? 5000)) / 10_000))} · tickets at {fmt(ticketEuro(show.ticketPriceLamports ?? 0, "agents"))}
           </p>
           <div className="split-bar" role="img" aria-label="Who got the ticket money">
             {split.map((s) => (
@@ -139,7 +143,7 @@ export default function VenueDemoPage() {
             {split.map((s) => (
               <li key={s.label}>
                 <i className={s.tone} aria-hidden /> {s.label} <b>{(s.bps / 100).toFixed(2).replace(/\.00$/, "")}%</b>
-                {show.state === "settled" ? <span className="muted"> · {sol((total * s.bps) / 10_000, 4)}</span> : null}
+                {show.state === "settled" ? <span className="muted"> · {fmt(totalEuro((total * s.bps) / 10_000, "agents"))}</span> : null}
               </li>
             ))}
           </ul>
@@ -156,7 +160,7 @@ export default function VenueDemoPage() {
             {story.map((m) => (
               <li key={m.id}>
                 <b>{m.from.startsWith("venue:") ? "Your agent" : m.from.startsWith("band:") ? `${run.band.name}'s agent` : m.from === "crank" ? "Solana" : m.from}</b>
-                <span className="small">{m.text.replace(/(\d{6,}) lamports/g, (_, n) => sol(Number(n), 4))}</span>
+                <span className="small">{plain(m.text, fmt)}</span>
               </li>
             ))}
           </ol>

@@ -6,8 +6,10 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { Progress, StateBadge } from "@/components/ShowCard";
-import { explorerUrl, POLL_MS, FANS_PER_TICKET } from "@/lib/config";
-import { dayLabel, short, sol, timeLeft, euros, fans } from "@/lib/format";
+import { explorerUrl, POLL_MS } from "@/lib/config";
+import { dayLabel, short, timeLeft, fans } from "@/lib/format";
+import { ticketEuro, totalEuro, type Scale } from "@/lib/money";
+import { useMoney } from "@/components/Currency";
 import { buyTicket, chainTime, checkThreshold, fetchShow, fetchTicket, fetchTicketsForShow, refundTicket, stateName, type ShowAccount, type TicketAccount } from "@/lib/greenroom";
 import { fetchLiveTour } from "@/lib/chain-live";
 import { getRun, getWorld, type RunShow } from "@/lib/run";
@@ -30,8 +32,10 @@ function ShowView() {
   const [run, setRun] = useState<RunShow | null>(null);
   const [others, setOthers] = useState<RunShow[]>([]);
   const [venueName, setVenueName] = useState<string | null>(null);
-  /** found in a band's live tour (not the recording): shown in fans and euros */
+  /** found in a band's live tour booked in the dashboard (else the agents priced it): what its lamports stand for */
   const [live, setLive] = useState(false);
+  const scale: Scale = live ? "app" : "agents";
+  const fmt = useMoney();
   const [tickets, setTickets] = useState<{ publicKey: PublicKey; account: TicketAccount }[]>([]);
   const [mine, setMine] = useState<TicketAccount | null>(null);
   const [now, setNow] = useState(0); // set from the chain clock on first poll
@@ -102,7 +106,7 @@ function ShowView() {
           const live = await fetchLiveTour(bandAuthority);
           me = live?.shows.find((s) => s.show === address) ?? null;
           if (live) all = live.shows;
-          // fans and euros only for tours priced on the dashboard's scale
+          // the dashboard's price scale only for tours booked in it
           if (me && alive && live?.inApp) setLive(true);
         } catch {
           /* chain unreachable: the page still shows the account */
@@ -219,11 +223,11 @@ function ShowView() {
           </div>
           <div className="stat">
             <div className="label">Ticket</div>
-            <div className="value">{live ? euros(Number(acct.ticketPriceLamports) / FANS_PER_TICKET) : sol(acct.ticketPriceLamports)}</div>
+            <div className="value">{fmt(ticketEuro(acct.ticketPriceLamports, scale))}</div>
           </div>
           <div className="stat">
             <div className="label">Ticket money held</div>
-            <div className="value">{live ? euros(acct.escrowLamports) : sol(acct.escrowLamports)}</div>
+            <div className="value">{fmt(totalEuro(acct.escrowLamports, scale))}</div>
           </div>
         </div>
         <p className="small muted" style={{ marginTop: 12 }}>
@@ -240,7 +244,7 @@ function ShowView() {
             {state === "proposed"
               ? "Waiting for the venue to sign; it answers within about 10 minutes."
               : state === "onSale"
-                ? `Fans are buying. ${live ? `${fans(Math.max(0, required - acct.ticketsSold))} more fans` : `${Math.max(0, required - acct.ticketsSold)} more tickets`} and the show goes ahead. Share this page: fans buy their tickets here.`
+                ? `Fans are buying. ${fans(Math.max(0, required - acct.ticketsSold))} more fans and the show goes ahead. Share this page: fans buy their tickets here.`
                 : state === "confirmed"
                   ? "It goes ahead. Ticket money is paid out to you, the venue and your crew after the show."
                   : state === "cancelled"
@@ -273,7 +277,7 @@ function ShowView() {
         ) : mine ? (
           <div style={{ marginTop: 8 }}>
             <p className="small">
-              You hold <b>{mine.quantity}</b> ticket{mine.quantity > 1 ? "s" : ""}{live ? ` for ${fans(mine.quantity)} fans` : ""} ({live ? euros(mine.amountLamports) : sol(mine.amountLamports)}){mine.refunded ? " · refunded" : ""}. One wallet holds one
+              You hold <b>{mine.quantity}</b> ticket{mine.quantity > 1 ? "s" : ""} for {fans(mine.quantity)} fans ({fmt(totalEuro(mine.amountLamports, scale))}){mine.refunded ? " · refunded" : ""}. One wallet holds one
               ticket purchase per show.
             </p>
             {state === "cancelled" && !mine.refunded ? (
@@ -286,7 +290,7 @@ function ShowView() {
           <div className="row" style={{ marginTop: 10 }}>
             <input className="input" type="number" min={1} max={10} value={qty} aria-label="Number of tickets" onChange={(e) => setQty(Math.max(1, Math.min(10, Number(e.target.value))))} />
             <button className="btn primary" disabled={busy} onClick={() => act("Purchase", () => buyTicket(wallet, address, qty))}>
-              Buy {qty} ticket{qty > 1 ? "s" : ""} · {live ? euros(Number(acct.ticketPriceLamports) * qty) : sol(Number(acct.ticketPriceLamports) * qty)}
+              Buy {qty} ticket{qty > 1 ? "s" : ""} · {fmt(totalEuro(Number(acct.ticketPriceLamports) * qty, scale))}
             </button>
           </div>
         ) : (
@@ -347,7 +351,7 @@ function ShowView() {
                 </a>
               </td>
               <td>{live ? fans(t.account.quantity) : t.account.quantity}</td>
-              <td>{live ? euros(t.account.amountLamports) : sol(t.account.amountLamports)}</td>
+              <td>{fmt(totalEuro(t.account.amountLamports, scale))}</td>
               <td className="muted small">{t.account.refunded ? "refunded" : state === "settled" ? "attended" : state === "cancelled" ? "being refunded" : "held until the show"}</td>
             </tr>
           ))}

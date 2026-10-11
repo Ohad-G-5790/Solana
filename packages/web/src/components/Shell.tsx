@@ -13,6 +13,7 @@ import { getApprovals, getRun } from "@/lib/run";
 import { Reconnecting, useBandSession } from "./BandSession";
 import { ConnectScreen } from "./Connect";
 import { Landing } from "./Landing";
+import { CurrencySwitch } from "./Currency";
 import { LegalLinks } from "./LegalLinks";
 import { useSignedUp } from "./Signup";
 
@@ -150,6 +151,7 @@ export function Shell({ children }: { children: ReactNode }) {
             ) : null}
           </nav>
           <div className="top-actions">
+            <CurrencySwitch className="hide-phone" />
             {/* the email sign-up is the page's first ask: in the bar on every public page until this browser has signed up */}
             {SIGNUP_URL && !signedUp ? (
               landingShown ? (
@@ -234,6 +236,7 @@ export function Shell({ children }: { children: ReactNode }) {
               <span className="banner-detail">A real tour the agents booked on Solana {CLUSTER}. No wallet needed: look around freely.</span>
             </p>
             <div className="demo-actions">
+              <CurrencySwitch />
               <button className="btn outline small" onClick={leaveDemo}>
                 Leave demo
               </button>
@@ -255,8 +258,11 @@ export function Shell({ children }: { children: ReactNode }) {
                   </span>
                 ) : null}
               </div>
-              {/* the connect screen has its own button; one call to action at a time */}
-              {gated ? null : <WalletButton>{session.wallet ? undefined : "Connect wallet"}</WalletButton>}
+              <div className="row" style={{ gap: 10 }}>
+                <CurrencySwitch />
+                {/* the connect screen has its own button; one call to action at a time */}
+                {gated ? null : <WalletButton>{session.wallet ? undefined : "Connect wallet"}</WalletButton>}
+              </div>
             </div>
           </>
         )}

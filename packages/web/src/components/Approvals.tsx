@@ -6,7 +6,9 @@ import { planTour } from "@greenroom/agents/planner";
 import { drive, formatMinutes, routeTotals, legs } from "@greenroom/world/geo";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { ApprovalView } from "@/lib/approvals";
-import { dayLabel, fans, sol } from "@/lib/format";
+import { dayLabel, fans } from "@/lib/format";
+import { ticketEuro, totalEuro } from "@/lib/money";
+import { useMoney } from "./Currency";
 import { sendDecision, type WorldCity, type WorldVenue } from "@/lib/run";
 import { DriveNote, Itinerary } from "./Itinerary";
 import { RouteMap } from "./RouteMap";
@@ -90,6 +92,8 @@ type SortKey = "fit" | "home" | "name";
 type Payload<S extends ApprovalPayload["step"]> = Extract<ApprovalPayload, { step: S }>;
 
 function VenuesDecision({ item, p, ctx }: { item: ApprovalView; p: Payload<"venues">; ctx: DecisionContext }) {
+  // agents priced these tours: their lamports on the agents' scale (lib/money.ts)
+  const fmt = useMoney();
   const pending = !item.decision;
   const initial = item.decision?.answer.step === "venues" ? item.decision.answer.venueIds : item.request.recommended.step === "venues" ? item.request.recommended.venueIds : [];
   const [selected, setSelected] = useState<Set<string>>(() => new Set(initial));
@@ -219,7 +223,7 @@ function VenuesDecision({ item, p, ctx }: { item: ApprovalView; p: Payload<"venu
                   </div>
                 </span>
                 <span className="note micro muted">
-                  {o.note} Min. ticket {sol(o.minPriceLamports)}.
+                  {o.note} Min. ticket {fmt(ticketEuro(o.minPriceLamports, "agents"))}.
                 </span>
               </label>
             ))}
@@ -260,6 +264,8 @@ function VenuesDecision({ item, p, ctx }: { item: ApprovalView; p: Payload<"venu
 // ---------- 2. route ----------
 
 function RouteDecision({ item, p, ctx }: { item: ApprovalView; p: Payload<"route">; ctx: DecisionContext }) {
+  // agents priced these tours: their lamports on the agents' scale (lib/money.ts)
+  const fmt = useMoney();
   const pending = !item.decision;
   const decidedDrop = item.decision?.answer.step === "route" ? item.decision.answer.dropVenueIds : [];
   const [drop, setDrop] = useState<Set<string>>(() => new Set(decidedDrop));
@@ -310,11 +316,11 @@ function RouteDecision({ item, p, ctx }: { item: ApprovalView; p: Payload<"route
         </div>
         <div className="stat">
           <div className="label">Your share, sold out</div>
-          <div className="value">{sol(s.bandAtSelloutLamports, 2)}</div>
+          <div className="value">{fmt(totalEuro(s.bandAtSelloutLamports, "agents"))}</div>
         </div>
       </div>
       <p className="small muted">
-        Ticket money if every show just reaches its ticket target: {sol(s.grossAtThresholdLamports, 2)}; sold out: {sol(s.grossAtSelloutLamports, 2)} (devnet SOL, before shares and the 10% Greenroom fee on tours booked now). {s.daysOff} day{s.daysOff === 1 ? "" : "s"} off.
+        Ticket money if every show just reaches its ticket target: {fmt(totalEuro(s.grossAtThresholdLamports, "agents"))}; sold out: {fmt(totalEuro(s.grossAtSelloutLamports, "agents"))} (before shares and the 10% Greenroom fee on tours booked now). {s.daysOff} day{s.daysOff === 1 ? "" : "s"} off.
         {s.travelDayLegs ? <span className="bad"> {s.travelDayLegs} leg{s.travelDayLegs > 1 ? "s are" : " is"} too long to drive on a show day.</span> : null}
       </p>
       <div className="split" style={{ marginTop: 12 }}>
@@ -333,7 +339,7 @@ function RouteDecision({ item, p, ctx }: { item: ApprovalView; p: Payload<"route
               lat: x.lat,
               lng: x.lng,
               off: drop.has(x.venueId),
-              detail: `${x.capacity} tickets at ${sol(x.ticketPriceLamports)} · venue ${x.venueBps / 100}% · confirms at ${Math.ceil((x.capacity * x.thresholdBps) / 10_000)}`,
+              detail: `${fans(x.capacity)} fans at ${fmt(ticketEuro(x.ticketPriceLamports, "agents"))} · venue ${x.venueBps / 100}% · goes ahead at ${fans(Math.ceil((x.capacity * x.thresholdBps) / 10_000))} fans`,
               right: pending ? (
                 <input type="checkbox" checked={!drop.has(x.venueId)} onChange={() => toggle(x.venueId)} aria-label={`Keep ${x.city}`} title="Keep this stop" />
               ) : null,
