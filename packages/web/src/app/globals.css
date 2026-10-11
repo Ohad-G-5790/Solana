@@ -3111,6 +3111,7 @@ a.brand:hover {
     padding: 12px 14px;
     margin-bottom: 16px;
   }
+
   .demo-banner .banner-detail {
     display: none;
   }
@@ -3288,4 +3289,49 @@ a.brand:hover {
 }
 .landing .faq-more {
   text-align: center;
+}
+/* in the demo: connect your own wallet (your own account, never the demo band's) */
+.connect-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  margin: -14px 0 18px;
+  padding: 12px 18px;
+  border-radius: 16px;
+  background: linear-gradient(90deg, rgba(83, 157, 245, 0.16), rgba(83, 157, 245, 0.04));
+  box-shadow: 0 0 0 1px rgba(83, 157, 245, 0.45) inset;
+}
+.connect-banner .connect-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--info);
+  background: rgba(83, 157, 245, 0.14);
+  flex: none;
+}
+.connect-banner p {
+  flex: 1 1 320px;
+  color: var(--text-soft);
+  line-height: 1.5;
+}
+.connect-banner p b {
+  color: var(--text);
+}
+.hero-follow {
+  display: flex;
+  justify-content: center;
+  margin-top: 14px;
+}
+@media (max-width: 560px) {
+  /* under the phone's smaller demo banner: a gap, and no icon */
+  .connect-banner {
+    margin-top: 0;
+    padding: 12px 14px;
+  }
+  .connect-banner .connect-icon {
+    display: none;
+  }
 }

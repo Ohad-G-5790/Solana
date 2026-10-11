@@ -13,7 +13,7 @@ export function XLogo({ size = 16 }: { size?: number }) {
  * Follow Greenroom on X: a round icon in the top bar, a button next to the
  * email sign-up, or a quiet link in footers.
  */
-export function FollowX({ variant = "link", className = "" }: { variant?: "icon" | "button" | "link"; className?: string }) {
+export function FollowX({ variant = "link", className = "", label }: { variant?: "icon" | "button" | "link"; className?: string; label?: string }) {
   const common = { href: X_URL, target: "_blank", rel: "noopener noreferrer" } as const;
   if (variant === "icon")
     return (
@@ -24,7 +24,7 @@ export function FollowX({ variant = "link", className = "" }: { variant?: "icon"
   if (variant === "button")
     return (
       <a {...common} className={`btn outline big follow-x ${className}`}>
-        <XLogo size={18} /> Follow {X_HANDLE}
+        <XLogo size={18} /> {label ?? `Follow ${X_HANDLE}`}
       </a>
     );
   return (

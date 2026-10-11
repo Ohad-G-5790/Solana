@@ -14,6 +14,7 @@ import { Reconnecting, useBandSession } from "./BandSession";
 import { ConnectScreen } from "./Connect";
 import { Landing } from "./Landing";
 import { CurrencySwitch } from "./Currency";
+import { ConnectBanner } from "./ConnectBanner";
 import { FollowX } from "./FollowX";
 import { LegalLinks } from "./LegalLinks";
 import { useSignedUp } from "./Signup";
@@ -257,6 +258,8 @@ export function Shell({ children }: { children: ReactNode }) {
             </div>
           </div>
         ) : null}
+        {/* the planner has its own wallet button in the demo: one call to action at a time */}
+        {path.startsWith("/tour") || path === SETUP ? null : <ConnectBanner />}
         {/* the email sign-up, in the demo and with a wallet alike (not while planning a tour or setting up: one task at a time) */}
         {path.startsWith("/tour") || path === SETUP ? null : <DemoNotice />}
         {demo ? null : (
