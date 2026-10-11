@@ -118,8 +118,8 @@ export function Landing() {
         <p className="lead rise d2">AI agents find the venues, plan the route and negotiate the deals. You approve with one tap. Tickets, refunds and payouts run by themselves.</p>
         {SIGNUP_URL ? (
           // the most important thing on the page: the visitor's email, for updates on the full version
-          <div className="signup-box rise d3" id="signup">
-            <span className="signup-tag">
+          <div className="join-card rise d3" id="join">
+            <span className="join-tag">
               <i aria-hidden>✉</i> Get updates by email
             </span>
             <h2>Be first when the full version opens.</h2>
@@ -128,7 +128,7 @@ export function Landing() {
             <p className="micro muted">Greenroom updates only. No spam, unsubscribe any time.</p>
           </div>
         ) : (
-          <p className="signup-box rise d3">
+          <p className="join-card rise d3">
             <b>This is a demo version.</b> The full version is on its way.
           </p>
         )}

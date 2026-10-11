@@ -148,11 +148,11 @@ export function Shell({ children }: { children: ReactNode }) {
             {/* the email sign-up is the page's first ask: in the bar on every public page until this browser has signed up */}
             {SIGNUP_URL && !signedUp ? (
               landingShown ? (
-                <a href="#signup" className="btn primary small">
+                <a href="#join" className="btn primary small">
                   Get updates
                 </a>
               ) : (
-                <Link href={`${HOME}#signup`} className="btn primary small">
+                <Link href={`${HOME}#join`} className="btn primary small">
                   Get updates
                 </Link>
               )

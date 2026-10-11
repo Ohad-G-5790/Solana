@@ -51,6 +51,38 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # The email sign-up is the main page's most important part: check the live
+  # site (not the build) has the field and sends to the sign-up address.
+  live-check:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: The live main page has the email sign-up
+        env:
+          URL: ${{ needs.deploy.outputs.page_url }}
+        run: |
+          url="${URL%/}/"
+          origin=$(printf '%s' "$url" | grep -oE '^https?://[^/]+')
+          for try in 1 2 3 4 5 6 7 8; do
+            html=$(curl -fsS -H 'Cache-Control: no-cache' "${url}?live-check=${GITHUB_RUN_ID}-${try}" || true)
+            if printf '%s' "$html" | grep -q 'aria-label="Your email"'; then
+              for js in $(printf '%s' "$html" | grep -oE '/[^"]*_next/static/chunks/[^"]+\.js' | sort -u); do
+                if curl -fsS "${origin}${js}" | grep -q 'script.google.com'; then
+                  echo "ok: $url has the email field, and its code sends sign-ups to the Google Sheet"
+                  exit 0
+                fi
+              done
+              echo "the field is there but no script sends to the sign-up address yet (try $try)"
+            else
+              echo "no email field on $url yet (try $try)"
+            fi
+            sleep 20
+          done
+          echo "::error::the live main page has no working email sign-up"
+          exit 1

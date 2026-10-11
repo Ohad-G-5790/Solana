@@ -36,10 +36,10 @@ export function DemoNotice() {
 
   if (hidden || (signedUp && !thanking)) return null;
   return (
-    <div className={`demo-notice ${SIGNUP_URL ? "with-signup" : ""}`} role="region" aria-label="Get updates by email">
+    <div className={`app-join ${SIGNUP_URL ? "with-signup" : ""}`} role="region" aria-label="Get updates by email">
       <div className="notice-text">
         {SIGNUP_URL ? (
-          <span className="signup-tag">
+          <span className="join-tag">
             <i aria-hidden>✉</i> Get updates by email
           </span>
         ) : null}

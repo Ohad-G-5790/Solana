@@ -68,7 +68,7 @@ export function SignupForm({ big = false, source = "greenroom-demo", onDone }: {
   if (!SIGNUP_URL) return null;
   if (state === "done")
     return (
-      <p className={`signup-done ${big ? "big" : "small"}`} role="status">
+      <p className={`join-done ${big ? "big" : "small"}`} role="status">
         <b>Thanks, you are on the list!</b> Updates on Greenroom will come to your inbox.
       </p>
     );
@@ -76,7 +76,7 @@ export function SignupForm({ big = false, source = "greenroom-demo", onDone }: {
   const failed = state === "error" ? <span className="micro bad">That did not go through; try again.</span> : null;
   return (
     <>
-      <form className={big ? "signup big" : "signup"} onSubmit={submit}>
+      <form className={big ? "join-form big" : "join-form"} onSubmit={submit}>
         <input
           className="input"
           type="email"
