@@ -1,0 +1,38 @@
+name: signup-check
+
+# The email sign-up shows "Thanks" only when the Google Sheet's script answers
+# {ok: true}, so the page has to be able to read that answer. This asks the
+# live script the way the page does (a form POST from greenroomtours.com) with
+# an address it rejects, so nothing is written to the sheet, and checks every
+# hop allows the page to read the reply (CORS) and the reply is the script's
+# JSON. Runs on pull requests, after pushes to main and once a day: a broken
+# deployment of the script fails here instead of silently losing sign-ups.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+jobs:
+  sheet:
+    runs-on: ubuntu-latest
+    env:
+      SIGNUP_URL: ${{ vars.GREENROOM_SIGNUP_URL || 'https://script.google.com/macros/s/AKfycbzA2vwWOATCPKEMqpTcOjjEcKwOm6aiWfSRMFGj7r7VIoSqpueM6YbcHJ_hPVHnkFlF/exec' }}
+    steps:
+      - name: The sign-up script answers the page
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          hdrs=$(mktemp)
+          body=$(curl -sS -L -D "$hdrs" -H "Origin: https://greenroomtours.com" -H "Accept: application/json" \
+            --data-urlencode "email=not-an-email" --data-urlencode "source=signup-check" "$SIGNUP_URL")
+          echo "--- every hop"
+          grep -iE '^(HTTP/|location|access-control-allow-origin|content-type)' "$hdrs" | sed -E 's/(user_content_key=)[^&]*/\1…/'
+          echo "--- answer"
+          printf '%s\n' "$body" | head -c 400; echo
+          hops=$(grep -ciE '^HTTP/' "$hdrs")
+          cors=$(grep -ciE '^access-control-allow-origin: *(\*|https://greenroomtours\.com)' "$hdrs")
+          [ "$cors" -ge "$hops" ] || fail "only $cors of $hops responses let the page read the answer (CORS): the form would show an error"
+          printf '%s' "$body" | grep -qE '"ok" *: *false' || fail "the script did not answer {\"ok\":false} for an invalid address: is the web app deployed for Anyone?"
+          echo "ok: the page can read the script's answer, and the script rejects invalid addresses"

@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { BASE_PATH, SIGNUP_URL } from "@/lib/config";
 import { useBandSession } from "./BandSession";
+import { LegalLinks } from "./LegalLinks";
 import { RouteMap, type MapStop } from "./RouteMap";
 import { SignupForm } from "./Signup";
 
@@ -96,14 +96,7 @@ function Icon({ children }: { children: ReactNode }) {
  * The app's menu appears once a wallet connects or the visitor explores the demo band.
  */
 export function Landing() {
-  const { setGuest, runAuthority, wallet, guest } = useBandSession();
-  const path = usePathname();
-  const router = useRouter();
-  const explore = () => {
-    setGuest(true);
-    // creating a tour needs your own wallet; the demo band lives on the dashboard
-    if (path.replace(/\/$/, "") !== "") router.push("/");
-  };
+  const { wallet, guest } = useBandSession();
 
   return (
     <div className="landing">
@@ -125,7 +118,6 @@ export function Landing() {
             <h2>Be first when the full version opens.</h2>
             <p>This is a demo version. Leave your email and we will keep you posted: launch, early access and news.</p>
             <SignupForm big source="greenroom-hero" />
-            <p className="micro muted">Greenroom updates only. No spam, unsubscribe any time.</p>
           </div>
         ) : (
           <p className="join-card rise d3">
@@ -138,11 +130,12 @@ export function Landing() {
             <Link href="/" className="btn outline big">
               {wallet ? "Open your dashboard →" : "Back to the demo band →"}
             </Link>
-          ) : runAuthority ? (
-            <button className="btn outline big" onClick={explore}>
+          ) : (
+            // a plain link (/demo/) people can share and bookmark
+            <Link href="/demo" className="btn outline big">
               Explore the demo band →
-            </button>
-          ) : null}
+            </Link>
+          )}
           <Link href="/venue-demo" className="btn outline big">
             Explore as a venue →
           </Link>
@@ -269,11 +262,11 @@ export function Landing() {
         <h2>Be first on the road.</h2>
         <p>The full version books real venues with real money. Leave your email for updates and early access.</p>
         <SignupForm big source="greenroom-bottom" />
-        {runAuthority && !wallet ? (
-          <button className="btn outline big" onClick={explore}>
+        {wallet ? null : (
+          <Link href="/demo" className="btn outline big">
             Explore the demo →
-          </button>
-        ) : null}
+          </Link>
+        )}
       </section>
 
       <footer className="landing-foot">
@@ -281,6 +274,7 @@ export function Landing() {
           <span className="dot" /> Greenroom
         </span>
         <span className="micro muted">The demo runs on Solana devnet with play money: nothing you do here costs real money.</span>
+        <LegalLinks />
       </footer>
     </div>
   );

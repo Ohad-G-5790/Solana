@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Providers } from "@/components/Providers";
 import { Shell } from "@/components/Shell";
+import { DESCRIPTION, HOME_TITLE, SITE_URL } from "@/lib/site";
 // the brand type, shared with the agency deck, served with the site (no third-party font requests)
 import "@fontsource-variable/dm-sans";
 import "@fontsource-variable/space-grotesk";
@@ -15,8 +16,20 @@ import "./globals.css";
 const BUILD = process.env.WORKERS_CI_COMMIT_SHA || process.env.CF_PAGES_COMMIT_SHA || process.env.GITHUB_SHA || "local";
 
 export const metadata: Metadata = {
-  title: "Greenroom",
-  description: "AI agents that book concert tours on Solana: escrowed tickets, sell-through thresholds, automatic refunds and settlement.",
+  metadataBase: new URL(SITE_URL),
+  title: { default: HOME_TITLE, template: "%s · Greenroom" },
+  description: DESCRIPTION,
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    siteName: "Greenroom",
+    url: "/",
+    title: HOME_TITLE,
+    description: DESCRIPTION,
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Greenroom: your tour, booked by agents. Approved by you." }],
+  },
+  // X reads the og: tags for title, text and image; this only asks for the big card
+  twitter: { card: "summary_large_image" },
   other: { "greenroom-build": BUILD },
 };
 

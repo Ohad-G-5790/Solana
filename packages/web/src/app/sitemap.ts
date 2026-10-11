@@ -1,0 +1,11 @@
+import type { MetadataRoute } from "next";
+import { SITE_URL } from "@/lib/site";
+
+export const dynamic = "force-static";
+
+/** The public pages: the pitch, the demos, agent creation, the tools that work without a wallet, and the legal pages. */
+const PAGES = ["/", "/demo/", "/venue-demo/", "/agents/new/", "/venues/", "/planner/", "/privacy/", "/impressum/"];
+
+export default function sitemap(): MetadataRoute.Sitemap {
+  return PAGES.map((p) => ({ url: `${SITE_URL}${p}`, changeFrequency: "weekly", priority: p === "/" ? 1 : 0.6 }));
+}

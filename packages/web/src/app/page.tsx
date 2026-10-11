@@ -94,7 +94,7 @@ export default function DashboardPage() {
     };
   }, [authority, paramBand]);
 
-  const views = useMemo(() => (run ? [...run.shows].sort((a, b) => a.day - b.day || (a.replaces ? 1 : -1)).map((s) => showView(s, accounts.get(s.show), now, run.cluster === "live" && !!run.inApp)) : []), [run, accounts, now]);
+  const views = useMemo(() => (run ? [...run.shows].sort((a, b) => a.day - b.day || (a.replaces ? 1 : -1)).map((s) => showView(s, accounts.get(s.show), now)) : []), [run, accounts, now]);
   const venueById = useMemo(() => new Map(world.venues.map((v) => [v.id, v])), [world.venues]);
 
   const isWalletBand = !!session.wallet && authority === session.wallet;
