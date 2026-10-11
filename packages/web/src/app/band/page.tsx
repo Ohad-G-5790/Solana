@@ -1,5 +1,6 @@
 "use client";
 
+import { pollVisible } from "@/lib/poll";
 import Link from "next/link";
 import { PublicKey } from "@solana/web3.js";
 import { useSearchParams } from "next/navigation";
@@ -10,7 +11,7 @@ import { totalEuro, type Scale } from "@/lib/money";
 import { useMoney } from "@/components/Currency";
 import { reputation, reputationLabel, REPUTATION_SCALE } from "@/lib/reputation";
 import { bandPda, fetchBand, type BandAccount } from "@/lib/greenroom";
-import { useBandSession } from "@/components/BandSession";
+import { useBandSession, useDashboardHref } from "@/components/BandSession";
 import { RegisterBand } from "@/components/Connect";
 import { getRun, type RunSummary } from "@/lib/run";
 
@@ -50,8 +51,8 @@ function BandView() {
       }
     };
     void load();
-    const t = setInterval(load, Math.max(5000, POLL_MS));
-    return () => clearInterval(t);
+    const stopPoll = pollVisible(load, Math.max(5000, POLL_MS));
+    return () => stopPoll();
   }, [authority]);
 
   if (band === undefined) return <p className="muted">Loading…</p>;
@@ -89,6 +90,7 @@ function recordFromRun(run: RunSummary): BandNumbers {
 }
 
 function BandRecord({ band, profile, run, authority, note }: { band: BandNumbers; profile: string; run: RunSummary | null; authority: string | null; note?: string }) {
+  const dashboard = useDashboardHref();
   const fmt = useMoney();
   // the recorded band's money was priced by its agents; any other band books in the dashboard
   const scale: Scale = !authority || (run && authority === run.band.authority) ? "agents" : "app";
@@ -162,7 +164,7 @@ function BandRecord({ band, profile, run, authority, note }: { band: BandNumbers
               Create your first tour
             </Link>
           ) : (
-            <Link href="/" className="btn outline">
+            <Link href={dashboard} className="btn outline">
               Follow your tour
             </Link>
           )}

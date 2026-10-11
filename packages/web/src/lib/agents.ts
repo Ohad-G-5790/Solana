@@ -121,9 +121,9 @@ export interface VenueDecision {
 
 /**
  * The venue agent's answer, from its own rules: the band must fit the room
- * (fill at least half of it, at most two and a half times it: the same rule
- * as the booking agents), meet the ticket price, and either play a booked
- * genre or bring a record or a crowd.
+ * (fill at least half of it and not be bigger than it: the same rule as the
+ * booking agents), meet the ticket price, and either play a booked genre or
+ * bring a record or a crowd.
  */
 export function venueDecides(rules: VenueRules, req: BandRequest): VenueDecision {
   const genreFit = rules.genres.includes(req.genre);
@@ -140,7 +140,7 @@ export function venueDecides(rules: VenueRules, req: BandRequest): VenueDecision
     reasoning =
       ratio < MIN_FILL
         ? `Declined: ${req.draw.toLocaleString()} people would leave our ${rules.capacity.toLocaleString()} room ${Math.round((1 - ratio) * 100)}% empty; a smaller venue suits them.`
-        : `Declined: ${req.draw.toLocaleString()} people do not fit our ${rules.capacity.toLocaleString()} room; they need a bigger venue.`;
+        : `Declined: ${req.draw.toLocaleString()} people are more than our ${rules.capacity.toLocaleString()} room holds; they need a bigger venue.`;
   else if (!priceOk) reasoning = `Declined: €${req.priceEuro} is under our €${rules.minPriceEuro} minimum.`;
   else if (!offer) reasoning = `Declined: ${req.genre} is off our programme and the band has no record yet.`;
   else
@@ -168,17 +168,25 @@ export function recommendRequests(rules: VenueRules, rows: { r: BandRequest; d: 
 /** Sample tour requests a venue agent receives in a season (fictional bands). */
 export const SAMPLE_REQUESTS: BandRequest[] = [
   { band: "Son of a Pigeon", genre: "indie", draw: 400, priceEuro: 30, showsPlayed: 5, homeCity: "Berlin" },
-  { band: "Northern Static", genre: "rock", draw: 900, priceEuro: 35, showsPlayed: 12, homeCity: "Hamburg" },
-  { band: "Velvet Ash", genre: "metal", draw: 650, priceEuro: 32, showsPlayed: 20, homeCity: "Prague" },
+  { band: "Northern Static", genre: "rock", draw: 450, priceEuro: 28, showsPlayed: 12, homeCity: "Hamburg" },
+  { band: "Velvet Ash", genre: "metal", draw: 480, priceEuro: 32, showsPlayed: 20, homeCity: "Prague" },
   { band: "Lena Kraus Trio", genre: "jazz", draw: 150, priceEuro: 25, showsPlayed: 30, homeCity: "Munich" },
   { band: "Bassline Doctors", genre: "electronic", draw: 1200, priceEuro: 28, showsPlayed: 8, homeCity: "Cologne" },
   { band: "Kids of Kreuzberg", genre: "punk", draw: 300, priceEuro: 18, showsPlayed: 3, homeCity: "Berlin" },
   { band: "Mira Sol", genre: "pop", draw: 2500, priceEuro: 45, showsPlayed: 40, homeCity: "Vienna" },
-  { band: "Old Pine Folk", genre: "folk", draw: 220, priceEuro: 22, showsPlayed: 6, homeCity: "Leipzig" },
+  { band: "Old Pine Folk", genre: "folk", draw: 260, priceEuro: 22, showsPlayed: 6, homeCity: "Leipzig" },
   { band: "Concrete Choir", genre: "hiphop", draw: 800, priceEuro: 30, showsPlayed: 15, homeCity: "Frankfurt" },
   { band: "Glass Harbour", genre: "indie", draw: 120, priceEuro: 15, showsPlayed: 0, homeCity: "Dresden" },
   { band: "Iron Saints", genre: "metal", draw: 1500, priceEuro: 40, showsPlayed: 60, homeCity: "Graz" },
   { band: "Night Ferry", genre: "rock", draw: 500, priceEuro: 25, showsPlayed: 0, homeCity: "Wrocław" },
+  { band: "Moss & Marrow", genre: "folk", draw: 320, priceEuro: 20, showsPlayed: 9, homeCity: "Ljubljana" },
+  { band: "Static Bloom", genre: "rock", draw: 280, priceEuro: 20, showsPlayed: 1, homeCity: "Bratislava" },
+  { band: "Grave Orchard", genre: "metal", draw: 380, priceEuro: 26, showsPlayed: 14, homeCity: "Budapest" },
+  { band: "The Lantern Choir", genre: "folk", draw: 450, priceEuro: 24, showsPlayed: 22, homeCity: "Copenhagen" },
+  { band: "Hollow Kings", genre: "rock", draw: 420, priceEuro: 27, showsPlayed: 7, homeCity: "Amsterdam" },
+  { band: "Paper Satellites", genre: "indie", draw: 350, priceEuro: 22, showsPlayed: 4, homeCity: "Brussels" },
+  { band: "Neon Basilica", genre: "electronic", draw: 600, priceEuro: 30, showsPlayed: 11, homeCity: "Milan" },
+  { band: "Rust Belt Revival", genre: "rock", draw: 260, priceEuro: 18, showsPlayed: 0, homeCity: "Zurich" },
 ];
 
 export function newAgentId(): string {

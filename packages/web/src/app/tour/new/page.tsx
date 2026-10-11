@@ -9,6 +9,7 @@ import { useBandSession } from "@/components/BandSession";
 import { useBandTour } from "@/components/useBandTour";
 import { RegisterBand } from "@/components/Connect";
 import { WalletButton } from "@/components/WalletButton";
+import { ChoiceOrCustom } from "@/components/ChoiceOrCustom";
 import { DriveNote, Itinerary } from "@/components/Itinerary";
 import { RouteMap } from "@/components/RouteMap";
 import { DRAWS, LAMPORTS_PER_EURO, LENGTHS, planMoney, PRICES, replan, SALES_MINUTES, showsFor, type BookedTour, type TourAnswers, type TourPlan } from "@/lib/book";
@@ -171,7 +172,7 @@ export default function NewTourPage() {
           {SALES_MINUTES} minutes: a show that sells half its tickets by then goes ahead; the others are cancelled and their fans refunded automatically.
         </p>
         <div className="row" style={{ marginTop: 16 }}>
-          <Link className="btn primary" href="/">
+          <Link className="btn primary" href="/dashboard">
             Watch it on the dashboard
           </Link>
           <a className="small muted" href={booked.signatures[0] ? explorerUrl("tx", booked.signatures[0]) : explorerUrl("address", booked.tour)} target="_blank" rel="noreferrer">
@@ -222,13 +223,16 @@ export default function NewTourPage() {
       <section className="question">
         <h2>How many people can you bring?</h2>
         <p className="small muted">A typical night for {band.name}. Venues offer rooms that fit.</p>
-        <div className="choices">
-          {DRAWS.map((d) => (
-            <button key={d} className={`choice ${a.draw === d ? "on" : ""}`} onClick={() => set({ draw: d })} aria-pressed={a.draw === d}>
-              {d.toLocaleString()}
-            </button>
-          ))}
-        </div>
+        <ChoiceOrCustom
+          label="People a night"
+          options={DRAWS.map((d) => ({ value: d, label: d.toLocaleString() }))}
+          value={a.draw}
+          onChange={(draw) => set({ draw })}
+          customText="Other number"
+          unit="people"
+          min={20}
+          max={20000}
+        />
       </section>
 
       <section className="question">

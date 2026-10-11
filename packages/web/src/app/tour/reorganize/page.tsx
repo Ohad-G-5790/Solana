@@ -4,7 +4,7 @@ import { useAnchorWallet } from "@solana/wallet-adapter-react";
 import { drive, formatMinutes } from "@greenroom/world/geo";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { useBandSession } from "@/components/BandSession";
+import { useBandSession, useDashboardHref } from "@/components/BandSession";
 import { useMoney } from "@/components/Currency";
 import { DriveNote, Itinerary, type ItineraryStop } from "@/components/Itinerary";
 import { Recommendation } from "@/components/Recommendation";
@@ -29,6 +29,7 @@ const DROP = "drop";
  */
 export default function ReorganizePage() {
   const session = useBandSession();
+  const dashboard = useDashboardHref();
   const wallet = useAnchorWallet();
   const fmt = useMoney();
   // the band's own tour; the demo band's while the demo is open, even with a wallet connected
@@ -183,7 +184,7 @@ export default function ReorganizePage() {
           <h2>Every date is still on</h2>
           <p className="muted" style={{ marginTop: 6 }}>
             No date of {run.band.name}&apos;s tour has been cancelled, so there is nothing to reorganize. When a show misses its ticket target or a venue says no, the
-            date shows up here with ways to keep it. <Link href="/">Back to the tour</Link>
+            date shows up here with ways to keep it. <Link href={dashboard}>Back to the tour</Link>
           </p>
         </div>
       ) : (
@@ -324,7 +325,7 @@ export default function ReorganizePage() {
                         </a>
                       ))}
                     </p>
-                    <Link className="btn primary small" href="/" style={{ marginTop: 10 }}>
+                    <Link className="btn primary small" href={dashboard} style={{ marginTop: 10 }}>
                       Back to the tour
                     </Link>
                   </>
@@ -334,7 +335,7 @@ export default function ReorganizePage() {
                       <button className="btn primary" disabled={!canBook || !chosen.length || !!busy} onClick={() => book(chosen)}>
                         {chosen.length ? `Book ${chosen.length} replacement show${chosen.length === 1 ? "" : "s"}` : "Nothing to book"}
                       </button>
-                      <Link className="btn outline" href="/">
+                      <Link className="btn outline" href={dashboard}>
                         Back to the tour
                       </Link>
                     </div>

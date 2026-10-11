@@ -1,5 +1,6 @@
 "use client";
 
+import { pollVisible } from "@/lib/poll";
 import { useAnchorWallet } from "@solana/wallet-adapter-react";
 import { PublicKey } from "@solana/web3.js";
 import Link from "next/link";
@@ -53,8 +54,8 @@ export default function VenuePage() {
 
   useEffect(() => {
     void load();
-    const t = setInterval(load, Math.max(10_000, POLL_MS));
-    return () => clearInterval(t);
+    const stopPoll = pollVisible(load, Math.max(10_000, POLL_MS));
+    return () => stopPoll();
   }, [load]);
 
   if (!session.wallet) return session.reconnecting ? <Reconnecting /> : <ConnectScreen />;

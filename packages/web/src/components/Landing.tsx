@@ -7,6 +7,7 @@ import { useBandSession } from "./BandSession";
 import { moneyText } from "@/lib/money";
 import { CurrencySwitch, useMoney } from "./Currency";
 import { FaqList } from "./Faq";
+import { ConnectAndGo } from "./ConnectAndGo";
 import { FollowX } from "./FollowX";
 import { FAQ_HOME } from "@/lib/faq";
 import { LegalLinks } from "./LegalLinks";
@@ -106,10 +107,9 @@ function Icon({ children }: { children: ReactNode }) {
 
 /**
  * The first page for visitors: the pitch and the sign-up for the full version.
- * The app's menu appears once a wallet connects or the visitor explores the demo band.
+ * Two demos (band and venue), and for bands and venues with a wallet, the way to their dashboard.
  */
 export function Landing() {
-  const { wallet, guest, setGuest } = useBandSession();
   const fmt = useMoney();
 
   return (
@@ -138,33 +138,19 @@ export function Landing() {
             <b>This is a demo version.</b> The full version is on its way.
           </p>
         )}
+        {/* two demos, each at an address people can share: the band's side and the venue's side */}
         <div className="hero-ctas rise d3">
-          {/* the demo band and a connected wallet's own band are two places: both stay one click away */}
-          {guest ? (
-            <Link href="/" className="btn outline big">
-              Back to the demo band →
-            </Link>
-          ) : (
-            // a plain link (/demo/) people can share and bookmark
-            <Link href="/demo" className="btn outline big">
-              Explore the demo band →
-            </Link>
-          )}
-          {wallet ? (
-            <Link href="/" className="btn outline big" onClick={() => setGuest(false)}>
-              Open your dashboard →
-            </Link>
-          ) : null}
+          <Link href="/demo" className="btn outline big">
+            Explore as a band →
+          </Link>
           <Link href="/venue-demo" className="btn outline big">
             Explore as a venue →
-          </Link>
-          <Link href="/agents/new" className="btn outline big">
-            Create your agent →
           </Link>
         </div>
         <div className="hero-follow rise d3">
           <FollowX variant="button" label="Follow us on X" />
         </div>
+        <ConnectCard />
 
         <div className="window rise d4" aria-label="A sample tour, planned by the agents">
           <div className="window-bar" aria-hidden>
@@ -297,7 +283,7 @@ export function Landing() {
         <div className="row closing-actions">
           <FollowX variant="button" />
           <Link href="/demo" className="btn outline big">
-            Explore the demo →
+            Explore as a band →
           </Link>
         </div>
       </section>
@@ -314,6 +300,37 @@ export function Landing() {
         <FollowX className="micro" />
         <LegalLinks />
       </footer>
+    </div>
+  );
+}
+
+/** Your own band or venue: connect the wallet and the dashboard opens; connected already, it is one click away. */
+function ConnectCard() {
+  const { wallet, profile, venue } = useBandSession();
+  return (
+    <div className="connect-card rise d3" id="connect">
+      <span className="connect-icon" aria-hidden>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3 7h15a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l12-3v3M16 13.5h.01" />
+        </svg>
+      </span>
+      {wallet ? (
+        <>
+          <p>
+            <b>Your wallet is connected.</b> {profile ? `${profile.name}'s tours, approvals and money are on your dashboard.` : venue ? `${venue.name}'s nights and money are on your dashboard.` : "Set up your band or venue from your dashboard."}
+          </p>
+          <Link href="/dashboard" className="btn primary">
+            Open your dashboard →
+          </Link>
+        </>
+      ) : (
+        <>
+          <p>
+            <b>A band or a venue already?</b> Connect your wallet: it is your login and your signature, and your dashboard opens with your own data.
+          </p>
+          <ConnectAndGo>Connect your wallet</ConnectAndGo>
+        </>
+      )}
     </div>
   );
 }

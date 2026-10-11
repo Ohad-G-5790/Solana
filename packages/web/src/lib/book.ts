@@ -15,10 +15,11 @@ import { APP_REGION, DEMO_DAY_SEC, FANS_PER_TICKET, LAMPORTS_PER_EURO, PLATFORM_
 export const PLATFORM_FEE = PLATFORM_WALLET ? { wallet: new PublicKey(PLATFORM_WALLET), bps: PLATFORM_FEE_BPS, label: PLATFORM_LABEL } : null;
 import { loadStory, saveStory } from "./story";
 import { saveReplacement } from "./replacements";
+import { rememberTourShows } from "./tour-shows";
 import { venueKeys } from "./venue-keys";
 
 /** How many people the band can bring: the one number the venues care about most. */
-export const DRAWS = [100, 200, 500, 1000, 2500, 5000];
+export const DRAWS = [100, 250, 500, 1000, 2000];
 export const LENGTHS = [7, 10, 14, 21, 30];
 export const PRICES = [10, 15, 20, 30, 50];
 export const COUNTRIES = ["DE", "AT", "FR", "PL", "CZ"];
@@ -278,6 +279,7 @@ export async function bookTour(wallet: WalletLike, band: BandAccount, p: TourPla
     if (resume || i > 0) throw new PartialBooking(bookingErrorText(e), tourId, tour.toBase58(), sent);
     throw e;
   });
+  rememberTourShows(tour.toBase58(), shows);
   saveStory(tour.toBase58(), [
     ...p.story,
     { id: -1, at: Date.now(), kind: "approval.decision", from: "you", text: `You approved the route and booked ${p.plan.length} shows: ${p.plan.map((s) => s.city).join(" → ")}.` },
@@ -359,6 +361,7 @@ export async function bookReplacements(wallet: WalletLike, picks: ReplacementPic
     throw new Error(bookingErrorText(e));
   });
   for (const [i, pick] of picks.entries()) saveReplacement(shows[i], { day: pick.day, replaces: pick.replaces });
+  rememberTourShows(tour.toBase58(), shows);
   saveStory(tour.toBase58(), [
     ...loadStory(tour.toBase58()),
     {

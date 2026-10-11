@@ -1,21 +1,15 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useBandSession } from "@/components/BandSession";
+import { Dashboard } from "@/components/Dashboard";
 
-/** A link anyone can share: /demo/ opens the demo band, no wallet needed. */
+/** The demo band, at its own address: a real tour the agents booked on devnet, no wallet needed. */
 export default function DemoPage() {
-  const { setGuest } = useBandSession();
-  const router = useRouter();
+  const { guest, setGuest } = useBandSession();
+  // the other band pages (Approvals, Venues, Funds…) follow the demo band from here on
   useEffect(() => {
-    setGuest(true);
-    router.replace("/");
-  }, [setGuest, router]);
-  return (
-    <div className="not-found">
-      <h1>Opening the demo band…</h1>
-      <p className="muted">A real tour the agents booked on Solana devnet. No wallet needed.</p>
-    </div>
-  );
+    if (!guest) setGuest(true);
+  }, [guest, setGuest]);
+  return <Dashboard demo />;
 }

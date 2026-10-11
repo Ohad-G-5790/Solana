@@ -1,5 +1,6 @@
 "use client";
 
+import { pollVisible } from "@/lib/poll";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useBandSession } from "@/components/BandSession";
@@ -36,10 +37,10 @@ export default function FeedPage() {
           })
           .catch(() => alive && setFailed(true));
       void load();
-      const t = setInterval(load, 30_000);
+      const stopPoll = pollVisible(load, 30_000);
       return () => {
         alive = false;
-        clearInterval(t);
+        stopPoll();
       };
     }
     void getRun().then((r) => alive && setDemoName(r?.band.name ?? null));
