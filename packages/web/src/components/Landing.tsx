@@ -162,6 +162,9 @@ export function Landing() {
             Create your agent →
           </Link>
         </div>
+        <div className="hero-follow rise d3">
+          <FollowX variant="button" label="Follow us on X" />
+        </div>
 
         <div className="window rise d4" aria-label="A sample tour, planned by the agents">
           <div className="window-bar" aria-hidden>

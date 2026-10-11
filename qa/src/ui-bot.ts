@@ -32,7 +32,7 @@ export interface UiCheck {
 export const UI_CHECKS: { id: string; title: string }[] = [
   { id: "ux-public-first", title: "the first screen is a short pitch with the email sign-up in view and a Get updates link in the top bar; no app menu or band data until a wallet connects or the visitor explores the demo" },
   { id: "ux-connect-shows-mine", title: "connecting a wallet shows that wallet's own data right away" },
-  { id: "ux-demo-separate", title: "the demo band and a connected wallet's own band are two places: with a wallet connected, the demo still opens the demo band (never the wallet's band, its setup or a connect screen), and one click leads back to the wallet's band" },
+  { id: "ux-demo-separate", title: "the demo band and a connected wallet's own band are two places: with a wallet connected, the demo still opens the demo band (never the wallet's band, its setup or a connect screen), one click leads back to the wallet's band, and the demo's connect-wallet banner opens the wallet's own account" },
   { id: "ux-new-wallet-setup", title: "a new wallet is asked whether it is an artist or a venue, each choice opens its own setup form, every band page sends it there, and a fan can still open a show" },
   { id: "ux-next-step", title: "a band without a tour sees one obvious next step" },
   { id: "ux-create-tour", title: "creating a tour takes four answers, shows the route, the drive home and the money (Greenroom fee included) before anything is booked, and lets the band reorder it" },
@@ -46,7 +46,7 @@ export const UI_CHECKS: { id: string; title: string }[] = [
   { id: "ux-activity-grouped", title: "the agent feed tells the tour in phases, says who speaks, and starts compact" },
   { id: "ux-agent-venue", title: "an agent is made in a few clicks and tries its first deals at once; the venue demo shows a venue's side (its agent's answers, the night signed on Solana, who got the money)" },
   { id: "ux-reorganize", title: "when dates are cancelled, the dashboard offers to reorganize the tour: each lost date with ways to keep it or drop it, the agent's pick on top, and the new route before anything is booked" },
-  { id: "ux-guest-path", title: "visitors without a wallet can still explore (demo band, venues, route planner): a live-demo banner, no wallet asked, prices in the currency they pick (EUR, USD, SOL, BTC), questions and answers for search engines, and the logo always leads back to the main page" },
+  { id: "ux-guest-path", title: "visitors without a wallet can still explore (demo band, venues, route planner): a live-demo banner, no wallet asked, prices in the currency they pick (EUR, USD, SOL, BTC), one connect-wallet banner, a Follow us on X button under the main page's buttons, questions and answers for search engines, and the logo always leads back to the main page" },
 ];
 
 const BASE = "/Solana";
@@ -450,6 +450,19 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
       const home = await page.locator("h1", { hasText: "Son of a Pigeon" }).waitFor({ timeout: 8000 }).then(() => true, () => false);
       const bannerGone = (await page.locator(".demo-banner").count()) === 0;
       await page.close();
+      // no wallet yet: the demo's connect banner opens the wallet's own band and leaves the demo
+      const visitor = await newPage(browser, { band: true, delay: 0 });
+      await visitor.goto(url("/demo/"), { waitUntil: "domcontentloaded" });
+      const bannerButton = visitor.locator(".connect-banner").getByRole("button", { name: /connect wallet/i });
+      const offersConnect = await bannerButton.waitFor({ timeout: 8000 }).then(() => true, () => false);
+      if (offersConnect) {
+        await bannerButton.click();
+        await visitor.getByText("Test Wallet").first().click();
+      }
+      const ownAfterConnect = await visitor.locator("h1", { hasText: "Son of a Pigeon" }).waitFor({ timeout: 8000 }).then(() => true, () => false);
+      const demoLeft = (await visitor.locator(".demo-banner").count()) === 0;
+      await shot(visitor, "2d-connected-from-demo");
+      await visitor.close();
       // a new wallet (no band, no venue yet): the demo, not the setup
       const fresh = await newPage(browser, { band: false, delay: 0 });
       await fresh.goto(url("/"), { waitUntil: "domcontentloaded" });
@@ -467,6 +480,8 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
       if (!demoHeading || /Son of a Pigeon/.test(demoHeading)) return `with a wallet connected the demo shows "${demoHeading}" instead of the demo band`;
       if (afterReload !== demoHeading) return `a reload with the wallet connected leaves the demo ("${afterReload}")`;
       if (!backOffered || !home || !bannerGone) return `no one-click way back to the wallet's band (button: ${backOffered}, band: ${home}, banner gone: ${bannerGone})`;
+      if (!offersConnect) return "the demo has no connect-wallet banner";
+      if (!ownAfterConnect || !demoLeft) return `connecting from the demo's banner does not open the wallet's own band (band: ${ownAfterConnect}, demo left: ${demoLeft})`;
       if (!freshBanner || /\/setup\/?$/.test(freshUrl)) return `a new wallet is sent to its setup instead of the demo (${freshUrl})`;
       if (!freshBack) return "a new wallet in the demo has no way back to its own setup";
       return null;
@@ -809,7 +824,9 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
       await page.locator(".stats, .card").first().waitFor({ timeout: 8000 });
       const h1 = (await page.locator("h1").first().textContent()) ?? "";
       const banner = /live demo/i.test((await page.locator(".demo-banner").textContent().catch(() => "")) ?? "");
-      const askWallet = await page.getByRole("button", { name: /connect wallet|select wallet/i }).filter({ visible: true }).count();
+      // the demo never stands in front of a wallet prompt; its one offer to connect is the banner
+      const askWallet = await page.locator("main > :not(.connect-banner)").getByRole("button", { name: /connect wallet|select wallet/i }).filter({ visible: true }).count();
+      const connectBanner = await page.locator(".connect-banner").getByRole("button", { name: /connect wallet/i }).filter({ visible: true }).count();
       // prices follow the currency switch: the band's share in euros, then dollars, SOL and bitcoin
       const shareStat = page.locator(".stat", { hasText: /your share/i }).first().locator(".value");
       const shares: string[] = [];
@@ -865,6 +882,9 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
       const faqData = jsonLd.find((d) => d["@type"] === "FAQPage") ?? {};
       // news on X: linked from the page and named as the brand's account for search engines
       const follow = await visitor.locator('a[href="https://x.com/GreenRoomTours"]').count();
+      // /home/ is the main page for everyone (this visitor already opened the demo, where / is the demo band)
+      await visitor.goto(url("/home/"), { waitUntil: "domcontentloaded" });
+      const heroFollow = await visitor.locator(".hero-follow").getByRole("link", { name: /follow us on x/i }).waitFor({ timeout: 8000 }).then(() => true, () => false);
       const sameAs = jsonLd.some((d) => d["@type"] === "Organization" && d.sameAs?.includes("https://x.com/GreenRoomTours"));
       // a link that leads nowhere: the brand's 404 with a way on
       await visitor.goto(url("/no-such-page/"), { waitUntil: "domcontentloaded" });
@@ -876,6 +896,7 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
       if (/booked by agents/i.test(h1)) return "Explore the demo band did not open the demo";
       if (!banner) return "the demo does not say it is a live demo";
       if (askWallet) return "the demo asks for a wallet";
+      if (connectBanner !== 1) return `the demo has ${connectBanner} connect-wallet banners (want one)`;
       if (!currencies) return `the currency switch does not change the amounts (your share: ${shares.join(" / ")})`;
       if (!demoSignup || !phoneSignup) return `the demo has no email sign-up in view (desktop: ${demoSignup}, phone: ${phoneSignup})`;
       if (!home || !back) return `the logo does not lead back to the main page (landing: ${home}, way back: ${back})`;
@@ -885,6 +906,7 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
       if (!/not on the tour/i.test(lost ?? "") || !wayOn) return `a dead link shows "${lost}" without a way on`;
       if (!demoLink) return "/demo/ does not open the demo band";
       if (!/privacy/i.test(privacy ?? "") || !/impressum/i.test(impressum ?? "")) return `the legal pages do not open (privacy: "${privacy}", impressum: "${impressum}")`;
+      if (!heroFollow) return "no Follow us on X button under the main page's buttons";
       if (!follow || !sameAs) return `Greenroom on X is not linked (${follow} links, in the structured data: ${sameAs})`;
       if (faqItems < 10 || faqData["@type"] !== "FAQPage" || faqData.mainEntity?.length !== faqItems) return `the questions and answers are missing or do not match their structured data (${faqItems} on the page, ${faqData.mainEntity?.length ?? 0} in the data)`;
       return null;
