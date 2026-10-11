@@ -2030,23 +2030,77 @@ img.monogram {
 }
 
 /* ---------- demo notice ---------- */
+/* inside the app: the email sign-up, lit like the landing's, on every page */
 .demo-notice {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 16px;
-  margin: -8px 0 14px;
-  padding: 10px 14px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  gap: 12px 22px;
+  margin: -8px 0 18px;
+  padding: 14px 52px 14px 18px;
+  border-radius: 16px;
+  background: linear-gradient(90deg, rgba(30, 215, 96, 0.14), rgba(30, 215, 96, 0.04));
+  box-shadow: 0 0 0 1px rgba(30, 215, 96, 0.45) inset;
 }
-.demo-notice > span {
-  flex: 1 1 260px;
+.demo-notice .notice-text {
+  flex: 1 1 280px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
 }
-.demo-notice .input {
-  width: 220px;
-  max-width: 100%;
+.demo-notice .notice-text .small {
+  font-size: 14px;
+  color: var(--text-soft);
+}
+.demo-notice .notice-text b {
+  color: var(--text);
+}
+.demo-notice .signup-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.demo-notice .signup-tag i {
+  font-style: normal;
+}
+.demo-notice .notice-form {
+  flex: 1 1 360px;
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.demo-notice .signup.big {
+  max-width: none;
+  padding: 4px;
+  background: rgba(10, 13, 11, 0.7);
+}
+.demo-notice .signup.big .input {
+  padding: 9px 14px;
+  font-size: 15px;
+}
+.demo-notice .signup.big .btn {
+  padding: 10px 18px;
+  font-size: 12px;
+}
+.demo-notice .signup-done.big {
+  font-size: 14px;
+  padding: 10px 16px;
+}
+.demo-notice > .icon-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
 }
 
 /* ---------- band reputation ---------- */
@@ -2801,9 +2855,6 @@ a.brand:hover {
 }
 
 /* ---------- phones: the app's chrome stays out of the way ---------- */
-.demo-notice-link {
-  display: none;
-}
 @media (max-width: 560px) {
   /* one row of menu items that scrolls sideways inside itself */
   .nav {
@@ -2843,23 +2894,23 @@ a.brand:hover {
     font-size: 11px;
     padding: 6px 10px;
   }
-  /* the demo notice: one line, the form behind a link */
+  /* the sign-up on a phone: the line, then the form full width */
   .demo-notice {
-    padding: 8px 12px;
-    margin-bottom: 10px;
+    gap: 10px;
+    padding: 12px 44px 12px 12px;
+    margin-bottom: 14px;
   }
-  .demo-notice > span {
-    flex: 1 1 auto;
+  .demo-notice .notice-text,
+  .demo-notice .notice-form {
+    flex: 1 1 100%;
+    max-width: none;
   }
-  .demo-notice .signup,
-  .demo-notice .notice-detail {
-    display: none;
+  .demo-notice .notice-form {
+    margin-right: -32px;
   }
-  .demo-notice-link {
-    display: inline;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--accent);
+  .demo-notice .signup.big .btn {
+    padding: 10px 12px;
+    letter-spacing: 0.04em;
   }
   .topbar {
     margin-bottom: 12px;

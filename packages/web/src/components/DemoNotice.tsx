@@ -1,15 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BASE_PATH, SIGNUP_URL } from "@/lib/config";
+import { SIGNUP_URL } from "@/lib/config";
 import { SignupForm, useSignedUp } from "./Signup";
 
 const KEY = "greenroom.demo-notice";
 
 /**
- * Inside the app: a slim "This is a demo version" bar with the email sign-up
- * (the landing page carries the big one). Closing it hides it for this visit
- * only; once this browser has signed up it stays away.
+ * Inside the app, on every page and screen size: "This is a demo version"
+ * with the email sign-up right there (the landing page carries the big one).
+ * Closing it hides it for this visit only; once this browser has signed up it
+ * stays away.
  */
 export function DemoNotice() {
   const [hidden, setHidden] = useState(true); // until storage is read: no flash for people who closed it
@@ -35,17 +36,23 @@ export function DemoNotice() {
 
   if (hidden || (signedUp && !thanking)) return null;
   return (
-    <div className="demo-notice" role="region" aria-label="Demo version">
-      <span className="small">
-        <b>This is a demo version.</b>{" "}
-        <span className="notice-detail">{SIGNUP_URL ? "Get updates on the full version: leave your email." : "The full version is on its way."}</span>
-      </span>
-      <SignupForm source="greenroom-app" onDone={() => setThanking(true)} />
-      {/* on a phone the form folds away: one line and a link to the sign-up */}
-      <a className="demo-notice-link" href={`${BASE_PATH}/home#signup`}>
-        Get updates
-      </a>
-      <button className="icon-btn" onClick={close} aria-label="Close the demo notice" title="Close">
+    <div className={`demo-notice ${SIGNUP_URL ? "with-signup" : ""}`} role="region" aria-label="Get updates by email">
+      <div className="notice-text">
+        {SIGNUP_URL ? (
+          <span className="signup-tag">
+            <i aria-hidden>✉</i> Get updates by email
+          </span>
+        ) : null}
+        <span className="small">
+          <b>This is a demo version.</b> {SIGNUP_URL ? "Leave your email and be first when the full version opens." : "The full version is on its way."}
+        </span>
+      </div>
+      {SIGNUP_URL ? (
+        <div className="notice-form">
+          <SignupForm big source="greenroom-app" onDone={() => setThanking(true)} />
+        </div>
+      ) : null}
+      <button className="icon-btn" onClick={close} aria-label="Close the email sign-up for this visit" title="Close">
         ✕
       </button>
     </div>
