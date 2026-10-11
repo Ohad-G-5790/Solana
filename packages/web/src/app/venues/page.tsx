@@ -289,7 +289,7 @@ export default function VenuesPage() {
                     </a>
                   ) : null}{" "}
                   {onTour.has(v.id) ? <span className="badge confirmed">{mine ? "on your tour" : "on the demo tour"}</span> : null}{" "}
-                  {o ? <span className="badge rec">offered {o.offeredCapacity} tickets · {o.askBps / 100}%</span> : null}
+                  {o ? <span className="badge rec">offered {o.offeredCapacity.toLocaleString("en")} fans · {o.askBps / 100}%</span> : null}
                   {v.notes ? <div className="micro muted" style={{ marginTop: 2 }}>{v.notes}</div> : null}
                 </div>
                 <span className="small">{v.capacity.toLocaleString()} people</span>

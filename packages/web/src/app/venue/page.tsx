@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Reconnecting, useBandSession } from "@/components/BandSession";
 import { ConnectScreen } from "@/components/Connect";
 import { CLUSTER, explorerUrl, FANS_PER_TICKET, POLL_MS } from "@/lib/config";
-import { fans, short } from "@/lib/format";
+import { fans, short, timeLeft } from "@/lib/format";
 import { scaleOfTicketPrice, ticketEuro, totalEuro } from "@/lib/money";
 import { Recommendation } from "@/components/Recommendation";
 import { useMoney } from "@/components/Currency";
@@ -30,6 +30,7 @@ export default function VenuePage() {
   const fmt = useMoney();
   const wallet = useAnchorWallet();
   const [rows, setRows] = useState<Row[] | null>(null);
+  const [now, setNow] = useState(0); // unix seconds of the last read: "sales close in" counts from it
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string; tx?: string } | null>(null);
@@ -46,6 +47,7 @@ export default function VenuePage() {
           .map((s, i) => ({ ...s, state: stateName(s.account.state), band: bands[i]?.name ?? short(s.account.bandProfile.toBase58()) }))
           .sort((a, b) => Number(a.account.date) - Number(b.account.date))
       );
+      setNow(Math.floor(Date.now() / 1000));
       setError(null);
     } catch (e) {
       setError((e as Error).message.slice(0, 120));
@@ -138,6 +140,11 @@ export default function VenuePage() {
           {waiting.map((r) => (
             <div key={r.publicKey.toBase58()} className="card">
               <b>{r.band}</b>
+              {/* which night: the show's date, and how long the venue has to answer before sales would close */}
+              <p className="small" style={{ marginTop: 4 }}>
+                {new Date(Number(r.account.date) * 1000).toLocaleString("en", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                {now ? <span className="muted"> · sales close in {timeLeft(Number(r.account.thresholdDeadline), now)}</span> : null}
+              </p>
               <p className="small muted" style={{ marginTop: 4 }}>
                 {fans(r.account.capacity)} fans at {fmt(ticketEuro(r.account.ticketPriceLamports, scaleOfTicketPrice(r.account.ticketPriceLamports)))} · your share{" "}
                 {r.account.venueBps / 100}% · goes ahead at {r.account.thresholdBps / 100}% sold
