@@ -1,7 +1,8 @@
 "use client";
 
+import { WalletReadyState } from "@solana/wallet-adapter-base";
 import { useWallet } from "@solana/wallet-adapter-react";
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { BandAccount, VenueAccount } from "@/lib/greenroom";
 import { getRun } from "@/lib/run";
 
@@ -75,6 +76,29 @@ export function BandSessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (publicKey) setConnectStalled(false);
   }, [publicKey]);
+  // A wallet listed for download (Backpack, OKX, Jupiter when not installed): choosing it opens its
+  // download page at once, and the choice is forgotten so the button reads "Connect wallet" again.
+  // One remembered from an earlier visit is forgotten quietly, after the moment an installed wallet
+  // takes to register and replace the listing.
+  const loadedWith = useRef(remembered?.adapter.name ?? null);
+  useEffect(() => {
+    if (remembered?.readyState !== WalletReadyState.NotDetected) return;
+    const chosenNow = remembered.adapter.name !== loadedWith.current;
+    loadedWith.current = null;
+    if (chosenNow) window.open(remembered.adapter.url, "_blank", "noopener");
+    const t = setTimeout(
+      () => {
+        select(null);
+        try {
+          window.localStorage.removeItem("walletName");
+        } catch {
+          /* storage blocked */
+        }
+      },
+      chosenNow ? 0 : 1500,
+    );
+    return () => clearTimeout(t);
+  }, [remembered, select]);
   const wallet = publicKey?.toBase58() ?? null;
   const [guest, setGuestState] = useState(false);
   const [profile, setProfile] = useState<BandAccount | null | undefined>(undefined);
@@ -151,7 +175,7 @@ export function BandSessionProvider({ children }: { children: ReactNode }) {
 
   const authority = wallet ?? (guest ? runAuthority : null);
   return (
-    <Ctx.Provider value={{ wallet, guest, setGuest, authority, profile, profileError, venue, refreshProfile: () => setTick((n) => n + 1), runAuthority, reconnecting: !wallet && !connectStalled && (connecting || (grace && !!remembered)), connectStalled, cancelConnect }}>
+    <Ctx.Provider value={{ wallet, guest, setGuest, authority, profile, profileError, venue, refreshProfile: () => setTick((n) => n + 1), runAuthority, reconnecting: !wallet && !connectStalled && (connecting || (grace && !!remembered && remembered.readyState !== WalletReadyState.NotDetected)), connectStalled, cancelConnect }}>
       {children}
     </Ctx.Provider>
   );
