@@ -1,3 +1,5 @@
+import { MAX_FILL, MIN_FILL } from "@greenroom/agents/offers";
+
 /**
  * Agents a visitor creates on the platform in a few clicks: a band agent that
  * books tours, or a venue agent that answers band agents. The rules are plain
@@ -119,13 +121,14 @@ export interface VenueDecision {
 
 /**
  * The venue agent's answer, from its own rules: the band must fit the room
- * (a quarter to two and a half times its capacity), meet the ticket price,
- * and either play a booked genre or bring a record or a crowd.
+ * (fill at least half of it, at most two and a half times it: the same rule
+ * as the booking agents), meet the ticket price, and either play a booked
+ * genre or bring a record or a crowd.
  */
 export function venueDecides(rules: VenueRules, req: BandRequest): VenueDecision {
   const genreFit = rules.genres.includes(req.genre);
   const ratio = req.draw / rules.capacity;
-  const fits = ratio >= 0.25 && ratio <= 2.5;
+  const fits = ratio >= MIN_FILL && ratio <= MAX_FILL;
   const priceOk = req.priceEuro >= rules.minPriceEuro;
   const strong = req.showsPlayed >= 3;
   const offer = fits && priceOk && (genreFit || strong || ratio >= 0.8);
@@ -133,12 +136,33 @@ export function venueDecides(rules: VenueRules, req: BandRequest): VenueDecision
   const fans = Math.min(rules.capacity, req.draw);
   const venueEuro = Math.round(fans * req.priceEuro * (sharePct / 100));
   let reasoning: string;
-  if (!fits) reasoning = `Declined: ${req.draw.toLocaleString()} people ${ratio < 0.25 ? "would leave our room empty" : "do not fit our room"} (${rules.capacity.toLocaleString()}).`;
+  if (!fits)
+    reasoning =
+      ratio < MIN_FILL
+        ? `Declined: ${req.draw.toLocaleString()} people would leave our ${rules.capacity.toLocaleString()} room ${Math.round((1 - ratio) * 100)}% empty; a smaller venue suits them.`
+        : `Declined: ${req.draw.toLocaleString()} people do not fit our ${rules.capacity.toLocaleString()} room; they need a bigger venue.`;
   else if (!priceOk) reasoning = `Declined: €${req.priceEuro} is under our €${rules.minPriceEuro} minimum.`;
   else if (!offer) reasoning = `Declined: ${req.genre} is off our programme and the band has no record yet.`;
   else
     reasoning = `Offer: ${req.genre} ${genreFit ? "fits our programme" : "is off-programme, but the band has a record"}; ${req.draw.toLocaleString()} people in a ${rules.capacity.toLocaleString()} room; ${sharePct}% to us${req.showsPlayed === 0 ? " (no record yet)" : ""}.`;
   return { offer, sharePct, fans, venueEuro, reasoning };
+}
+
+/**
+ * Which of the agent's offers to say yes to first: the nights that fill the
+ * room, pay the venue most and come with a record. A fuller room counts most
+ * (an empty hall costs the bar and the reputation), then the venue's money,
+ * then the band's played shows.
+ */
+export function recommendRequests(rules: VenueRules, rows: { r: BandRequest; d: VenueDecision }[], n = 3): { r: BandRequest; d: VenueDecision; fillPct: number }[] {
+  const offers = rows.filter((x) => x.d.offer);
+  const maxMoney = Math.max(1, ...offers.map((x) => x.d.venueEuro));
+  const score = (x: { r: BandRequest; d: VenueDecision }) =>
+    0.45 * Math.min(1, x.r.draw / rules.capacity) + 0.35 * (x.d.venueEuro / maxMoney) + 0.2 * Math.min(1, x.r.showsPlayed / 20) + (rules.genres.includes(x.r.genre) ? 0.05 : 0);
+  return [...offers]
+    .sort((a, b) => score(b) - score(a))
+    .slice(0, n)
+    .map((x) => ({ ...x, fillPct: Math.min(100, Math.round((x.r.draw / rules.capacity) * 100)) }));
 }
 
 /** Sample tour requests a venue agent receives in a season (fictional bands). */

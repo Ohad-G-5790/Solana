@@ -11,6 +11,7 @@
  */
 import { distanceKm, drive, roadKm, type LatLng } from "@greenroom/world/geo";
 import type { AlternativeOption } from "./approvals.ts";
+import { MIN_FILL } from "./offers.ts";
 import { scoreOffer, type PlanBand, type VenueOffer } from "./planner.ts";
 
 export interface CancelledShow {
@@ -82,9 +83,11 @@ export function findAlternatives(input: AlternativeInput): AlternativeOption[] {
 
   const options: (AlternativeOption & { rank: number })[] = [];
 
-  // 1. Same venue, same night, half the tickets.
+  // 1. Same venue, same night, half the tickets: never below half the room (venues decline a hall
+  // left more than half empty, MIN_FILL), so a show that already sold half the room has no smaller night
   if (original) {
-    const capacity = Math.max(input.minCapacity, Math.round(cancelled.capacity / 2));
+    const halfRoom = Math.ceil(original.capacity * input.capacityScale * MIN_FILL);
+    const capacity = Math.max(input.minCapacity, Math.round(cancelled.capacity / 2), halfRoom);
     if (capacity < cancelled.capacity) {
       const required = requiredFor(capacity, thr);
       const d = driveIn(original);

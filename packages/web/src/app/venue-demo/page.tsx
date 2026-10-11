@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { VenueInbox } from "@/components/AgentTest";
 import { SAMPLE_REQUESTS, venueDecides, type VenueRules } from "@/lib/agents";
-import { CLUSTER, explorerUrl } from "@/lib/config";
+import { CLUSTER, explorerUrl, FANS_PER_TICKET } from "@/lib/config";
 import { fans } from "@/lib/format";
 import { ticketEuro, totalEuro } from "@/lib/money";
 import { useMoney } from "@/components/Currency";
@@ -32,10 +32,17 @@ export default function VenueDemoPage() {
     void getFeed(0, 1000).then(setFeed);
   }, []);
 
-  const show: RunShow | undefined = useMemo(
-    () => run?.shows.filter((s) => s.state === "settled").sort((a, b) => b.ticketsSold - a.ticketsSold)[0] ?? run?.shows[0],
-    [run]
-  );
+  // the played night whose room matched the crowd best (the night for FANS_PER_TICKET x its tickets
+  // against the room's capacity): a venue that sold its room, not a hall left half empty
+  const show: RunShow | undefined = useMemo(() => {
+    const played = run?.shows.filter((s) => s.state === "settled") ?? [];
+    const cap = (s: RunShow) => venues.find((v) => v.id === s.venue)?.capacity;
+    const misfit = (s: RunShow) => {
+      const c = cap(s);
+      return c ? Math.abs(s.capacity * FANS_PER_TICKET - c) / c : 1;
+    };
+    return [...played].sort((a, b) => misfit(a) - misfit(b) || b.ticketsSold - a.ticketsSold)[0] ?? run?.shows[0];
+  }, [run, venues]);
   const venue = venues.find((v) => v.id === show?.venue);
 
   if (run === undefined) return <p className="muted">Loading the demo venue…</p>;

@@ -9,6 +9,7 @@ import { getWorld, type FeedMessage, type RunShow, type RunSummary } from "./run
 import { APP_REGION, DEMO_DAY_SEC, SALES_SEC } from "./config";
 import { fans } from "./format";
 import { totalEuro, type Scale } from "./money";
+import { loadReplacements } from "./replacements";
 import { venueKeys } from "./venue-keys";
 
 /**
@@ -87,7 +88,17 @@ async function fetchLiveTourUncached(bandAuthority: string): Promise<RunSummary 
   const venues = await venuesByProfile();
   const sorted = [...shows].sort((a, b) => Number(a.account.date) - Number(b.account.date));
   const firstDate = sorted.length ? Number(sorted[0].account.date) : 0;
+  // replacements booked when the band reorganized the tour: on the date they stand in for
+  const replacements = loadReplacements();
+  const replacedBy = new Map(Object.entries(replacements).map(([show, r]) => [r.replaces, show]));
+  let lastDay = -1;
   const runShows: RunShow[] = sorted.map((s) => {
+    const mine = replacements[s.publicKey.toBase58()];
+    // days from the demo clock; a show booked long after the rest (a replacement this browser did not
+    // book) follows the tour's last day instead of landing hundreds of "days" later
+    let day = Math.max(0, Math.round((Number(s.account.date) - firstDate) / DEMO_DAY_SEC));
+    if (!mine && lastDay >= 0 && day - lastDay > 14) day = lastDay + 1;
+    if (!mine) lastDay = Math.max(lastDay, day);
     const v = venues.get(s.account.venueProfile.toBase58());
     return {
       show: s.publicKey.toBase58(),
@@ -97,7 +108,9 @@ async function fetchLiveTourUncached(bandAuthority: string): Promise<RunSummary 
       ticketPriceLamports: Number(s.account.ticketPriceLamports),
       venueBps: s.account.venueBps,
       thresholdBps: s.account.thresholdBps,
-      day: Math.max(0, Math.round((Number(s.account.date) - firstDate) / DEMO_DAY_SEC)),
+      day: mine ? mine.day : day,
+      replaces: mine?.replaces,
+      replacedBy: replacedBy.get(s.publicKey.toBase58()),
       capacity: s.account.capacity,
       ticketsSold: s.account.ticketsSold,
       state: stateName(s.account.state),

@@ -14,6 +14,7 @@ import { Reconnecting, useBandSession } from "./BandSession";
 import { ConnectScreen } from "./Connect";
 import { Landing } from "./Landing";
 import { CurrencySwitch } from "./Currency";
+import { FollowX } from "./FollowX";
 import { LegalLinks } from "./LegalLinks";
 import { useSignedUp } from "./Signup";
 
@@ -27,7 +28,7 @@ const SETUP = "/setup";
 /** A venue wallet's own page. */
 const VENUE = "/venue";
 /** Pages that look the same for everyone, wallet or demo band: no app menu, no band banner. */
-const ALWAYS_PUBLIC = ["/venue-demo", "/privacy", "/impressum"];
+const ALWAYS_PUBLIC = ["/venue-demo", "/privacy", "/impressum", "/faq"];
 
 const NAV: { href: string; label: string; icon: ReactNode }[] = [
   { href: "/", label: "Dashboard", icon: <path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z" /> },
@@ -47,6 +48,7 @@ const TITLES: Record<string, string> = {
   "/": "Dashboard",
   "/demo": "Demo band",
   "/privacy": "Privacy policy",
+  "/faq": "Questions and answers",
   "/impressum": "Impressum",
   "/approvals": "Approvals",
   "/venues": "Venues",
@@ -56,6 +58,7 @@ const TITLES: Record<string, string> = {
   "/agents": "Your agents",
   "/agents/new": "Create your agent",
   "/tour/new": "Plan your tour",
+  "/tour/reorganize": "Reorganize the tour",
   "/venue-demo": "Venue demo",
   "/venue": "Your venue",
   "/setup": "Set up",
@@ -147,11 +150,13 @@ export function Shell({ children }: { children: ReactNode }) {
                 <a href="#why">Why Greenroom</a>
                 <a href="#how">How it works</a>
                 <a href="#partners">Partners</a>
+                <a href="#faq">FAQ</a>
               </>
             ) : null}
           </nav>
           <div className="top-actions">
             <CurrencySwitch className="hide-phone" />
+            <FollowX variant="icon" />
             {/* the email sign-up is the page's first ask: in the bar on every public page until this browser has signed up */}
             {SIGNUP_URL && !signedUp ? (
               landingShown ? (
@@ -190,6 +195,8 @@ export function Shell({ children }: { children: ReactNode }) {
         </main>
       </div>
     );
+  // reorganizing is part of the tour: the dashboard stays marked
+  const navPath = path === "/tour/reorganize" ? "/" : path;
   // the demo band cannot create tours: that takes your own wallet
   const gated = path.startsWith("/tour") && !session.wallet && !session.guest;
   const who = session.wallet ? (session.profile ? session.profile.name : session.venue ? session.venue.name : short(session.wallet)) : null;
@@ -209,7 +216,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </Link>
         <nav className="nav">
           {navItems.map((n) => (
-            <Link key={n.href} href={n.href} className={path === n.href || (n.href !== "/" && path.startsWith(n.href)) ? "active" : ""}>
+            <Link key={n.href} href={n.href} className={navPath === n.href || (n.href !== "/" && navPath.startsWith(n.href)) ? "active" : ""}>
               <NavIcon>{n.icon}</NavIcon>
               {n.label}
               {n.href === "/approvals" && waiting > 0 ? (
@@ -220,7 +227,10 @@ export function Shell({ children }: { children: ReactNode }) {
             </Link>
           ))}
         </nav>
-        <LegalLinks className="legal-links sidebar-legal" />
+        <div className="sidebar-foot">
+          <FollowX className="sidebar-x" />
+          <LegalLinks />
+        </div>
       </aside>
       <main className="main">
         {demo ? (

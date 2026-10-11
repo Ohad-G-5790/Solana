@@ -6,9 +6,10 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Reconnecting, useBandSession } from "@/components/BandSession";
 import { ConnectScreen } from "@/components/Connect";
-import { CLUSTER, explorerUrl, POLL_MS } from "@/lib/config";
+import { CLUSTER, explorerUrl, FANS_PER_TICKET, POLL_MS } from "@/lib/config";
 import { fans, short } from "@/lib/format";
-import { scaleOfTicketPrice, ticketEuro } from "@/lib/money";
+import { scaleOfTicketPrice, ticketEuro, totalEuro } from "@/lib/money";
+import { Recommendation } from "@/components/Recommendation";
 import { useMoney } from "@/components/Currency";
 import type { ShowAccount, ShowStateName } from "@/lib/greenroom";
 
@@ -110,6 +111,28 @@ export default function VenuePage() {
           </div>
         </div>
       ) : (
+        <>
+        {waiting.length > 1 ? (
+          // sign first the nights that fill the room and pay the most (the rule the venue agents use)
+          <Recommendation
+            title="Sign these first"
+            lead="The proposals that fill your room and pay you the most at a full house."
+            items={[...waiting]
+              .map((r) => {
+                const fanCount = r.account.capacity * FANS_PER_TICKET;
+                const euro = totalEuro(Number(r.account.ticketPriceLamports) * r.account.capacity, scaleOfTicketPrice(r.account.ticketPriceLamports)) * (r.account.venueBps / 10_000);
+                const fill = Math.min(1, fanCount / Math.max(1, venue.capacity));
+                return { r, euro, fill };
+              })
+              .sort((a, b) => b.fill * 0.6 + b.euro / 1e6 - (a.fill * 0.6 + a.euro / 1e6) || b.euro - a.euro)
+              .slice(0, 2)
+              .map(({ r, euro, fill }) => ({
+                key: r.publicKey.toBase58(),
+                label: r.band,
+                why: `fills ${Math.round(fill * 100)}% of your room · ≈ ${fmt(euro)} for you at a full house`,
+              }))}
+          />
+        ) : null}
         <div className="grid">
           {waiting.map((r) => (
             <div key={r.publicKey.toBase58()} className="card">
@@ -133,6 +156,7 @@ export default function VenuePage() {
             </div>
           ))}
         </div>
+        </>
       )}
       {msg ? (
         <p className={`small ${msg.ok ? "good" : "bad"}`} style={{ marginTop: 10 }}>

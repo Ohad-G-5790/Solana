@@ -1,5 +1,6 @@
 "use client";
 
+import type { AlternativeOption } from "@greenroom/agents/approvals";
 import { toVenueOffer, venueOfferHeuristic } from "@greenroom/agents/offers";
 import { planTour, scheduleRoute, type PlannedShow, type VenueOffer } from "@greenroom/agents/planner";
 import { PLATFORM_FEE_BPS, PLATFORM_LABEL } from "@greenroom/agents/platform";
@@ -12,7 +13,8 @@ import { APP_REGION, DEMO_DAY_SEC, FANS_PER_TICKET, LAMPORTS_PER_EURO, PLATFORM_
 
 /** The platform fee this build books with: 10% to the configured wallet, or none. */
 export const PLATFORM_FEE = PLATFORM_WALLET ? { wallet: new PublicKey(PLATFORM_WALLET), bps: PLATFORM_FEE_BPS, label: PLATFORM_LABEL } : null;
-import { saveStory } from "./story";
+import { loadStory, saveStory } from "./story";
+import { saveReplacement } from "./replacements";
 import { venueKeys } from "./venue-keys";
 
 /** How many people the band can bring: the one number the venues care about most. */
@@ -23,8 +25,8 @@ export const COUNTRIES = ["DE", "AT", "FR", "PL", "CZ"];
 export { LAMPORTS_PER_EURO };
 /** On devnet each show sells a sample of the room (1 on-chain ticket per 20 people), at least 12 and at most 40. */
 export const SAMPLE = 1 / FANS_PER_TICKET;
-const MIN_TICKETS = 12;
-const MAX_TICKETS = 40;
+export const MIN_TICKETS = 12;
+export const MAX_TICKETS = 40;
 /** Demo clock: sales run 40 minutes (the keeper visits every 10), the show is 30 minutes after the deadline. */
 export const SALES_MINUTES = SALES_SEC / 60;
 const SHOW_AFTER_DEADLINE_MIN = 30;
@@ -84,16 +86,24 @@ export const showsFor = (days: number) => Math.max(2, Math.min(15, Math.round((d
  * Ask every seed venue that is on-chain (the same rules its agent uses) and
  * plan the route with the band agent's planner. Nothing is sent anywhere.
  */
+/** The seed venues in the tour countries whose profile is on chain (only they can sign a show): venue id -> profile. */
+export async function registeredVenues(world: { venues: WorldVenue[] }): Promise<Map<string, string>> {
+  const { byId } = await venueKeys();
+  const candidates = world.venues.filter((v) => COUNTRIES.includes(v.country) && byId.has(v.id));
+  const profiles = candidates.map((v) => new PublicKey(byId.get(v.id)!.profile));
+  const out = new Map<string, string>();
+  for (let i = 0; i < profiles.length; i += 100) {
+    const infos = await connection.getMultipleAccountsInfo(profiles.slice(i, i + 100));
+    infos.forEach((info, j) => info && out.set(candidates[i + j].id, profiles[i + j].toBase58()));
+  }
+  return out;
+}
+
 export async function planFromAnswers(a: TourAnswers, band: Pick<BandAccount, "genre" | "showsCompleted"> & { ticketsSoldTotal: number | { toString(): string } }, world: { venues: WorldVenue[]; cities: WorldCity[] }): Promise<TourPlan> {
   const { byId } = await venueKeys();
   const candidates = world.venues.filter((v) => COUNTRIES.includes(v.country) && byId.has(v.id));
   // only venues whose profile exists on-chain can sign a show
-  const profiles = candidates.map((v) => new PublicKey(byId.get(v.id)!.profile));
-  const registered = new Set<string>();
-  for (let i = 0; i < profiles.length; i += 100) {
-    const infos = await connection.getMultipleAccountsInfo(profiles.slice(i, i + 100));
-    infos.forEach((info, j) => info && registered.add(profiles[i + j].toBase58()));
-  }
+  const registered = new Set((await registeredVenues(world)).values());
   const req = {
     genre: band.genre,
     draw: a.draw,
@@ -263,9 +273,22 @@ export async function bookTour(wallet: WalletLike, band: BandAccount, p: TourPla
   }
 
   if (!ixs.length) return { tour: tour.toBase58(), tourId, shows, signatures: [] };
+  const signatures = await sendInOrder(wallet, ixs, onStatus, (e, i, sent) => {
+    // once the tour exists, a failure leaves it with some shows: say so and offer to finish
+    if (resume || i > 0) throw new PartialBooking(bookingErrorText(e), tourId, tour.toBase58(), sent);
+    throw e;
+  });
+  saveStory(tour.toBase58(), [
+    ...p.story,
+    { id: -1, at: Date.now(), kind: "approval.decision", from: "you", text: `You approved the route and booked ${p.plan.length} shows: ${p.plan.map((s) => s.city).join(" → ")}.` },
+  ]);
+  return { tour: tour.toBase58(), tourId, shows, signatures };
+}
+
+/** Sign all at once, then send in order, each confirmed before the next (a later one may need what an earlier one created). */
+async function sendInOrder(wallet: WalletLike, ixs: TransactionInstruction[], onStatus: (s: string) => void, onError: (e: unknown, i: number, sent: string[]) => never): Promise<string[]> {
   const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash("confirmed");
   const txs = packInstructions(ixs, () => new Transaction({ feePayer: wallet.publicKey, blockhash, lastValidBlockHeight }));
-
   onStatus(`Approve ${txs.length} transaction${txs.length > 1 ? "s" : ""} in your wallet…`);
   const signed = await wallet.signAllTransactions(txs);
   const signatures: string[] = [];
@@ -273,7 +296,6 @@ export async function bookTour(wallet: WalletLike, band: BandAccount, p: TourPla
     onStatus(`Sending ${i + 1} of ${signed.length}…`);
     try {
       const sig = await connection.sendRawTransaction(tx.serialize(), { maxRetries: 3 });
-      // the tour must exist before the next batch proposes into it
       for (let t = 0; t < 60; t++) {
         await new Promise((r) => setTimeout(r, 1500));
         const st = (await connection.getSignatureStatuses([sig])).value[0];
@@ -283,16 +305,71 @@ export async function bookTour(wallet: WalletLike, band: BandAccount, p: TourPla
       }
       signatures.push(sig);
     } catch (e) {
-      // once the tour exists, a failure leaves it with some shows: say so and offer to finish
-      if (resume || i > 0) throw new PartialBooking(bookingErrorText(e), tourId, tour.toBase58(), signatures);
-      throw e;
+      onError(e, i, signatures);
     }
   }
+  return signatures;
+}
+
+/** A replacement the band picked: the show it books, and the cancelled date (and show) it stands in for. */
+export interface ReplacementPick {
+  option: AlternativeOption;
+  day: number;
+  replaces: string;
+}
+
+/**
+ * Reorganizing a tour: book the replacements into the band's latest tour, on
+ * the same terms as the wizard's shows (the venue's agent signs them, fans buy
+ * for SALES_MINUTES, the 10% fee rides along). On devnet a cancelled date is
+ * already over, so a replacement sells from now; the dashboard shows it on the
+ * date it replaces (saveReplacement).
+ */
+export async function bookReplacements(wallet: WalletLike, picks: ReplacementPick[], onStatus: (s: string) => void): Promise<{ shows: string[]; signatures: string[] }> {
+  if (!picks.length) return { shows: [], signatures: [] };
+  const program = walletProgram(wallet);
+  const programId = program.programId;
+  const bandProfile = bandPda(wallet.publicKey);
+  const band = await program.account.bandProfile.fetch(bandProfile);
+  if (band.toursCreated === 0) throw new Error("There is no tour to reorganize yet.");
+  const tour = PublicKey.findProgramAddressSync([enc("tour"), bandProfile.toBuffer(), u32(band.toursCreated - 1)], programId)[0];
+  const tourAcct = await program.account.tour.fetch(tour);
+  const now = Math.floor(Date.now() / 1000);
+  const ixs: TransactionInstruction[] = [];
+  const shows: string[] = [];
+  for (const [i, pick] of picks.entries()) {
+    const o = pick.option;
+    const deadline = now + SALES_MINUTES * 60 + i * DEMO_DAY_SEC;
+    const date = deadline + SHOW_AFTER_DEADLINE_MIN * 60;
+    if (date > Number(tourAcct.endsAt))
+      throw new Error("This tour's booking window has closed (a demo tour stays open for 8 hours after booking). Plan a new tour with these cities instead.");
+    const venueProfile = new PublicKey(o.venuePubkey);
+    const show = PublicKey.findProgramAddressSync([enc("show"), tour.toBuffer(), venueProfile.toBuffer(), i64(date)], programId)[0];
+    shows.push(show.toBase58());
+    ixs.push(
+      await program.methods
+        .proposeShow(new BN(date), new BN(o.ticketPriceLamports), Math.min(MAX_TICKETS, o.capacity), o.thresholdBps, new BN(deadline), o.bandBps, o.venueBps)
+        .accountsPartial({ bandAuthority: wallet.publicKey, bandProfile, tour, venueProfile, show, vault: vaultPda(show), systemProgram: SystemProgram.programId })
+        .instruction()
+    );
+    if (PLATFORM_FEE)
+      ixs.push(await program.methods.addPayee(PLATFORM_FEE.wallet, PLATFORM_FEE.bps, PLATFORM_FEE.label).accountsPartial({ bandAuthority: wallet.publicKey, show }).instruction());
+  }
+  const signatures = await sendInOrder(wallet, ixs, onStatus, (e) => {
+    throw new Error(bookingErrorText(e));
+  });
+  for (const [i, pick] of picks.entries()) saveReplacement(shows[i], { day: pick.day, replaces: pick.replaces });
   saveStory(tour.toBase58(), [
-    ...p.story,
-    { id: -1, at: Date.now(), kind: "approval.decision", from: "you", text: `You approved the route and booked ${p.plan.length} shows: ${p.plan.map((s) => s.city).join(" → ")}.` },
+    ...loadStory(tour.toBase58()),
+    {
+      id: -2000 - Date.now() % 1000,
+      at: Date.now(),
+      kind: "approval.decision",
+      from: "you",
+      text: `You reorganized the tour: ${picks.map((p) => `${p.option.city} (${p.option.venueName}) for day ${p.day}`).join(", ")}.`,
+    },
   ]);
-  return { tour: tour.toBase58(), tourId, shows, signatures };
+  return { shows, signatures };
 }
 
 /**

@@ -5,9 +5,10 @@ import { planTour } from "@greenroom/agents/planner";
 import type { City } from "@greenroom/world";
 import { drive, formatMinutes } from "@greenroom/world/geo";
 import { useEffect, useMemo, useState } from "react";
-import { SAMPLE_REQUESTS, venueDecides, type BandRequest, type BandRules, type VenueRules } from "@/lib/agents";
+import { recommendRequests, SAMPLE_REQUESTS, venueDecides, type BandRequest, type BandRules, type VenueRules } from "@/lib/agents";
 import { LAMPORTS_PER_EURO } from "@/lib/config";
 import { getWorld, type WorldCity, type WorldVenue } from "@/lib/run";
+import { Recommendation } from "./Recommendation";
 import { RouteMap, type MapStop } from "./RouteMap";
 import { useMoney } from "./Currency";
 import { moneyText } from "@/lib/money";
@@ -84,12 +85,37 @@ export function VenueInbox({ rules, requests = SAMPLE_REQUESTS, limit }: { rules
   const rows = requests.map((r) => ({ r, d: venueDecides(rules, r) }));
   const offers = rows.filter((x) => x.d.offer);
   const shown = limit ? rows.slice(0, limit) : rows;
+  // the agent's pick, on top: who to say yes to first (a demo: approving marks them, nothing is sent)
+  const picks = recommendRequests(rules, rows);
+  const picked = new Set(picks.map((x) => x.r.band));
+  const [approved, setApproved] = useState<Set<string>>(new Set());
   return (
     <div className="inbox">
       <p className="small muted">
         {rows.length} band agents asked; your agent offered a night to <b className="good">{offers.length}</b> and declined {rows.length - offers.length}. Sample requests from
         fictional bands.
       </p>
+      <Recommendation
+        title={approved.size ? `You approved ${approved.size} night${approved.size === 1 ? "" : "s"}` : `Say yes to these ${picks.length} first`}
+        lead="The nights that fill your room, pay you the most and come with a record."
+        items={picks.map(({ r, d, fillPct }) => ({
+          key: r.band,
+          label: (
+            <>
+              {r.band} {approved.has(r.band) ? <span className="badge rec">approved</span> : null}
+            </>
+          ),
+          why: `fills ${fillPct}% of your room · ≈ ${fmt(d.venueEuro)} for you at a full house · ${r.showsPlayed ? `${r.showsPlayed} shows played` : "a new band"}${rules.genres.includes(r.genre) ? ` · ${r.genre}, on your programme` : ""}`,
+        }))}
+        more={offers.length > picks.length ? offers.length - picks.length : undefined}
+        action={
+          approved.size ? null : (
+            <button className="btn primary small" onClick={() => setApproved(new Set(picked))}>
+              Approve these {picks.length}
+            </button>
+          )
+        }
+      />
       <ul>
         {shown.map(({ r, d }) => (
           <li key={r.band} className={d.offer ? "yes" : "no"}>
@@ -97,7 +123,9 @@ export function VenueInbox({ rules, requests = SAMPLE_REQUESTS, limit }: { rules
               {d.offer ? "✓" : "✕"}
             </span>
             <div>
-              <b>{r.band}</b>
+              <b>
+                {r.band} {picked.has(r.band) ? <span className="badge rec">{approved.has(r.band) ? "approved" : "recommended"}</span> : null}
+              </b>
               <span className="small muted">
                 {r.genre} · {r.draw.toLocaleString()} people · {fmt(r.priceEuro)} · {r.showsPlayed ? `${r.showsPlayed} shows played` : "no record yet"} · from {r.homeCity}
               </span>

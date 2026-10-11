@@ -24,14 +24,19 @@ export interface OfferDecision {
 }
 
 /** The venue agent's baseline: fit (draw vs room), programme, track record. */
+/** A venue plays a band whose crowd fills at least this share of the room... */
+export const MIN_FILL = 0.5;
+/** ...and at most this many times it. */
+export const MAX_FILL = 2.5;
+
 export function venueOfferHeuristic(v: OfferVenue, req: OfferRequest): OfferDecision {
   const genreFit = v.genres.includes(req.genre as never);
   const ratio = req.draw / v.capacity;
   const history = req.trackRecord;
   const avgPerShow = history.showsCompleted > 0 ? history.ticketsSoldTotal / history.showsCompleted : 0;
-  // fit: the band should fill between 25% and 250% of the room (a small band
-  // still gets a room up to 4x its draw: the venue sells only part of it)
-  const fits = ratio >= 0.25 && ratio <= 2.5;
+  // fit: the band's crowd should fill at least half the room (no 1,000-cap hall
+  // for 400 people) and at most 2.5 times it (a big draw simply sells it out)
+  const fits = ratio >= MIN_FILL && ratio <= MAX_FILL;
   const unknownBand = history.showsCompleted === 0;
   const strongHistory = history.showsCompleted >= 3 && avgPerShow >= 0.5 * req.draw;
   const offer = fits && (genreFit || strongHistory || ratio >= 0.8);
@@ -44,7 +49,7 @@ export function venueOfferHeuristic(v: OfferVenue, req: OfferRequest): OfferDeci
   const minPriceLamports = Math.round(req.targetPriceLamports * (genreFit ? 0.8 : 1.0));
   const reasoning = offer
     ? `${v.name}: ${req.genre} ${genreFit ? "fits our programme" : "is off our usual programme"}, draw ${req.draw} vs capacity ${v.capacity}${strongHistory ? ", strong track record" : unknownBand ? ", no history so we ask a higher share" : ""}.`
-    : `${v.name}: declined, draw ${req.draw} ${ratio < 0.25 ? "too small for" : ratio > 2.5 ? "too big for" : "does not fit"} a ${v.capacity}-cap room${genreFit ? "" : " and the genre is off-programme"}.`;
+    : `${v.name}: declined, draw ${req.draw} ${ratio < MIN_FILL ? "would leave more than half of" : ratio > MAX_FILL ? "too big for" : "does not fit"} a ${v.capacity}-cap room${ratio < MIN_FILL ? " empty" : ""}${genreFit ? "" : " and the genre is off-programme"}.`;
   return { offer, askBps, offeredCapacity, minPriceLamports, reasoning };
 }
 
