@@ -2,7 +2,7 @@
 
 **Tours that book themselves, with the deal on Solana.**
 
-Live: [dashboard](https://ohad-g-5790.github.io/Solana/) · [program on devnet](https://explorer.solana.com/address/4KSaYomRjbnijK1yAELZEGFMPsoPE6u7unY2T6mASUT8?cluster=devnet) · [source](https://github.com/Ohad-G-5790/Solana)
+Live: [greenroomtours.com](https://greenroomtours.com) · [program on devnet](https://explorer.solana.com/address/4KSaYomRjbnijK1yAELZEGFMPsoPE6u7unY2T6mASUT8?cluster=devnet) · [source](https://github.com/Ohad-G-5790/Solana)
 
 [![ci](https://github.com/Ohad-G-5790/Solana/actions/workflows/ci.yml/badge.svg)](https://github.com/Ohad-G-5790/Solana/actions/workflows/ci.yml) [![program](https://github.com/Ohad-G-5790/Solana/actions/workflows/program.yml/badge.svg)](https://github.com/Ohad-G-5790/Solana/actions/workflows/program.yml) [![pages](https://github.com/Ohad-G-5790/Solana/actions/workflows/pages.yml/badge.svg)](https://github.com/Ohad-G-5790/Solana/actions/workflows/pages.yml)
 
@@ -37,7 +37,7 @@ npm run dev -w @greenroom/web         # dashboard (reads devnet by default; see 
 
 ### Your band, your wallet: create a tour with one click
 
-No command line needed. On the [live dashboard](https://ohad-g-5790.github.io/Solana/):
+No command line needed. On the [live site](https://greenroomtours.com):
 
 1. In Phantom (or Solflare), create an account for the band, switch it to Solana devnet (Phantom: Settings → Developer settings → Testnet mode) and give it a little devnet SOL.
 2. **Connect wallet.** Before that the site shows nothing personal; after it, the dashboard is that wallet's band. A wallet without a band profile is sent to the **Set up your band** page (`/setup`: name and genre, one approval of about 0.002 SOL), from every band page, and goes on to its dashboard once the profile is on-chain.
@@ -153,7 +153,7 @@ Each check is part of the **User experience** score, and `--shots <dir>` saves s
 
 ## Hosting the dashboard
 
-The dashboard is published to GitHub Pages by `.github/workflows/pages.yml` on every push to `main`: https://ohad-g-5790.github.io/Solana/ . That build is a static export (`npm run build:static -w @greenroom/web`) that reads live account state from devnet and the recorded run bundled in `packages/web/public/demo`. To publish a new devnet run, copy its `summary.json` and `transcript.jsonl` over the bundled ones and push.
+The dashboard is published to GitHub Pages by `.github/workflows/pages.yml` on every push to `main`, at the custom domain https://greenroomtours.com (set in Settings → Pages; the build takes its base path from there, and https://ohad-g-5790.github.io/Solana/ redirects to it). After each deploy the workflow checks the live main page still has the email sign-up. That build is a static export (`npm run build:static -w @greenroom/web`) that reads live account state from devnet and the recorded run bundled in `packages/web/public/demo`. To publish a new devnet run, copy its `summary.json` and `transcript.jsonl` over the bundled ones and push.
 
 Honest note on the bundled run: as of 2026-10-08 it is a three-show devnet tour in which every show was cancelled and refunded, because the demo's hub wallet ran out of devnet SOL mid-sale. The cancellations and refunds are real transactions; a funded eight-show run with confirmed and settled shows replaces it as soon as the faucet allows (the full local run is what the videos show).
 

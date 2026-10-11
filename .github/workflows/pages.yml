@@ -1,8 +1,9 @@
 name: pages
 
-# Builds the dashboard as a static site and publishes it to GitHub Pages at
-# https://<owner>.github.io/<repo>/ . It reads live account state from devnet
-# and the bundled run in packages/web/public/demo.
+# Builds the dashboard as a static site and publishes it to GitHub Pages: at
+# the custom domain set in Settings → Pages (greenroomtours.com), or at
+# https://<owner>.github.io/<repo>/ without one. It reads live account state
+# from devnet and the bundled run in packages/web/public/demo.
 on:
   push:
     branches: [main]
@@ -27,10 +28,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
+      # Where Pages serves the site: "" on a custom domain (greenroomtours.com),
+      # "/<repo>" on <owner>.github.io; the build follows the Pages settings.
+      - id: pages
+        uses: actions/configure-pages@v5
       - name: Build static dashboard
         run: npm run build:static -w @greenroom/web
         env:
-          NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
+          NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
           # A repository variable (not a secret: it ends up in the page) can point the
           # dashboard at a faster devnet RPC than the rate-limited public one.
           NEXT_PUBLIC_RPC_URL: ${{ vars.GREENROOM_PUBLIC_RPC_URL || 'https://api.devnet.solana.com' }}

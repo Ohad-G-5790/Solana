@@ -4,7 +4,8 @@ import type { NextConfig } from "next";
 //  - default: Node server with API routes that read ../../data/runs (local dev, Vercel)
 //  - NEXT_OUTPUT=export: fully static site (GitHub Pages); the API folder is
 //    hidden by scripts/build-static.mjs and the client falls back to the
-//    bundled run in public/demo. NEXT_PUBLIC_BASE_PATH="/Solana" for project pages.
+//    bundled run in public/demo. NEXT_PUBLIC_BASE_PATH="/Solana" for a project page
+//    on github.io, empty on a custom domain (pages.yml takes it from the Pages settings).
 const isExport = process.env.NEXT_OUTPUT === "export";
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
