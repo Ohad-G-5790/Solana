@@ -62,7 +62,7 @@ export default function PrivacyPage() {
 
       <h2>Wallets and the blockchain</h2>
       <p>
-        You can use the site without a wallet. If you connect one (for example Phantom or Solflare), the page reads your <b>public wallet address</b> to show your band
+        You can use the site without a wallet. If you connect one (for example Phantom, Solflare, Backpack, OKX Wallet or Jupiter), the page reads your <b>public wallet address</b> to show your band
         or venue. To show tours, the page reads public data from the Solana devnet through a public RPC node (api.devnet.solana.com), which sees your IP address like
         any website. Anything you sign is recorded on the public Solana blockchain, where it is visible to everyone and cannot be changed or deleted, by us or anyone
         else. This demo runs on devnet with play money only.
