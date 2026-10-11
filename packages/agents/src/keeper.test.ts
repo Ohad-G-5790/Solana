@@ -56,7 +56,9 @@ test("keeper: rejects proposals a venue would not sign and never buys tickets fo
   const band = Keypair.generate();
   const now = chain.now();
   const { tour } = await chain.createTour(band, 0, "Greedy", "EU", now - 60, now + 3600);
-  const base = { ticketPriceLamports: 1_000_000, capacity: 12, thresholdBps: 5000, bandBps: 6500, venueBps: 3500 };
+  // a band that fills the room (one sample ticket per 20 fans): venues decline rooms left more than half empty
+  const fill = Math.min(40, Math.max(12, Math.round(v.capacity / 20)));
+  const base = { ticketPriceLamports: 1_000_000, capacity: fill, thresholdBps: 5000, bandBps: 6500, venueBps: 3500 };
   // 1% to the venue and a 1% threshold: the demo wallet's fans would pay this band
   const { show: greedy } = await chain.proposeShow(band, tour, profile, { ...base, date: now + 80, thresholdDeadline: now + 40, thresholdBps: 100, bandBps: 9900, venueBps: 100 });
   const fair = await chain.proposeShow(band, tour, profile, { ...base, date: now + 300, thresholdDeadline: now + 200 });
@@ -103,7 +105,8 @@ test("keeper: a run spends no more than its fan budget (ticket rent included)", 
   const band = Keypair.generate();
   const now = chain.now();
   const { tour } = await chain.createTour(band, 0, "Capped", "EU", now - 60, now + 3600);
-  await chain.proposeShow(band, tour, profile, { ticketPriceLamports: 1_000_000, capacity: 12, thresholdBps: 5000, bandBps: 6500, venueBps: 3500, date: now + 300, thresholdDeadline: now + 200 });
+  const fill = Math.min(40, Math.max(12, Math.round(v.capacity / 20)));
+  await chain.proposeShow(band, tour, profile, { ticketPriceLamports: 1_000_000, capacity: fill, thresholdBps: 5000, bandBps: 6500, venueBps: 3500, date: now + 300, thresholdDeadline: now + 200 });
   const stats = await runKeeper({ rpcUrl: "fake", payer: band, minutes: 0.02, tickMs: 50, registerVenues: 0, maxFanSolPerRun: 0, rules: { minSalesSec: 5 }, log: () => {}, deps: { client: chain.client, connection: chain.connection } });
   assert.equal(stats.accepted, 1, "the venue still signs");
   assert.equal(stats.ticketsBought, 0, "no fans once the run's budget is spent");

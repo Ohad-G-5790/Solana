@@ -44,13 +44,14 @@ export const UI_CHECKS: { id: string; title: string }[] = [
   { id: "ux-shared-controls", title: "buttons come from the shared set (btn, chip, choice, icon) so they look and behave alike" },
   { id: "ux-activity-grouped", title: "the agent feed tells the tour in phases, says who speaks, and starts compact" },
   { id: "ux-agent-venue", title: "an agent is made in a few clicks and tries its first deals at once; the venue demo shows a venue's side (its agent's answers, the night signed on Solana, who got the money)" },
-  { id: "ux-guest-path", title: "visitors without a wallet can still explore (demo band, venues, route planner): a live-demo banner, no wallet asked, prices in the currency they pick (EUR, USD, SOL, BTC), and the logo always leads back to the main page" },
+  { id: "ux-reorganize", title: "when dates are cancelled, the dashboard offers to reorganize the tour: each lost date with ways to keep it or drop it, the agent's pick on top, and the new route before anything is booked" },
+  { id: "ux-guest-path", title: "visitors without a wallet can still explore (demo band, venues, route planner): a live-demo banner, no wallet asked, prices in the currency they pick (EUR, USD, SOL, BTC), questions and answers for search engines, and the logo always leads back to the main page" },
 ];
 
 const BASE = "/Solana";
 const ROOT = resolve(fileURLToPath(import.meta.url), "../../..");
 const ADDRESS = "cSppNhmf1Ng2JAyf5UeNb7Di9mukwRDjBgcRXvTCfsj";
-const PAGES = ["/", "/approvals/", "/venues/", "/planner/", "/band/", "/feed/", "/tour/new/", "/agents/", "/agents/new/", "/venue-demo/", "/privacy/", "/impressum/"];
+const PAGES = ["/", "/approvals/", "/venues/", "/planner/", "/band/", "/feed/", "/tour/new/", "/tour/reorganize/", "/agents/", "/agents/new/", "/venue-demo/", "/privacy/", "/impressum/", "/faq/"];
 const TYPES: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".txt": "text/plain", ".jsonl": "text/plain", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".woff2": "font/woff2" };
 
 export function serve(dir: string): Promise<Server> {
@@ -330,7 +331,8 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
       const connectBtn = await page.getByRole("button", { name: /connect wallet|select wallet/i }).filter({ visible: true }).count();
       const personal = await page.locator(".stats, .wallet-panel, .itinerary").count();
       const menu = await page.locator(".sidebar, .nav").filter({ visible: true }).count();
-      const pitch = await page.locator(".landing section").count();
+      // the questions and answers are reference, folded until opened: not part of the pitch's length
+      const pitch = await page.locator(".landing section:not(.faq-section)").count();
       const notice = /demo version/i.test((await page.locator(".landing").textContent().catch(() => "")) ?? "");
       const centred = await page.locator("h1").first().evaluate((h) => {
         const r = h.getBoundingClientRect();
@@ -622,7 +624,7 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
         const active = await page.locator(".nav a.active").count();
         if (h1s !== 1) problems.push(`${p}: ${h1s} main headings`);
         // the wizards sit outside the menu; the venue demo and the legal pages are public pages without it
-        if (!["/tour/new/", "/agents/new/", "/venue-demo/", "/privacy/", "/impressum/"].includes(p) && active !== 1) problems.push(`${p}: ${active} nav items marked current`);
+        if (!["/tour/new/", "/agents/new/", "/venue-demo/", "/privacy/", "/impressum/", "/faq/"].includes(p) && active !== 1) problems.push(`${p}: ${active} nav items marked current`);
         await page.close();
       }
       return problems.length ? problems.join("; ") : null;
@@ -714,6 +716,41 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
       return null;
     });
 
+    await check("ux-reorganize", async () => {
+      // the demo band lost two dates (both shows and their smaller rooms missed the target)
+      const page = await newPage(browser, { band: false, delay: 0 });
+      await page.goto(url("/demo/"), { waitUntil: "domcontentloaded" });
+      const cta = page.locator(".attention").getByRole("link", { name: /reorganize the tour/i });
+      const offered = await cta.waitFor({ timeout: 8000 }).then(() => true, () => false);
+      if (offered) await cta.click();
+      else await page.goto(url("/tour/reorganize/"), { waitUntil: "domcontentloaded" });
+      await page.locator("h1", { hasText: /reorganize/i }).waitFor({ timeout: 8000 }).catch(() => undefined);
+      const heading = (await page.locator("h1").first().textContent({ timeout: 8000 }).catch(() => "")) ?? "";
+      const dates = await page.locator(".reorg-date").first().waitFor({ timeout: 8000 }).then(() => page.locator(".reorg-date").count(), () => 0);
+      const rec = await page.locator(".recommend").count();
+      const options = await page.locator(".reorg-date .option").count();
+      const drops = await page.locator(".reorg-date .option", { hasText: /drop this date/i }).count();
+      const radios = await page.locator(".reorg-date input[type=radio]").count();
+      // picking another way changes the route before anything is booked
+      const before = ((await page.locator(".section-title .small").first().textContent()) ?? "").trim();
+      await page.locator(".reorg-date").first().locator(".option", { hasText: /drop this date/i }).click();
+      const after = ((await page.locator(".section-title .small").first().textContent()) ?? "").trim();
+      const map = await page.locator(".split svg").count();
+      const book = page.getByRole("button", { name: /book .*replacement|nothing to book/i });
+      const bookDisabled = await book.isDisabled().catch(() => false);
+      await shot(page, "12-reorganize");
+      await page.close();
+      if (!offered) return "the demo dashboard does not offer to reorganize the tour after its cancelled dates";
+      if (!/reorganize/i.test(heading)) return `the reorganize page says "${heading}"`;
+      if (dates < 1 || drops !== dates) return `the lost dates are not listed with a way to drop each (${dates} dates, ${drops} drop choices)`;
+      if (options <= drops || radios !== options) return `no way to keep a lost date (${options} choices, ${radios} radios)`;
+      if (!rec) return "no recommendation on top";
+      if (before === after) return `choosing to drop a date does not change the new route ("${before}")`;
+      if (!map) return "the new route is not shown on a map";
+      if (!bookDisabled) return "the demo band can book replacements";
+      return null;
+    });
+
     await check("ux-guest-path", async () => {
       const page = await newPage(browser, { band: false, delay: 0 });
       await page.goto(url("/"), { waitUntil: "domcontentloaded" });
@@ -770,6 +807,14 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
       const privacy = await visitor.locator("h1").first().textContent({ timeout: 8000 }).catch(() => "");
       await visitor.goto(url("/impressum/"), { waitUntil: "domcontentloaded" });
       const impressum = await visitor.locator("h1").first().textContent({ timeout: 8000 }).catch(() => "");
+      // questions and answers: every answer in the page and in the FAQPage data search engines read
+      await visitor.goto(url("/faq/"), { waitUntil: "domcontentloaded" });
+      const faqItems = await visitor.locator(".faq-item").first().waitFor({ timeout: 8000 }).then(() => visitor.locator(".faq-item").count(), () => 0);
+      const jsonLd = (await visitor.locator('script[type="application/ld+json"]').allTextContents().catch(() => [])).map((t) => JSON.parse(t) as { "@type"?: string; mainEntity?: unknown[]; sameAs?: string[] });
+      const faqData = jsonLd.find((d) => d["@type"] === "FAQPage") ?? {};
+      // news on X: linked from the page and named as the brand's account for search engines
+      const follow = await visitor.locator('a[href="https://x.com/GreenRoomTours"]').count();
+      const sameAs = jsonLd.some((d) => d["@type"] === "Organization" && d.sameAs?.includes("https://x.com/GreenRoomTours"));
       // a link that leads nowhere: the brand's 404 with a way on
       await visitor.goto(url("/no-such-page/"), { waitUntil: "domcontentloaded" });
       const lost = await visitor.locator("h1").first().textContent({ timeout: 8000 }).catch(() => "");
@@ -789,6 +834,8 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
       if (!/not on the tour/i.test(lost ?? "") || !wayOn) return `a dead link shows "${lost}" without a way on`;
       if (!demoLink) return "/demo/ does not open the demo band";
       if (!/privacy/i.test(privacy ?? "") || !/impressum/i.test(impressum ?? "")) return `the legal pages do not open (privacy: "${privacy}", impressum: "${impressum}")`;
+      if (!follow || !sameAs) return `Greenroom on X is not linked (${follow} links, in the structured data: ${sameAs})`;
+      if (faqItems < 10 || faqData["@type"] !== "FAQPage" || faqData.mainEntity?.length !== faqItems) return `the questions and answers are missing or do not match their structured data (${faqItems} on the page, ${faqData.mainEntity?.length ?? 0} in the data)`;
       return null;
     });
   } finally {

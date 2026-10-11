@@ -11,6 +11,7 @@ import { ticketEuro, totalEuro } from "@/lib/money";
 import { useMoney } from "./Currency";
 import { sendDecision, type WorldCity, type WorldVenue } from "@/lib/run";
 import { DriveNote, Itinerary } from "./Itinerary";
+import { Recommendation } from "./Recommendation";
 import { RouteMap } from "./RouteMap";
 
 export interface DecisionContext {
@@ -142,8 +143,32 @@ function VenuesDecision({ item, p, ctx }: { item: ApprovalView; p: Payload<"venu
     });
   const pickedCities = new Set(p.offers.filter((o) => selected.has(o.venueId)).map((o) => o.city));
 
+  const recList = p.offers.filter((o) => recommended.has(o.venueId)).sort((a, b) => b.score - a.score);
+  const recCities = new Set(recList.map((o) => o.city)).size;
   return (
     <>
+      <Recommendation
+        title={pending ? `Approve these ${recList.length} venues in ${recCities} cities` : `The agent recommended ${recList.length} venues in ${recCities} cities`}
+        lead={`They give the shortest route with a free night for all ${p.wantedShows} shows; the backups cover a date that gets cancelled.`}
+        items={recList.slice(0, 5).map((o) => ({
+          key: o.venueId,
+          label: `${nameOf(o)}, ${o.city}`,
+          why: `${o.note} · fit ${Math.round(o.score * 100)}% · room ${o.capacity.toLocaleString()}, asks ${o.askBps / 100}%`,
+        }))}
+        more={recList.length > 5 ? recList.length - 5 : undefined}
+        action={
+          pending && !disabled ? (
+            <>
+              <button className="btn primary small" onClick={() => send({ step: "venues", approve: true, venueIds: recList.map((o) => o.venueId) })}>
+                Approve the {recList.length} recommended
+              </button>
+              <button className="btn outline small" onClick={() => setSelected(new Set(recommended))}>
+                Tick them below to change
+              </button>
+            </>
+          ) : null
+        }
+      />
       <p className="small" style={{ marginTop: 10 }}>
         {p.offers.length} venues in {new Set(p.offers.map((o) => o.city)).size} cities answered the brief for {p.wantedShows} shows.{" "}
         {pending
@@ -368,7 +393,7 @@ function RouteDecision({ item, p, ctx }: { item: ApprovalView; p: Payload<"route
 
 // ---------- 3. replacement ----------
 
-const KIND_LABEL: Record<AlternativeOption["kind"], string> = {
+export const KIND_LABEL: Record<AlternativeOption["kind"], string> = {
   downsize: "Same venue, smaller",
   "same-city": "Smaller room in town",
   "nearby-city": "Nearby city",
@@ -385,8 +410,24 @@ function AlternativeDecision({ item, p, ctx }: { item: ApprovalView; p: Payload<
   }, []);
   const expires = item.request.expiresAt && !item.decision ? Math.max(0, Math.round((item.request.expiresAt - nowMs) / 1000)) : null;
   const original = ctx.venues.find((v) => v.id === p.venueId);
+  // the agent's pick (its recommended answer), else the best-ranked option (they come sorted)
+  const recId = item.request.recommended.step === "alternative" && item.request.recommended.optionId ? item.request.recommended.optionId : p.options[0]?.id;
+  const rec = p.options.find((o) => o.id === recId);
   return (
     <>
+      {rec ? (
+        <Recommendation
+          title={`${KIND_LABEL[rec.kind]}: ${names.get(rec.venueId) ?? rec.venueName}, ${rec.city}`}
+          items={[{ key: rec.id, label: `${dayLabel(rec.day)} · ${fans(rec.capacity)} fans · ticket target ${fans(rec.required)}`, why: rec.reason }]}
+          action={
+            !item.decision && !disabled ? (
+              <button className="btn primary small" onClick={() => send({ step: "alternative", approve: true, optionId: rec.id })}>
+                Book the recommended
+              </button>
+            ) : null
+          }
+        />
+      ) : null}
       <p className="small" style={{ marginTop: 10 }}>
         <b>
           {p.city}, {names.get(p.venueId) ?? p.venueName}
@@ -401,7 +442,7 @@ function AlternativeDecision({ item, p, ctx }: { item: ApprovalView; p: Payload<
           return (
             <div key={o.id} className={`option ${chosen === o.id ? "chosen" : ""}`}>
               <span className="micro muted" style={{ textTransform: "uppercase", letterSpacing: 1.4, fontWeight: 700 }}>
-                {KIND_LABEL[o.kind]}
+                {KIND_LABEL[o.kind]} {o.id === recId ? <span className="badge rec">recommended</span> : null}
               </span>
               <b>
                 {names.get(o.venueId) ?? o.venueName}, {o.city}

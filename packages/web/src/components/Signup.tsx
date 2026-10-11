@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { X_HANDLE, X_URL } from "@/lib/site";
 import { useEffect, useState, type FormEvent } from "react";
 import { SIGNUP_URL } from "@/lib/config";
 
@@ -73,7 +74,11 @@ export function SignupForm({ big = false, source = "greenroom-demo", onDone }: {
   if (state === "done")
     return (
       <p className={`join-done ${big ? "big" : "small"}`} role="status">
-        <b>Thanks, you are on the list!</b> Updates on Greenroom will come to your inbox.
+        <b>Thanks, you are on the list!</b> Updates on Greenroom will come to your inbox. Meanwhile, news is on X:{" "}
+        <a href={X_URL} target="_blank" rel="noopener noreferrer">
+          follow {X_HANDLE}
+        </a>
+        .
       </p>
     );
   // the big form is one capsule: its error goes underneath

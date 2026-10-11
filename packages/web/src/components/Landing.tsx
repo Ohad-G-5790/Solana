@@ -6,6 +6,9 @@ import { BASE_PATH, SIGNUP_URL } from "@/lib/config";
 import { useBandSession } from "./BandSession";
 import { moneyText } from "@/lib/money";
 import { CurrencySwitch, useMoney } from "./Currency";
+import { FaqList } from "./Faq";
+import { FollowX } from "./FollowX";
+import { FAQ_HOME } from "@/lib/faq";
 import { LegalLinks } from "./LegalLinks";
 import { RouteMap, type MapStop } from "./RouteMap";
 import { SignupForm } from "./Signup";
@@ -270,15 +273,27 @@ export function Landing() {
         <p className="micro muted">Potential partners only: no partnership is confirmed, and names and logos belong to their owners.</p>
       </section>
 
+      <section className="pitch faq-section" id="faq">
+        <span className="eyebrow">Questions and answers</span>
+        <h2>What bands and venues ask us.</h2>
+        <FaqList items={FAQ_HOME} />
+        <p className="faq-more">
+          <Link href="/faq">All questions and answers →</Link>
+        </p>
+      </section>
+
       <section className="closing">
         <h2>Be first on the road.</h2>
         <p>The full version books real venues with real money. Leave your email for updates and early access.</p>
         <SignupForm big source="greenroom-bottom" />
-        {wallet ? null : (
-          <Link href="/demo" className="btn outline big">
-            Explore the demo →
-          </Link>
-        )}
+        <div className="row closing-actions">
+          <FollowX variant="button" />
+          {wallet ? null : (
+            <Link href="/demo" className="btn outline big">
+              Explore the demo →
+            </Link>
+          )}
+        </div>
       </section>
 
       <footer className="landing-foot">
@@ -287,6 +302,10 @@ export function Landing() {
         </span>
         <span className="micro muted">The demo runs on Solana devnet with play money: nothing you do here costs real money.</span>
         <CurrencySwitch />
+        <Link className="micro" href="/faq">
+          Questions and answers
+        </Link>
+        <FollowX className="micro" />
         <LegalLinks />
       </footer>
     </div>

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Providers } from "@/components/Providers";
 import { Shell } from "@/components/Shell";
 import { buildRates } from "@/lib/rates-build";
-import { DESCRIPTION, HOME_TITLE, SITE_URL } from "@/lib/site";
+import { DESCRIPTION, HOME_TITLE, SITE_URL, X_HANDLE, X_URL } from "@/lib/site";
 // the brand type, shared with the agency deck, served with the site (no third-party font requests)
 import "@fontsource-variable/dm-sans";
 import "@fontsource-variable/space-grotesk";
@@ -27,6 +27,17 @@ function builtFrom(): string {
 }
 const BUILD = builtFrom();
 
+/** Who runs the site, for search engines: the brand, its address and its X account. */
+const ORGANIZATION = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "Greenroom",
+  url: SITE_URL,
+  logo: `${SITE_URL}/og.png`,
+  description: DESCRIPTION,
+  sameAs: [X_URL],
+}).replace(/</g, "\\u003c");
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: HOME_TITLE, template: "%s · Greenroom" },
@@ -40,8 +51,8 @@ export const metadata: Metadata = {
     description: DESCRIPTION,
     images: [{ url: "/og.png", width: 1200, height: 630, alt: "Greenroom: your tour, booked by agents. Approved by you." }],
   },
-  // X reads the og: tags for title, text and image; this only asks for the big card
-  twitter: { card: "summary_large_image" },
+  // X reads the og: tags for title, text and image; this asks for the big card and names the account
+  twitter: { card: "summary_large_image", site: X_HANDLE, creator: X_HANDLE },
   other: { "greenroom-build": BUILD },
 };
 
@@ -60,6 +71,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         />
       </head>
       <body>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ORGANIZATION }} />
         <Providers rates={rates}>
           <Shell>{children}</Shell>
         </Providers>

@@ -19,6 +19,7 @@ import { fans } from "@/lib/format";
 import { totalEuro, type Scale } from "@/lib/money";
 import { chainTime, fetchShows, type ShowAccount } from "@/lib/greenroom";
 import { bandTake, showView } from "@/lib/health";
+import { lostDates } from "@/lib/reorganize";
 import { getApprovals, getRun, getWorld, isStaticMode, type RunSummary, type WorldCity, type WorldVenue } from "@/lib/run";
 
 export default function DashboardPage() {
@@ -243,6 +244,29 @@ export default function DashboardPage() {
       ),
     });
   }
+
+  // dates nothing is left on: the band can keep them (a smaller room, another room, a city nearby) or drop them
+  const lost = lostDates(views.map((v) => ({ ...v.run, state: v.state, ticketsSold: v.sold, capacity: v.capacity })));
+  const canReorganize = isWalletBand || (session.guest && !session.wallet && !paramBand && !live);
+  if (lost.length && canReorganize)
+    attention.splice(missed.length ? 1 : 0, 0, {
+      key: "reorganize",
+      tone: "wait",
+      text: (
+        <>
+          <b>
+            {lost.length} date{lost.length === 1 ? " is" : "s are"} off the tour
+          </b>{" "}
+          ({lost.map((l) => l.city).join(", ")}). Reorganize the tour: keep {lost.length === 1 ? "it" : "them"} in a smaller room, another room in town or a city
+          nearby, or close the gap{isWalletBand ? "; one approval books it" : ""}.
+        </>
+      ),
+      cta: (
+        <Link className="btn primary small" href="/tour/reorganize">
+          Reorganize the tour
+        </Link>
+      ),
+    });
 
   // ---------- stepper ----------
   const steps = live
