@@ -61,7 +61,7 @@ export function Funds({ mode }: { mode: "band-demo" | "venue-demo" | "wallet" })
 
   const paid = (list ?? []).reduce((n, p) => n + p.euro, 0);
   return (
-    <div style={{ maxWidth: 980 }}>
+    <div>
       <span className="eyebrow">{owner || " "}</span>
       <h1>Funds</h1>
       <p className="muted" style={{ maxWidth: 760 }}>

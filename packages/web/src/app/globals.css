@@ -158,7 +158,10 @@ p {
 }
 .main {
   padding: 20px 24px 80px;
+  /* wide screens: the page sits in the middle of the space beside the menu, not against it */
+  width: 100%;
   max-width: 1280px;
+  margin-inline: auto;
 }
 .topbar {
   display: flex;
