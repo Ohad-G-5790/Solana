@@ -9,7 +9,14 @@
  *
  * The dashboard POSTs `email` and `source`; each sign-up becomes one row:
  * time, email, source. Repeated emails are added once.
+ *
+ * Each new sign-up also sends you (the sheet's owner) a short email, so you
+ * see them as they come in. Set NOTIFY_OWNER to false to turn that off. After
+ * changing this file: Deploy → Manage deployments → Edit → Version "New
+ * version" → Deploy (the web app URL stays the same).
  */
+var NOTIFY_OWNER = true;
+
 function doPost(e) {
   var email = String((e && e.parameter && e.parameter.email) || "").trim().toLowerCase();
   var source = String((e && e.parameter && e.parameter.source) || "").slice(0, 60);
@@ -22,9 +29,22 @@ function doPost(e) {
     var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
     if (sheet.getLastRow() === 0) sheet.appendRow(["Time", "Email", "Source"]);
     var emails = sheet.getLastRow() > 1 ? sheet.getRange(2, 2, sheet.getLastRow() - 1, 1).getValues().map(function (r) { return String(r[0]).toLowerCase(); }) : [];
-    if (emails.indexOf(email) === -1) sheet.appendRow([new Date(), email, source]);
+    if (emails.indexOf(email) === -1) {
+      sheet.appendRow([new Date(), email, source]);
+      if (NOTIFY_OWNER) notifyOwner(email, source, sheet.getLastRow() - 1);
+    }
   } finally {
     lock.releaseLock();
   }
   return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
+}
+
+function notifyOwner(email, source, total) {
+  try {
+    var owner = Session.getEffectiveUser().getEmail();
+    if (!owner) return;
+    MailApp.sendEmail(owner, "Greenroom: new sign-up (" + total + " in all)", email + " signed up for Greenroom updates (from " + (source || "the website") + ").\n\nAll sign-ups: " + SpreadsheetApp.getActiveSpreadsheet().getUrl());
+  } catch (err) {
+    // the sign-up is saved either way; a mail quota or permission problem must not lose it
+  }
 }

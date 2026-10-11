@@ -6,12 +6,13 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { pendingItems } from "@/lib/approvals";
-import { CLUSTER } from "@/lib/config";
+import { CLUSTER, SIGNUP_URL } from "@/lib/config";
 import { short } from "@/lib/format";
 import { getApprovals, getRun } from "@/lib/run";
 import { Reconnecting, useBandSession } from "./BandSession";
 import { ConnectScreen } from "./Connect";
 import { Landing } from "./Landing";
+import { useSignedUp } from "./Signup";
 
 /** Pages that are about one band; they need a connected wallet (or demo mode). */
 const BAND_PAGES = ["/", "/approvals", "/band", "/feed"];
@@ -67,6 +68,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const rawPath = usePathname();
   const path = rawPath.replace(/\/$/, "") || "/";
   const session = useBandSession();
+  const signedUp = useSignedUp();
   const router = useRouter();
   const [waiting, setWaiting] = useState(0);
   const [demoName, setDemoName] = useState<string | null>(null);
@@ -124,6 +126,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const inApp = !!session.wallet || session.guest;
   // Visitors see the pitch, not the app: the menu appears once a wallet connects or they explore the demo band.
   // Anyone can come back to the pitch at /home (the logo), wallet or not.
+  // the pitch (and its sign-up) is on this page: the bar's "Get updates" scrolls to it
+  const landingShown = home || (!inApp && bandPage && !session.reconnecting && !path.startsWith("/tour"));
   if (home || !inApp || ALWAYS_PUBLIC.includes(path))
     return (
       <div className="public">
@@ -139,15 +143,29 @@ export function Shell({ children }: { children: ReactNode }) {
                 <a href="#partners">Partners</a>
               </>
             ) : null}
+          </nav>
+          <div className="top-actions">
+            {/* the email sign-up is the page's first ask: in the bar on every public page until this browser has signed up */}
+            {SIGNUP_URL && !signedUp ? (
+              landingShown ? (
+                <a href="#signup" className="btn primary small">
+                  Get updates
+                </a>
+              ) : (
+                <Link href={`${HOME}#signup`} className="btn primary small">
+                  Get updates
+                </Link>
+              )
+            ) : null}
             {inApp ? (
-              <Link href="/" className="btn primary small">
+              <Link href="/" className={`btn small ${SIGNUP_URL && !signedUp ? "outline" : "primary"}`}>
                 {session.wallet ? "Your dashboard" : "Back to the demo"}
               </Link>
             ) : session.reconnecting || path.startsWith("/tour") ? null : (
               // the connect screen on /tour has its own button: one call to action at a time
               <WalletButton>Connect wallet</WalletButton>
             )}
-          </nav>
+          </div>
         </header>
         <main className="public-main">
           {home ? (
@@ -211,7 +229,7 @@ export function Shell({ children }: { children: ReactNode }) {
             </p>
             <div className="demo-actions">
               <Link href={`${HOME}#signup`} className="btn primary small">
-                Get the full version
+                Get updates by email
               </Link>
               <button className="btn outline small" onClick={leaveDemo}>
                 Leave demo

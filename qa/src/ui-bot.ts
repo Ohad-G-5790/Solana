@@ -30,7 +30,7 @@ export interface UiCheck {
 }
 
 export const UI_CHECKS: { id: string; title: string }[] = [
-  { id: "ux-public-first", title: "the first screen is a short pitch with the email sign-up; no app menu or band data until a wallet connects or the visitor explores the demo" },
+  { id: "ux-public-first", title: "the first screen is a short pitch with the email sign-up in view and a Get updates link in the top bar; no app menu or band data until a wallet connects or the visitor explores the demo" },
   { id: "ux-connect-shows-mine", title: "connecting a wallet shows that wallet's own data right away" },
   { id: "ux-new-wallet-setup", title: "a new wallet is asked whether it is an artist or a venue, each choice opens its own setup form, every band page sends it there, and a fan can still open a show" },
   { id: "ux-next-step", title: "a band without a tour sees one obvious next step" },
@@ -331,6 +331,13 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
         return Math.abs(r.left + r.width / 2 - window.innerWidth / 2) < 40 && getComputedStyle(h).textAlign === "center";
       });
       const demo = await page.getByRole("button", { name: /explore the demo band/i }).count();
+      // the email sign-up is the page's first ask: in the first screen, and a "Get updates" link in the bar
+      const signupInView = await page
+        .locator(".signup-box form")
+        .first()
+        .evaluate((f) => f.getBoundingClientRect().bottom <= window.innerHeight)
+        .catch(() => false);
+      const barUpdates = await page.locator(".public-top").getByRole("link", { name: /get updates/i }).count();
       // the sign-up: the address goes out and the visitor is thanked
       let signup = "no sign-up form";
       if (await page.locator(".signup-box form").count()) {
@@ -342,7 +349,7 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
         if (opts.shots) await page.waitForTimeout(3500); // the hero's chat plays in first
         await shot(page, "1-public");
         await page.getByLabel("Your email").first().fill("fan@example.com");
-        await page.getByRole("button", { name: /notify me/i }).first().click();
+        await page.getByRole("button", { name: /get updates/i }).first().click();
         const thanked = await page.getByText(/thanks/i).waitFor({ timeout: 5000 }).then(() => true, () => false);
         signup = thanked && posted.includes("fan%40example.com") ? "ok" : `sent "${posted}", thanked: ${thanked}`;
       }
@@ -363,6 +370,8 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
       if (!centred) return "the main heading is not centred";
       if (!notice) return "the first page does not say it is a demo version";
       if (!demo) return "no way to explore the demo band from the first page";
+      if (!signupInView) return "the email sign-up is not on the first screen";
+      if (!barUpdates) return 'no "Get updates" link in the top bar';
       if (signup !== "ok") return `the email sign-up does not work: ${signup}`;
       if (over > 1) return `the first page scrolls sideways on a phone (+${over}px)`;
       return null;
