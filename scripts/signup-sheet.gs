@@ -8,7 +8,9 @@
  * NEXT_PUBLIC_SIGNUP_URL (repository variable GREENROOM_SIGNUP_URL).
  *
  * The dashboard POSTs `email` and `source`; each sign-up becomes one row:
- * time, email, source. Repeated emails are added once.
+ * time, email, source. Repeated emails are added once. The answer is JSON
+ * ({ok: true} saved, {ok: false} not a valid address) and the page reads it:
+ * visitors see "Thanks" only after the row is saved.
  *
  * Each new sign-up also sends you (the sheet's owner) a short email, so you
  * see them as they come in. Set NOTIFY_OWNER to false to turn that off. After
@@ -18,6 +20,10 @@
 var NOTIFY_OWNER = true;
 
 function doPost(e) {
+  // the forms' hidden "website" field: people never see it, bots fill it in; answer as usual, save nothing
+  if (e && e.parameter && e.parameter.website) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
+  }
   var email = String((e && e.parameter && e.parameter.email) || "").trim().toLowerCase();
   var source = String((e && e.parameter && e.parameter.source) || "").slice(0, 60);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {

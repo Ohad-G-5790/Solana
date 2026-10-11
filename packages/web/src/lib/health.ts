@@ -29,10 +29,10 @@ export interface ShowView {
  * "At risk" means on sale and behind the pace needed to reach the threshold by
  * the deadline (only for runs that record when sales opened).
  */
-export function showView(run: RunShow, acct: ShowAccount | null | undefined, now: number, inFans = false): ShowView {
-  // a band's own devnet tour speaks in fans (1 ticket = FANS_PER_TICKET); recordings in tickets
-  const u = (n: number) => (inFans ? `${fans(n)} fans` : String(n));
-  const more = (n: number) => (inFans ? `${fans(n)} more fans` : `${n} more`);
+export function showView(run: RunShow, acct: ShowAccount | null | undefined, now: number): ShowView {
+  // people see fans everywhere (1 ticket on chain = FANS_PER_TICKET), recordings included
+  const u = (n: number) => `${fans(n)} fans`;
+  const more = (n: number) => `${fans(n)} more fans`;
   const state = acct ? stateName(acct.state) : run.state;
   const sold = acct ? acct.ticketsSold : run.ticketsSold;
   const capacity = acct ? acct.capacity : run.capacity;

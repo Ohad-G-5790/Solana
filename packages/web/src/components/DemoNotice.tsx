@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { SIGNUP_URL } from "@/lib/config";
+import { useBandSession } from "./BandSession";
 import { SignupForm, useSignedUp } from "./Signup";
 
 const KEY = "greenroom.demo-notice";
@@ -15,6 +16,8 @@ const KEY = "greenroom.demo-notice";
 export function DemoNotice() {
   const [hidden, setHidden] = useState(true); // until storage is read: no flash for people who closed it
   const signedUp = useSignedUp();
+  const { guest, wallet } = useBandSession();
+  const demo = guest && !wallet;
   const [thanking, setThanking] = useState(false); // signed up right here: stay for the thank-you
 
   useEffect(() => {
@@ -44,7 +47,9 @@ export function DemoNotice() {
           </span>
         ) : null}
         <span className="small">
-          <b>This is a demo version.</b> {SIGNUP_URL ? "Leave your email and be first when the full version opens." : "The full version is on its way."}
+          {/* in the demo the banner above already says it is a demo */}
+          {demo ? null : <b>This is a demo version. </b>}
+          {SIGNUP_URL ? "Leave your email and be first when the full version opens." : "The full version is on its way."}
         </span>
       </div>
       {SIGNUP_URL ? (

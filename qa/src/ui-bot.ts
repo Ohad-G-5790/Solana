@@ -50,7 +50,7 @@ export const UI_CHECKS: { id: string; title: string }[] = [
 const BASE = "/Solana";
 const ROOT = resolve(fileURLToPath(import.meta.url), "../../..");
 const ADDRESS = "cSppNhmf1Ng2JAyf5UeNb7Di9mukwRDjBgcRXvTCfsj";
-const PAGES = ["/", "/approvals/", "/venues/", "/planner/", "/band/", "/feed/", "/tour/new/", "/agents/", "/agents/new/", "/venue-demo/"];
+const PAGES = ["/", "/approvals/", "/venues/", "/planner/", "/band/", "/feed/", "/tour/new/", "/agents/", "/agents/new/", "/venue-demo/", "/privacy/", "/impressum/"];
 const TYPES: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".txt": "text/plain", ".jsonl": "text/plain", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".woff2": "font/woff2" };
 
 export function serve(dir: string): Promise<Server> {
@@ -330,7 +330,7 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
         const r = h.getBoundingClientRect();
         return Math.abs(r.left + r.width / 2 - window.innerWidth / 2) < 40 && getComputedStyle(h).textAlign === "center";
       });
-      const demo = await page.getByRole("button", { name: /explore the demo band/i }).count();
+      const demo = await page.getByRole("link", { name: /explore the demo band/i }).count();
       // the email sign-up is the page's first ask: in the first screen, and a "Get updates" link in the bar
       const signupInView = await page
         .locator(".join-card form")
@@ -341,18 +341,28 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
       // the sign-up: the address goes out and the visitor is thanked
       let signup = "no sign-up form";
       if (await page.locator(".join-card form").count()) {
+        // first a broken sheet (an HTML error page): the visitor must see an error, not "thanks"; then a working one
         let posted = "";
+        let working = false;
         await page.route(/script\.google\.com|formspree|signup/, async (r) => {
           posted = r.request().postData() ?? "";
-          await r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
+          if (working) await r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: '{"ok":true}' });
+          else await r.fulfill({ status: 200, contentType: "text/html", headers: { "access-control-allow-origin": "*" }, body: "<html><body>Script error</body></html>" });
         });
         if (opts.shots) await page.waitForTimeout(3500); // the hero's chat plays in first
         await shot(page, "1-public");
         await page.getByLabel("Your email").first().fill("fan@example.com");
         await page.getByRole("button", { name: /get updates/i }).first().click();
+        const warned = await page.locator(".join-card [role=alert]").waitFor({ timeout: 5000 }).then(() => true, () => false);
+        const falseThanks = await page.getByText(/thanks/i).count();
+        working = true;
+        await page.getByRole("button", { name: /get updates/i }).first().click();
         const thanked = await page.getByText(/thanks/i).waitFor({ timeout: 5000 }).then(() => true, () => false);
-        signup = thanked && posted.includes("fan%40example.com") ? "ok" : `sent "${posted}", thanked: ${thanked}`;
+        signup = !warned || falseThanks ? `a failed save showed ${falseThanks ? '"thanks"' : "no error"}` : thanked && posted.includes("fan%40example.com") ? "ok" : `sent "${posted}", thanked: ${thanked}`;
       }
+      // the privacy policy under the form and in the footer, the Impressum in the footer
+      const privacyUnderForm = await page.locator(".landing .join-legal").getByRole("link", { name: /privacy/i }).count();
+      const footLegal = await page.locator(".landing-foot").getByRole("link", { name: /privacy|impressum/i }).count();
       // the same page on a phone: no sideways scrolling
       const phone = await newPage(browser, { band: true, delay: 0 }, 390);
       await phone.goto(url("/"), { waitUntil: "domcontentloaded" });
@@ -373,6 +383,7 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
       if (!signupInView) return "the email sign-up is not on the first screen";
       if (!barUpdates) return 'no "Get updates" link in the top bar';
       if (signup !== "ok") return `the email sign-up does not work: ${signup}`;
+      if (!privacyUnderForm || footLegal < 2) return `the privacy policy and Impressum are not linked (under the form: ${privacyUnderForm}, footer: ${footLegal})`;
       if (over > 1) return `the first page scrolls sideways on a phone (+${over}px)`;
       return null;
     });
@@ -604,8 +615,8 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
         const h1s = await page.locator("h1:visible").count();
         const active = await page.locator(".nav a.active").count();
         if (h1s !== 1) problems.push(`${p}: ${h1s} main headings`);
-        // the wizards sit outside the menu; the venue demo is a public page without it
-        if (!["/tour/new/", "/agents/new/", "/venue-demo/"].includes(p) && active !== 1) problems.push(`${p}: ${active} nav items marked current`);
+        // the wizards sit outside the menu; the venue demo and the legal pages are public pages without it
+        if (!["/tour/new/", "/agents/new/", "/venue-demo/", "/privacy/", "/impressum/"].includes(p) && active !== 1) problems.push(`${p}: ${active} nav items marked current`);
         await page.close();
       }
       return problems.length ? problems.join("; ") : null;
@@ -648,7 +659,9 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
       // Activity is a band page: look at the demo band's
       const page = await newPage(browser, { band: false, delay: 0 });
       await page.goto(url("/"), { waitUntil: "domcontentloaded" });
-      await page.getByRole("button", { name: /explore the demo band/i }).click();
+      await page.getByRole("link", { name: /explore the demo band/i }).click();
+      // the link opens /demo/, which switches the demo on: wait until it has
+      await page.locator(".demo-banner").waitFor({ timeout: 8000 });
       await page.goto(url("/feed/"), { waitUntil: "domcontentloaded" });
       await page.locator(".agent-feed .phase").first().waitFor({ timeout: 8000 });
       const phases = await page.locator(".agent-feed .phase").count();
@@ -698,7 +711,7 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
     await check("ux-guest-path", async () => {
       const page = await newPage(browser, { band: false, delay: 0 });
       await page.goto(url("/"), { waitUntil: "domcontentloaded" });
-      await page.getByRole("button", { name: /explore the demo band/i }).click();
+      await page.getByRole("link", { name: /explore the demo band/i }).click();
       await page.locator(".stats, .card").first().waitFor({ timeout: 8000 });
       const h1 = (await page.locator("h1").first().textContent()) ?? "";
       const banner = /live demo/i.test((await page.locator(".demo-banner").textContent().catch(() => "")) ?? "");
@@ -733,6 +746,14 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
         .getByRole("button", { name: /plan as the demo band/i })
         .waitFor({ timeout: 8000 })
         .then(() => 1, () => 0);
+      // the demo has an address of its own: /demo/ in a fresh tab opens it
+      await visitor.goto(url("/demo/"), { waitUntil: "domcontentloaded" });
+      const demoLink = await visitor.locator(".demo-banner").waitFor({ timeout: 8000 }).then(() => true, () => false);
+      // the legal pages, for everyone
+      await visitor.goto(url("/privacy/"), { waitUntil: "domcontentloaded" });
+      const privacy = await visitor.locator("h1").first().textContent({ timeout: 8000 }).catch(() => "");
+      await visitor.goto(url("/impressum/"), { waitUntil: "domcontentloaded" });
+      const impressum = await visitor.locator("h1").first().textContent({ timeout: 8000 }).catch(() => "");
       // a link that leads nowhere: the brand's 404 with a way on
       await visitor.goto(url("/no-such-page/"), { waitUntil: "domcontentloaded" });
       const lost = await visitor.locator("h1").first().textContent({ timeout: 8000 }).catch(() => "");
@@ -749,6 +770,8 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
       if (!/route planner/i.test(planner)) return "the Route planner is not reachable without a wallet";
       if (!/plan your tour/i.test(planHeading ?? "") || !planAsDemo) return `a visitor planning a tour gets "${planHeading}" without a way to plan as the demo band`;
       if (!/not on the tour/i.test(lost ?? "") || !wayOn) return `a dead link shows "${lost}" without a way on`;
+      if (!demoLink) return "/demo/ does not open the demo band";
+      if (!/privacy/i.test(privacy ?? "") || !/impressum/i.test(impressum ?? "")) return `the legal pages do not open (privacy: "${privacy}", impressum: "${impressum}")`;
       return null;
     });
   } finally {

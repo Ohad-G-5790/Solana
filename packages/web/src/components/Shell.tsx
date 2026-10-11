@@ -8,10 +8,12 @@ import { useEffect, useState, type ReactNode } from "react";
 import { pendingItems } from "@/lib/approvals";
 import { CLUSTER, SIGNUP_URL } from "@/lib/config";
 import { short } from "@/lib/format";
+import { HOME_TITLE } from "@/lib/site";
 import { getApprovals, getRun } from "@/lib/run";
 import { Reconnecting, useBandSession } from "./BandSession";
 import { ConnectScreen } from "./Connect";
 import { Landing } from "./Landing";
+import { LegalLinks } from "./LegalLinks";
 import { useSignedUp } from "./Signup";
 
 /** Pages that are about one band; they need a connected wallet (or demo mode). */
@@ -24,7 +26,7 @@ const SETUP = "/setup";
 /** A venue wallet's own page. */
 const VENUE = "/venue";
 /** Pages that look the same for everyone, wallet or demo band: no app menu, no band banner. */
-const ALWAYS_PUBLIC = ["/venue-demo"];
+const ALWAYS_PUBLIC = ["/venue-demo", "/privacy", "/impressum"];
 
 const NAV: { href: string; label: string; icon: ReactNode }[] = [
   { href: "/", label: "Dashboard", icon: <path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z" /> },
@@ -39,9 +41,12 @@ const NAV: { href: string; label: string; icon: ReactNode }[] = [
 const VENUE_ICON = <path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6" />;
 
 /** The browser tab says where you are: "Approvals · Greenroom". */
+// the same titles the static pages carry (their layouts' metadata), for pages the app switches to in the browser
 const TITLES: Record<string, string> = {
   "/": "Dashboard",
-  "/home": "AI agents book your tour",
+  "/demo": "Demo band",
+  "/privacy": "Privacy policy",
+  "/impressum": "Impressum",
   "/approvals": "Approvals",
   "/venues": "Venues",
   "/planner": "Route planner",
@@ -74,9 +79,9 @@ export function Shell({ children }: { children: ReactNode }) {
   const [demoName, setDemoName] = useState<string | null>(null);
   const demo = session.guest && !session.wallet;
   useEffect(() => {
-    const visitorHome = path === "/" && !session.wallet && !session.guest;
-    const t = visitorHome ? TITLES["/home"] : TITLES[path];
-    document.title = t ? `${t} · Greenroom` : "Greenroom";
+    const visitorHome = (path === "/" && !session.wallet && !session.guest) || path === "/home";
+    const t = visitorHome ? null : TITLES[path];
+    document.title = t ? `${t} · Greenroom` : HOME_TITLE;
   }, [path, session.wallet, session.guest]);
   useEffect(() => {
     let alive = true;
@@ -213,6 +218,7 @@ export function Shell({ children }: { children: ReactNode }) {
             </Link>
           ))}
         </nav>
+        <LegalLinks className="legal-links sidebar-legal" />
       </aside>
       <main className="main">
         {demo ? (

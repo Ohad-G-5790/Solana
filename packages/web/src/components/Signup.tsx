@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { SIGNUP_URL } from "@/lib/config";
 
@@ -31,28 +32,8 @@ export function useSignedUp(): boolean {
 
 export function SignupForm({ big = false, source = "greenroom-demo", onDone }: { big?: boolean; source?: string; onDone?: () => void }) {
   const [email, setEmail] = useState("");
-  const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!SIGNUP_URL || state === "sending") return;
-    setState("sending");
-    try {
-      const body = new URLSearchParams({ email, source });
-      if (/script\.google\.com/.test(SIGNUP_URL)) {
-        // a Google Apps Script web app answers through a redirect the browser
-        // will not let a page read; the row is written all the same, so a sent request counts
-        await fetch(SIGNUP_URL, { method: "POST", mode: "no-cors", body });
-        signedUp();
-      } else {
-        const r = await fetch(SIGNUP_URL, { method: "POST", headers: { Accept: "application/json" }, body });
-        if (r.ok) signedUp();
-        else setState("error");
-      }
-    } catch {
-      setState("error");
-    }
-  };
+  const [trap, setTrap] = useState(""); // a field people never see; bots that fill every input give themselves away
+  const [state, setState] = useState<"idle" | "sending" | "done" | "error" | "rejected">("idle");
 
   const signedUp = () => {
     setState("done");
@@ -65,6 +46,29 @@ export function SignupForm({ big = false, source = "greenroom-demo", onDone }: {
     window.dispatchEvent(new Event(SIGNED_UP));
   };
 
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!SIGNUP_URL || state === "sending") return;
+    if (trap) {
+      setState("done"); // a bot: thank it and send nothing
+      return;
+    }
+    setState("sending");
+    try {
+      // "Thanks" only when the sheet says it saved the address: the Apps Script
+      // (and Formspree) answer {ok: true} in JSON, readable from the page
+      // (the Google web app sends CORS headers; .github/workflows/signup-check.yml
+      // checks they still do). A script error, a broken deployment or no network
+      // all show the error instead of a false "thanks".
+      const r = await fetch(SIGNUP_URL, { method: "POST", headers: { Accept: "application/json" }, body: new URLSearchParams({ email, source }) });
+      const answer = (await r.json().catch(() => null)) as { ok?: boolean } | null;
+      if (r.ok && answer?.ok === true) signedUp();
+      else setState(answer?.ok === false ? "rejected" : "error");
+    } catch {
+      setState("error");
+    }
+  };
+
   if (!SIGNUP_URL) return null;
   if (state === "done")
     return (
@@ -73,7 +77,21 @@ export function SignupForm({ big = false, source = "greenroom-demo", onDone }: {
       </p>
     );
   // the big form is one capsule: its error goes underneath
-  const failed = state === "error" ? <span className="micro bad">That did not go through; try again.</span> : null;
+  const failed =
+    state === "error" ? (
+      <span className="micro bad" role="alert">
+        That did not go through; please try again in a moment.
+      </span>
+    ) : state === "rejected" ? (
+      <span className="micro bad" role="alert">
+        That address was not accepted; please check it.
+      </span>
+    ) : null;
+  const legal = (
+    <p className="join-legal micro muted">
+      Greenroom updates only, unsubscribe any time. <Link href="/privacy">Privacy policy</Link>
+    </p>
+  );
   return (
     <>
       <form className={big ? "join-form big" : "join-form"} onSubmit={submit}>
@@ -87,12 +105,14 @@ export function SignupForm({ big = false, source = "greenroom-demo", onDone }: {
           aria-label="Your email"
           autoComplete="email"
         />
+        <input className="join-trap" type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" aria-label="Leave this empty" value={trap} onChange={(e) => setTrap(e.target.value)} />
         <button className={big ? "btn primary big" : "btn outline small"} disabled={state === "sending"}>
           {state === "sending" ? "Sending…" : "Get updates"}
         </button>
         {big ? null : failed}
       </form>
       {big ? failed : null}
+      {legal}
     </>
   );
 }

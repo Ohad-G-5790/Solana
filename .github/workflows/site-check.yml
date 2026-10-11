@@ -26,10 +26,17 @@ jobs:
     steps:
       - name: Wait for greenroomtours.com to serve this commit
         run: |
+          page=$(mktemp)
           for try in $(seq 1 50); do
-            live=$(curl -fsSL -H 'Cache-Control: no-cache' "$SITE/?site-check=${GITHUB_RUN_ID}-${try}" | grep -oE 'name="greenroom-build" content="[^"]*"' | sed -E 's/.*content="([^"]*)"/\1/' || true)
+            code=$(curl -sSL -o "$page" -w '%{http_code}' -H 'Cache-Control: no-cache' "$SITE/?site-check=${GITHUB_RUN_ID}-${try}" || echo "no answer")
+            live=$(grep -oE 'name="greenroom-build" content="[^"]*"' "$page" | sed -E 's/.*content="([^"]*)"/\1/' || true)
             if [ "$live" = "$GITHUB_SHA" ]; then echo "greenroomtours.com serves $GITHUB_SHA"; exit 0; fi
             echo "greenroomtours.com serves build '${live:-unknown}', waiting for $GITHUB_SHA (try $try)"
+            # what is there instead: enough to tell an old build from a block page
+            if [ "$try" = 1 ] || [ $((try % 10)) = 0 ]; then
+              title=$(grep -oE '<title>[^<]*</title>' "$page" | head -1)
+              echo "  HTTP $code, $(wc -c < "$page") bytes, ${title:-no <title>}; email field: $(grep -c 'aria-label="Your email"' "$page"), old sign-up classes: $(grep -c 'signup-box' "$page"), server: $(curl -sSI "$SITE/" | grep -iE '^(server|cf-ray|last-modified|etag):' | tr -d '\r' | tr '\n' ' ')"
+            fi
             sleep 30
           done
           echo "::error::greenroomtours.com did not deploy $GITHUB_SHA within 25 minutes (it serves '${live:-unknown}'). Check the build in Cloudflare: Workers & Pages → greenroom → Deployments."

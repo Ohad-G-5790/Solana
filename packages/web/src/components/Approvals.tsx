@@ -385,7 +385,7 @@ function AlternativeDecision({ item, p, ctx }: { item: ApprovalView; p: Payload<
         <b>
           {p.city}, {names.get(p.venueId) ?? p.venueName}
         </b>{" "}
-        ({dayLabel(p.day)}) sold {p.ticketsSold} of the {p.required} tickets it needed, so the show is cancelled
+        ({dayLabel(p.day)}) sold {fans(p.ticketsSold)} of the {fans(p.required)} fans it needed, so the show is cancelled
         {p.ticketsSold > 0 ? " and every fan gets their money back automatically" : ""}. Pick a way to keep the date, or let it go.
         {expires !== null ? <span className="warn"> The offer lapses in about {expires}s.</span> : null}
       </p>

@@ -1479,6 +1479,99 @@ input[type="checkbox"] {
   flex: none;
   padding: 15px 26px;
 }
+/* a field only bots fill in: off screen, out of the tab order */
+.join-trap {
+  position: absolute !important;
+  left: -10000px !important;
+  width: 1px !important;
+  height: 1px !important;
+  opacity: 0 !important;
+  pointer-events: none;
+}
+.join-legal {
+  margin-top: 2px;
+}
+.join-legal a {
+  color: var(--text-muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.join-legal a:hover {
+  color: var(--text);
+}
+/* Privacy · Impressum: page footers, the sidebar's foot (desktop) */
+@media (min-width: 897px) {
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+  }
+}
+.sidebar-legal {
+  margin-top: auto;
+  padding: 16px 12px 4px;
+}
+@media (max-width: 896px) {
+  /* on a phone the sidebar is the top bar: the legal links live in the page footers and under the forms */
+  .sidebar-legal {
+    display: none;
+  }
+}
+/* the privacy policy and the Impressum: a readable column */
+.legal-page {
+  max-width: 720px;
+  margin: 40px auto 64px;
+  line-height: 1.6;
+}
+.legal-page h1 {
+  margin: 8px 0 14px;
+}
+.legal-page h2 {
+  margin: 30px 0 8px;
+  font-size: 20px;
+}
+.legal-page p,
+.legal-page li {
+  color: var(--text-soft);
+}
+.legal-page p + p {
+  margin-top: 10px;
+}
+.legal-page ul {
+  margin: 10px 0 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 8px;
+}
+.legal-page .lead {
+  font-size: 18px;
+  color: var(--text);
+}
+.legal-page a {
+  color: var(--accent);
+}
+.legal-page .operator {
+  display: grid;
+  gap: 2px;
+  font-style: normal;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border) inset;
+}
+.legal-page > .micro {
+  margin-top: 30px;
+}
+.legal-links {
+  display: flex;
+  gap: 16px;
+  font-size: 13px;
+}
+.legal-links a {
+  color: var(--text-muted);
+}
+.legal-links a:hover {
+  color: var(--text);
+}
 .join-done {
   color: var(--accent);
 }

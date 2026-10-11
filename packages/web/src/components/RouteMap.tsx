@@ -81,8 +81,15 @@ export function RouteMap({ stops, venues = [], height = H }: { stops: MapStop[];
       borders.map((c) => {
         let d = "";
         let best: { area: number; cx: number; cy: number } | null = null;
+        // countries wholly outside the frame are not drawn: lighter pages, nothing hidden to read
+        let visible = false;
         for (const ring of c.rings) {
           const pts = ring.map(([lng, lat]) => project(lat, lng));
+          if (!visible) {
+            let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+            for (const [x, y] of pts) [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)];
+            visible = x1 >= 0 && x0 <= W && y1 >= 0 && y0 <= h;
+          }
           d += pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join("") + "Z";
           // label at the centre of the largest visible ring
           let area = 0;
@@ -100,8 +107,8 @@ export function RouteMap({ stops, venues = [], height = H }: { stops: MapStop[];
           if (area !== 0 && (!best || Math.abs(area) > best.area)) best = { area: Math.abs(area), cx: cx / (6 * area), cy: cy / (6 * area) };
         }
         const label = best && best.area > 1500 && inView([best.cx, best.cy]) ? { x: best.cx, y: best.cy } : null;
-        return { name: c.name, d, tour: TOUR_COUNTRIES.has(c.name), label };
-      }),
+        return { name: c.name, d, tour: TOUR_COUNTRIES.has(c.name), label, seen: visible };
+      }).filter((c) => c.seen),
     // the projection only depends on these numbers
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [borders, cx, cy, spanX, spanY, k, h]
@@ -112,11 +119,10 @@ export function RouteMap({ stops, venues = [], height = H }: { stops: MapStop[];
   let n = 0;
   return (
     <svg className="map" viewBox={`0 0 ${W} ${h}`} role="img" aria-label={`Route map: ${onRoute.map((s) => s.label).join(", ")}`}>
-      <g className="countries">
+      {/* the backdrop: screen readers and page-text readers get the route from the map's label, not a list of countries */}
+      <g className="countries" aria-hidden="true">
         {countries.map((c) => (
-          <path key={c.name} className={`country ${c.tour ? "tour" : ""}`} d={c.d}>
-            <title>{c.name}</title>
-          </path>
+          <path key={c.name} className={`country ${c.tour ? "tour" : ""}`} d={c.d} />
         ))}
         {countries.map((c) =>
           c.label ? (
