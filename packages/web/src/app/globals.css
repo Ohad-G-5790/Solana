@@ -1375,24 +1375,72 @@ input[type="checkbox"] {
   font-size: 11px;
   padding: 6px 12px;
 }
+/* the hero's sign-up: a lit card, the first thing a visitor can do */
 .signup-box {
-  margin-top: 34px;
+  position: relative;
+  margin-top: 36px;
   width: 100%;
-  max-width: 600px;
+  max-width: 640px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
+  padding: 28px 32px 22px;
+  border-radius: 24px;
+  background: linear-gradient(180deg, rgba(30, 215, 96, 0.14), rgba(30, 215, 96, 0.04));
+  box-shadow: 0 0 0 1px rgba(30, 215, 96, 0.45) inset, 0 30px 80px -30px rgba(30, 215, 96, 0.45);
   scroll-margin-top: 100px;
 }
-.signup-box > p:first-child {
+.signup-box .signup-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.signup-box .signup-tag i {
+  font-style: normal;
+  font-size: 15px;
+}
+.signup-box h2 {
+  font-size: clamp(22px, 3vw, 30px);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.signup-box > p {
   text-wrap: balance;
   font-size: 16px;
   line-height: 1.45;
   color: var(--text-soft);
 }
-.signup-box > p:first-child b {
+.signup-box > p b {
   color: var(--text);
+}
+.signup-box > p.micro {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.signup-box .signup.big {
+  margin-top: 4px;
+  background: rgba(10, 13, 11, 0.7);
+}
+/* "Get updates" in the bar above every public page */
+.public-top .top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* next to "Get updates" the wallet button steps back to an outline */
+.public-top .top-actions .btn.primary ~ * .wallet-adapter-button-trigger {
+  background: transparent !important;
+  color: var(--text) !important;
+  box-shadow: 0 0 0 1px var(--border-light) inset;
 }
 .signup {
   display: flex;
@@ -1925,6 +1973,28 @@ img.monogram {
   }
   .signup.big .btn {
     padding: 13px 16px;
+  }
+  .signup-box {
+    padding: 22px 10px 18px;
+    border-radius: 20px;
+  }
+  .signup-box .signup.big .btn {
+    padding: 13px 14px;
+    letter-spacing: 0.06em;
+  }
+  .public-top .top-actions {
+    gap: 6px;
+  }
+  .public-top .top-actions .btn.small {
+    padding: 0 10px;
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .public-top .top-actions .wallet-adapter-button {
+    padding: 0 10px !important;
+    font-size: 11px !important;
+    letter-spacing: 0.02em !important;
   }
   .signup.big .input {
     padding: 10px 12px;

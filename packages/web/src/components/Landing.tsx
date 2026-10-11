@@ -116,13 +116,22 @@ export function Landing() {
           <span className="green">Approved by you.</span>
         </h1>
         <p className="lead rise d2">AI agents find the venues, plan the route and negotiate the deals. You approve with one tap. Tickets, refunds and payouts run by themselves.</p>
-        <div className="signup-box rise d3" id="signup">
-          <p>
-            <b>This is a demo version.</b> {SIGNUP_URL ? "Want the full version once it is out? Leave your email and you will get an update." : "The full version is on its way."}
+        {SIGNUP_URL ? (
+          // the most important thing on the page: the visitor's email, for updates on the full version
+          <div className="signup-box rise d3" id="signup">
+            <span className="signup-tag">
+              <i aria-hidden>✉</i> Get updates by email
+            </span>
+            <h2>Be first when the full version opens.</h2>
+            <p>This is a demo version. Leave your email and we will keep you posted: launch, early access and news.</p>
+            <SignupForm big source="greenroom-hero" />
+            <p className="micro muted">Greenroom updates only. No spam, unsubscribe any time.</p>
+          </div>
+        ) : (
+          <p className="signup-box rise d3">
+            <b>This is a demo version.</b> The full version is on its way.
           </p>
-          <SignupForm big />
-          {SIGNUP_URL ? <p className="micro muted">One email when the full version opens. Nothing else.</p> : null}
-        </div>
+        )}
         <div className="hero-ctas rise d3">
           {wallet || guest ? (
             // already inside the app (the logo leads here): straight back to it
@@ -258,8 +267,8 @@ export function Landing() {
 
       <section className="closing">
         <h2>Be first on the road.</h2>
-        <p>The full version books real venues with real money. Get one email when it opens.</p>
-        <SignupForm big source="greenroom-demo-bottom" />
+        <p>The full version books real venues with real money. Leave your email for updates and early access.</p>
+        <SignupForm big source="greenroom-bottom" />
         {runAuthority && !wallet ? (
           <button className="btn outline big" onClick={explore}>
             Explore the demo →

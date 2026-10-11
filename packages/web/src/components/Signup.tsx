@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { SIGNUP_URL } from "@/lib/config";
 
 /**
@@ -9,7 +9,27 @@ import { SIGNUP_URL } from "@/lib/config";
  * (scripts/signup-sheet.gs) or any service that takes a POSTed `email` field,
  * e.g. Formspree. Without one, nothing renders.
  */
-export function SignupForm({ big = false, source = "greenroom-demo" }: { big?: boolean; source?: string }) {
+const SIGNED_UP = "greenroom.signed-up";
+
+/** Whether this browser already left its email: the reminders elsewhere step aside once it has. */
+export function useSignedUp(): boolean {
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    const read = () => {
+      try {
+        setDone(window.localStorage.getItem(SIGNED_UP) === "1");
+      } catch {
+        /* storage blocked: keep reminding */
+      }
+    };
+    read();
+    window.addEventListener(SIGNED_UP, read);
+    return () => window.removeEventListener(SIGNED_UP, read);
+  }, []);
+  return done;
+}
+
+export function SignupForm({ big = false, source = "greenroom-demo", onDone }: { big?: boolean; source?: string; onDone?: () => void }) {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
 
@@ -23,21 +43,33 @@ export function SignupForm({ big = false, source = "greenroom-demo" }: { big?: b
         // a Google Apps Script web app answers through a redirect the browser
         // will not let a page read; the row is written all the same, so a sent request counts
         await fetch(SIGNUP_URL, { method: "POST", mode: "no-cors", body });
-        setState("done");
+        signedUp();
       } else {
         const r = await fetch(SIGNUP_URL, { method: "POST", headers: { Accept: "application/json" }, body });
-        setState(r.ok ? "done" : "error");
+        if (r.ok) signedUp();
+        else setState("error");
       }
     } catch {
       setState("error");
     }
   };
 
+  const signedUp = () => {
+    setState("done");
+    onDone?.();
+    try {
+      window.localStorage.setItem(SIGNED_UP, "1");
+    } catch {
+      /* this page view only */
+    }
+    window.dispatchEvent(new Event(SIGNED_UP));
+  };
+
   if (!SIGNUP_URL) return null;
   if (state === "done")
     return (
       <p className={`signup-done ${big ? "big" : "small"}`} role="status">
-        <b>Thanks!</b> We will email you when the full version is out.
+        <b>Thanks, you are on the list!</b> Updates on Greenroom will come to your inbox.
       </p>
     );
   // the big form is one capsule: its error goes underneath
@@ -56,7 +88,7 @@ export function SignupForm({ big = false, source = "greenroom-demo" }: { big?: b
           autoComplete="email"
         />
         <button className={big ? "btn primary big" : "btn outline small"} disabled={state === "sending"}>
-          {state === "sending" ? "Sending…" : "Notify me"}
+          {state === "sending" ? "Sending…" : "Get updates"}
         </button>
         {big ? null : failed}
       </form>
