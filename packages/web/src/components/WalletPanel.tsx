@@ -1,5 +1,6 @@
 "use client";
 
+import { pollVisible } from "@/lib/poll";
 import { PublicKey } from "@solana/web3.js";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -37,10 +38,10 @@ export function WalletPanel() {
       }
     };
     void load();
-    const t = setInterval(load, 30_000);
+    const stopPoll = pollVisible(load, 30_000);
     return () => {
       alive = false;
-      clearInterval(t);
+      stopPoll();
     };
   }, [wallet]);
 

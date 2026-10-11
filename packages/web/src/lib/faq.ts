@@ -54,7 +54,7 @@ export const FAQ_GROUPS: { title: string; items: Faq[] }[] = [
       {
         id: "venue-fit",
         q: "How does Greenroom match my band with the right venues?",
-        a: "By the size of your crowd first. A venue's agent says yes only when the people you bring fill at least half of its room, and a band that would overflow a small club is pointed to a bigger one. Genre, your track record, the ticket price and how well the city fits the route count too.",
+        a: "By the size of your crowd first. A venue's agent says yes only when the people you bring fill between half of its room and all of it: never a half-empty hall, and never more fans than the room holds; a bigger crowd is pointed to a bigger venue. Genre, your track record, the ticket price and how well the city fits the route count too.",
       },
       {
         id: "show-does-not-sell",
@@ -114,7 +114,7 @@ export const FAQ_GROUPS: { title: string; items: Faq[] }[] = [
       {
         id: "for-venues",
         q: "How does Greenroom work for venues?",
-        a: "A venue sets up its profile (city, room and capacity) and an agent that answers bands' requests by its own rules: which genres, how full the room must be, its share of the door. The venue signs each night it wants, tickets go on sale, and its share is paid automatically after the show. The venue demo shows it step by step.",
+        a: "A venue sets up its profile (city, room and capacity) and a smart agent that answers bands' requests by its own rules: which genres, how full the room must be, its share of the door. The agent books for the most money across the season and still gives smaller artists a stage: weekends go to the acts that fill the room, weeknights to newer names. The venue signs each night it wants, tickets go on sale, and its share is paid automatically after the show. The venue demo shows it step by step.",
       },
       {
         id: "venue-empty-room",

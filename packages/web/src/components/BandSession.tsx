@@ -4,7 +4,7 @@ import { WalletReadyState } from "@solana/wallet-adapter-base";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { BandAccount, VenueAccount } from "@/lib/greenroom";
-import { getRun } from "@/lib/run";
+import { getRun, isStaticMode } from "@/lib/run";
 
 /**
  * Whose band the band pages show. A connected wallet is the band: its
@@ -118,7 +118,8 @@ export function BandSessionProvider({ children }: { children: ReactNode }) {
     let alive = true;
     const load = () => void getRun().then((r) => alive && setRunAuthority(r?.band.authority ?? null));
     load();
-    const t = setInterval(load, 10_000);
+    // the bundled recording never changes; only a local run in progress is worth asking again
+    const t = setInterval(() => !isStaticMode() && !document.hidden && load(), 10_000);
     return () => {
       alive = false;
       clearInterval(t);
@@ -182,6 +183,11 @@ export function BandSessionProvider({ children }: { children: ReactNode }) {
       {children}
     </Ctx.Provider>
   );
+}
+
+/** Where "the tour" is: the demo band's dashboard while the demo is open, else the wallet's own. */
+export function useDashboardHref(): string {
+  return useBandSession().guest ? "/demo" : "/dashboard";
 }
 
 export function useBandSession(): BandSession {

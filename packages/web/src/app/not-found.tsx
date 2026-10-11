@@ -8,7 +8,7 @@ export default function NotFound() {
       <h1>This page is not on the tour.</h1>
       <p className="muted">The link may be old or mistyped. Here is where the show goes on:</p>
       <div className="row" style={{ justifyContent: "center", marginTop: 20 }}>
-        <Link href="/home" className="btn primary big">
+        <Link href="/" className="btn primary big">
           Main page
         </Link>
         <Link href="/venue-demo" className="btn outline big">

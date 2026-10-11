@@ -1,5 +1,6 @@
 "use client";
 
+import { pollVisible } from "@/lib/poll";
 import { useAnchorWallet, useWallet } from "@solana/wallet-adapter-react";
 import { PublicKey } from "@solana/web3.js";
 import Link from "next/link";
@@ -14,6 +15,7 @@ import { buyTicket, chainTime, checkThreshold, fetchShow, fetchTicket, fetchTick
 import { fetchLiveTour } from "@/lib/chain-live";
 import { getRun, getWorld, type RunShow } from "@/lib/run";
 import { WalletButton } from "@/components/WalletButton";
+import { useDashboardHref } from "@/components/BandSession";
 import { PLATFORM_LABEL } from "@greenroom/agents/platform";
 
 export default function ShowPage() {
@@ -25,6 +27,7 @@ export default function ShowPage() {
 }
 
 function ShowView() {
+  const dashboard = useDashboardHref();
   const address = useSearchParams().get("address") ?? "";
   const wallet = useAnchorWallet();
   const { publicKey } = useWallet();
@@ -83,11 +86,11 @@ function ShowView() {
 
   useEffect(() => {
     void reload();
-    const t = setInterval(reload, POLL_MS);
+    const stopPoll = pollVisible(reload, POLL_MS);
     // count seconds only once the chain clock is known (0 means "not yet")
     const tick = setInterval(() => setNow((n) => (n ? n + 1 : 0)), 1000);
     return () => {
-      clearInterval(t);
+      stopPoll();
       clearInterval(tick);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -135,10 +138,10 @@ function ShowView() {
             : "The link may be incomplete, or the venue declined this show, which removes it."}
         </p>
         <div className="row" style={{ marginTop: 16 }}>
-          <Link href="/" className="btn primary">
+          <Link href={dashboard} className="btn primary">
             ← Back to the tour
           </Link>
-          <Link href="/home" className="btn outline">
+          <Link href="/" className="btn outline">
             Main page
           </Link>
         </div>
@@ -168,7 +171,7 @@ function ShowView() {
     <div>
       <p className="small">
         {/* the band goes back to its tour; a fan who came with a link learns what Greenroom is */}
-        {isBand ? <Link href="/">← Your tour</Link> : <Link href="/home">What is Greenroom? →</Link>}
+        {isBand ? <Link href={dashboard}>← Your tour</Link> : <Link href="/">What is Greenroom? →</Link>}
       </p>
       <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-end", marginTop: 8 }}>
         <div>
@@ -366,6 +369,7 @@ function ShowView() {
 
 /** A show from the recording, when the chain has no account for it: city, venue, day, fans and how it ended. */
 function RecordedShow({ show, network }: { show: RunShow; network: boolean }) {
+  const dashboard = useDashboardHref();
   const required = Math.ceil((show.capacity * (show.thresholdBps ?? 5000)) / 10_000);
   const outcome: Record<string, string> = {
     settled: "Played and paid out: band, venue and crew got their shares automatically.",
@@ -378,7 +382,7 @@ function RecordedShow({ show, network }: { show: RunShow; network: boolean }) {
   return (
     <div className="card" style={{ maxWidth: 720 }}>
       <p className="small">
-        <Link href="/">← Back to the tour</Link>
+        <Link href={dashboard}>← Back to the tour</Link>
       </p>
       <h1 style={{ marginTop: 8 }}>{show.city}</h1>
       <p className="muted">

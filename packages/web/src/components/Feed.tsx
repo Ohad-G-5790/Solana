@@ -1,5 +1,6 @@
 "use client";
 
+import { pollVisible } from "@/lib/poll";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { fetchChainEvents, fetchShowEvents } from "@/lib/chain-live";
 import { explorerUrl, POLL_MS } from "@/lib/config";
@@ -156,10 +157,10 @@ export function Feed({
       }
     };
     void load();
-    const t = setInterval(load, source === "chain" ? Math.max(15_000, POLL_MS) : 2000);
+    const stopPoll = pollVisible(load, source === "chain" ? Math.max(15_000, POLL_MS) : 2000);
     return () => {
       alive = false;
-      clearInterval(t);
+      stopPoll();
     };
     // shows is a fresh array each render; its content is what matters
     // eslint-disable-next-line react-hooks/exhaustive-deps

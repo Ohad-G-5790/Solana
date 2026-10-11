@@ -87,19 +87,23 @@ export function useMoney(): (eur: number) => string {
   return useCallback((eur: number) => formatMoney(eur, currency, rates), [currency, rates]);
 }
 
-/** EUR · USD · SOL · BTC: prices across the site follow the choice. */
+/** EUR · USD · SOL · BTC: a menu; prices across the site follow the choice. */
 export function CurrencySwitch({ className = "" }: { className?: string }) {
   const { currency, setCurrency, rates, loading } = useCurrency();
   const missing = currency !== "EUR" && !rates;
   const asOf = rates ? new Date(rates.at).toLocaleString("en", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : null;
   return (
-    <div className={`currency-switch ${className}`} role="group" aria-label="Show prices in" title={asOf ? `Exchange rates from CoinGecko, ${asOf}` : "Prices are set in euros"}>
-      {CURRENCIES.map((c) => (
-        <button key={c.id} type="button" className={`chip ${currency === c.id ? "on" : ""}`} aria-pressed={currency === c.id} title={c.title} onClick={() => setCurrency(c.id)}>
-          {c.label}
-        </button>
-      ))}
+    <span className={`currency-switch ${className}`} title={asOf ? `Exchange rates from CoinGecko, ${asOf}` : "Prices are set in euros"}>
+      <select className="currency-select" value={currency} onChange={(e) => setCurrency(e.target.value as Currency)} aria-label="Show prices in">
+        {CURRENCIES.map((c) => (
+          <option key={c.id} value={c.id}>
+            {CURRENCY_MENU[c.id]}
+          </option>
+        ))}
+      </select>
       {missing ? <span className="micro muted">{loading ? "reading rates…" : "rates unavailable: euros"}</span> : null}
-    </div>
+    </span>
   );
 }
+
+const CURRENCY_MENU: Record<Currency, string> = { EUR: "€ EUR", USD: "$ USD (USDC)", SOL: "◎ SOL", BTC: "₿ BTC" };

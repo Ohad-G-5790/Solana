@@ -9,6 +9,7 @@ Monorepo: Anchor program (`programs/greenroom`), TypeScript workspaces (`package
 - `npm run demo:fast` — full agent run on a local validator (~4 min), auto-pilot approvals. `--keep` leaves the validator up for the dashboard.
 - `npm run demo:approve` — same, but the run waits for the band's decisions on the dashboard's Approvals page.
 - `npx tsx src/testing/simulate.ts [--approve] [--empty-first]` (in `packages/agents`) — dev aid: one tour on an in-memory fake chain written to `data/runs/`, for working on the dashboard without a validator. Its addresses and signatures exist on no cluster.
+- Site map: `/` is the main page for everyone; `/dashboard` is the connected wallet's band; `/demo` the demo band (guest mode, `BandSession.guest`); `/venue-demo/*` the venue demo app (Dashboard, Nights, Funds, agent). Connect buttons that should open the dashboard use `ConnectAndGo`.
 - `npm run dev -w @greenroom/web` — dashboard; `packages/web/.env.local` points it at localnet. Band pages need a connected wallet (`components/BandSession.tsx`); the shell loads `lib/greenroom.ts` lazily and `next.config.ts` keeps `@anchor-lang/core` server-external, because Anchor's CommonJS build cannot be bundled for server rendering.
 - Agents as your own band: `--band-keypair <file> --band-name ... --genre ... --draw ... --home-city ...` (`keyfile.ts` reads JSON arrays or base58 exports). Never commit key files.
 - `npm run typecheck -w <pkg>`, `npm test -w @greenroom/world`, `npm test -w @greenroom/agents`.

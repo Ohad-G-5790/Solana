@@ -1,5 +1,6 @@
 "use client";
 
+import { pollVisible } from "@/lib/poll";
 import { useAnchorWallet } from "@solana/wallet-adapter-react";
 import { WalletButton } from "./WalletButton";
 import { usePathname, useRouter } from "next/navigation";
@@ -20,7 +21,7 @@ export function ConnectScreen() {
   const planning = path.startsWith("/tour");
   const explore = () => {
     setGuest(true);
-    if (!planning) router.push("/");
+    if (!planning) router.push("/demo");
   };
   return (
     <div className="welcome">
@@ -91,10 +92,10 @@ export function RegisterBand({ onBack }: { onBack?: () => void } = {}) {
         .then((b) => alive && setBalance(b))
         .catch(() => alive && setBalance(null));
     load();
-    const t = setInterval(load, 8000);
+    const stopPoll = pollVisible(load, 8000);
     return () => {
       alive = false;
-      clearInterval(t);
+      stopPoll();
     };
   }, [wallet]);
 
@@ -231,10 +232,10 @@ export function RegisterVenue({ onBack }: { onBack?: () => void }) {
         .then((b) => alive && setBalance(b))
         .catch(() => alive && setBalance(null));
     load();
-    const t = setInterval(load, 8000);
+    const stopPoll = pollVisible(load, 8000);
     return () => {
       alive = false;
-      clearInterval(t);
+      stopPoll();
     };
   }, [wallet]);
 

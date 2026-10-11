@@ -1,15 +1,17 @@
 "use client";
 
+import { pollVisible } from "@/lib/poll";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { DecisionCard } from "@/components/Approvals";
-import { useBandSession } from "@/components/BandSession";
+import { useBandSession, useDashboardHref } from "@/components/BandSession";
 import { useBandTour } from "@/components/useBandTour";
 import { pendingItems, type ApprovalsView } from "@/lib/approvals";
 import { getApprovals, getRun, getWorld, type RunSummary, type WorldCity, type WorldVenue } from "@/lib/run";
 
 export default function ApprovalsPage() {
   const session = useBandSession();
+  const dashboard = useDashboardHref();
   const { tour: own } = useBandTour();
   const [view, setView] = useState<ApprovalsView | null>(null);
   const [run, setRun] = useState<RunSummary | null>(null);
@@ -24,8 +26,8 @@ export default function ApprovalsPage() {
   useEffect(() => {
     void load();
     void getWorld().then(setWorld);
-    const t = setInterval(load, 2000);
-    return () => clearInterval(t);
+    const stopPoll = pollVisible(load, 2000);
+    return () => stopPoll();
   }, [load]);
 
   if (!view) return <p className="muted">Loading…</p>;
@@ -43,7 +45,7 @@ export default function ApprovalsPage() {
           </p>
           <div className="row" style={{ marginTop: 14 }}>
             {own?.shows.length ? (
-              <Link className="btn primary" href="/">
+              <Link className="btn primary" href={dashboard}>
                 Follow your tour
               </Link>
             ) : (

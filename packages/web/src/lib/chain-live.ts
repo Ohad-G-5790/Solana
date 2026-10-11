@@ -4,12 +4,13 @@ import { BorshCoder, EventParser, type Idl } from "@anchor-lang/core";
 import { PublicKey, type ParsedTransactionWithMeta } from "@solana/web3.js";
 import type { Greenroom } from "@/idl/greenroom";
 import idl from "@/idl/greenroom.json";
-import { bandPda, connection, programId, readProgram, stateName } from "./greenroom";
+import { bandPda, connection, programId, readProgram, stateName, type ShowAccount } from "./greenroom";
 import { getWorld, type FeedMessage, type RunShow, type RunSummary } from "./run";
 import { APP_REGION, DEMO_DAY_SEC, SALES_SEC } from "./config";
 import { fans } from "./format";
 import { totalEuro, type Scale } from "./money";
 import { loadReplacements } from "./replacements";
+import { knownTourShows, rememberTourShows } from "./tour-shows";
 import { venueKeys } from "./venue-keys";
 
 /**
@@ -53,6 +54,20 @@ async function venuesByProfile(): Promise<Map<string, VenueInfo>> {
 }
 
 const tourCache = new Map<string, { at: number; value: RunSummary | null }>();
+/** When this page last scanned each tour for its shows (the scan finds shows booked elsewhere). */
+const scannedAt = new Map<string, number>();
+const SCAN_MS = 120_000;
+/** A tour's account (its region and window do not change) and its previous tour's open shows, per page view. */
+const tourAccounts = new Map<string, Awaited<ReturnType<ReturnType<typeof readProgram>["account"]["tour"]["fetchNullable"]>>>();
+const earlierShows = new Map<string, Awaited<ReturnType<ReturnType<typeof readProgram>["account"]["show"]["all"]>>>();
+/** The show accounts the last read returned, so the dashboard need not read them twice. */
+let lastAccounts: { at: number; byShow: Map<string, ShowAccount> } = { at: 0, byShow: new Map() };
+
+/** Show accounts read by fetchLiveTour in the last 30 s, or null when some are missing or old. */
+export function recentShowAccounts(shows: string[]): Map<string, ShowAccount | null> | null {
+  if (Date.now() - lastAccounts.at > 30_000 || !shows.every((s) => lastAccounts.byShow.has(s))) return null;
+  return new Map(shows.map((s) => [s, lastAccounts.byShow.get(s) ?? null]));
+}
 
 /** Latest tour of a band and its shows, straight from chain state (cached 30 s; getProgramAccounts is expensive on public RPCs). */
 export async function fetchLiveTour(bandAuthority: string): Promise<RunSummary | null> {
@@ -71,20 +86,44 @@ async function fetchLiveTourUncached(bandAuthority: string): Promise<RunSummary 
   if (!band || band.toursCreated === 0) return null;
   const tourId = band.toursCreated - 1;
   const tour = PublicKey.findProgramAddressSync([enc("tour"), profile.toBuffer(), u32le(tourId)], programId)[0];
-  const [latest, tourAcct] = await Promise.all([program.account.show.all([{ memcmp: { offset: 8, bytes: tour.toBase58() } }]), program.account.tour.fetchNullable(tour)]);
+  const tourKey = tour.toBase58();
+  // known shows are one cheap read; a full scan (slow on public RPCs) only every two minutes, to find shows booked elsewhere
+  const known = knownTourShows(tourKey);
+  const scan = !known.length || Date.now() - (scannedAt.get(tourKey) ?? 0) > SCAN_MS;
+  const readKnown = async () => {
+    const accts = await program.account.show.fetchMultiple(known.map((k) => new PublicKey(k)));
+    return accts.flatMap((a, i) => (a ? [{ publicKey: new PublicKey(known[i]), account: a as ShowAccount }] : []));
+  };
+  const [latest, tourAcct] = await Promise.all([
+    scan ? program.account.show.all([{ memcmp: { offset: 8, bytes: tourKey } }]) : readKnown(),
+    tourAccounts.has(tourKey) ? Promise.resolve(tourAccounts.get(tourKey) ?? null) : program.account.tour.fetchNullable(tour),
+  ]);
+  tourAccounts.set(tourKey, tourAcct);
+  if (scan) {
+    scannedAt.set(tourKey, Date.now());
+    rememberTourShows(tourKey, latest.map((s) => s.publicKey.toBase58()));
+  }
   // shows of the band's previous tour that still run (e.g. an unfinished booking that was
   // re-booked as a new tour) stay in view until they are decided
   let earlier: typeof latest = [];
   if (tourId > 0) {
     const prev = PublicKey.findProgramAddressSync([enc("tour"), profile.toBuffer(), u32le(tourId - 1)], programId)[0];
-    try {
-      const all = await program.account.show.all([{ memcmp: { offset: 8, bytes: prev.toBase58() } }]);
-      earlier = all.filter((s) => ["proposed", "onSale", "confirmed"].includes(stateName(s.account.state)));
-    } catch {
-      /* the latest tour is enough */
+    if (scan || !earlierShows.has(prev.toBase58())) {
+      try {
+        const all = await program.account.show.all([{ memcmp: { offset: 8, bytes: prev.toBase58() } }]);
+        earlierShows.set(
+          prev.toBase58(),
+          all.filter((s) => ["proposed", "onSale", "confirmed"].includes(stateName(s.account.state)))
+        );
+      } catch {
+        /* the latest tour is enough */
+      }
     }
+    earlier = earlierShows.get(prev.toBase58()) ?? [];
   }
   const shows = [...earlier, ...latest];
+  // only the latest tour's accounts were read just now (the previous tour's may be minutes old)
+  lastAccounts = { at: Date.now(), byShow: new Map(latest.map((s) => [s.publicKey.toBase58(), s.account as ShowAccount])) };
   const venues = await venuesByProfile();
   const sorted = [...shows].sort((a, b) => Number(a.account.date) - Number(b.account.date));
   const firstDate = sorted.length ? Number(sorted[0].account.date) : 0;
