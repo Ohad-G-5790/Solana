@@ -51,6 +51,12 @@ function slug(s: string): string {
     .replace(/(^-|-$)/g, "");
 }
 
+/** A real act, with or without its "The". */
+function isRealBand(name: string): boolean {
+  const bare = name.toLowerCase().replace(/^the /, "");
+  return REAL_BAND_BLOCKLIST.has(bare) || REAL_BAND_BLOCKLIST.has(`the ${bare}`);
+}
+
 export function generateBands(rng: Rng, cities: City[], count: number, basePrice: number): Band[] {
   const used = new Set<string>();
   const bands: Band[] = [];
@@ -58,9 +64,12 @@ export function generateBands(rng: Rng, cities: City[], count: number, basePrice
   while (bands.length < count && guard++ < count * 50) {
     const adj = rng.pick(BAND_ADJ);
     const noun = rng.pick(BAND_NOUN);
-    const name = rng.pick(BAND_PATTERNS)(adj, noun);
+    let name = rng.pick(BAND_PATTERNS)(adj, noun);
     if (used.has(name) || name.length > 32 || REAL_BAND_BLOCKLIST.has(name.toLowerCase())) continue;
     used.add(name);
+    // "The Broken Mirrors" is the real "Broken Mirrors": renamed without a new draw, so every later band,
+    // crew member and fan keeps the key it has on chain
+    if (isRealBand(name)) name = `${name.replace(/^The /, "")} Revival`;
     const city = rng.pick(cities);
     const genre = rng.pick(GENRES);
     const draw = Math.round(rng.gauss(450, 350, 120, 2500));
@@ -150,13 +159,25 @@ export function generateWorld(opts: GenerateOptions = {}): World {
   const file = loadVenueFile(opts.venuesPath);
   const basePrice = opts.basePriceLamports ?? 0.01 * LAMPORTS_PER_SOL;
 
-  const cities = file.cities;
-  const venues: Venue[] = file.venues.map((v) => ({
+  // The first wave of countries is generated exactly as before, so every key that exists on chain stays
+  // the same; later waves (cities and venues marked "wave") come from their own stream, after it.
+  const first = (x: { wave?: number }) => !x.wave || x.wave === 1;
+  const cities = file.cities.filter(first);
+  const venues: Venue[] = file.venues.filter(first).map((v) => ({
     ...v,
     seed: rng.seedHex(`venue:${v.id}`),
   }));
   const bands = generateBands(rng, cities, opts.bands ?? 100, basePrice);
   const crew = generateCrew(rng, cities, opts.crewPerCity ?? 100);
   const fans = generateFans(rng, cities, opts.fansPerCity ?? 200, basePrice);
+  const waves = [...new Set(file.cities.map((c) => c.wave ?? 1).concat(file.venues.map((v) => v.wave ?? 1)))].filter((w) => w > 1).sort((a, b) => a - b);
+  for (const w of waves) {
+    const wrng = new Rng(`${seed}:wave${w}`);
+    const wCities = file.cities.filter((c) => c.wave === w);
+    venues.push(...file.venues.filter((v) => v.wave === w).map((v) => ({ ...v, seed: wrng.seedHex(`venue:${v.id}`) })));
+    crew.push(...generateCrew(wrng, wCities, opts.crewPerCity ?? 100));
+    fans.push(...generateFans(wrng, wCities, opts.fansPerCity ?? 200, basePrice));
+    cities.push(...wCities);
+  }
   return { cities, venues, bands, crew, fans };
 }

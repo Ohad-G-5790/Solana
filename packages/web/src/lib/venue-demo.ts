@@ -20,22 +20,7 @@ export interface VenueDemo {
   decisions: { r: BandRequest; d: VenueDecision }[];
 }
 
-export const COUNTRY_NAMES: Record<string, string> = {
-  DE: "Germany",
-  AT: "Austria",
-  FR: "France",
-  PL: "Poland",
-  CZ: "Czechia",
-  BE: "Belgium",
-  NL: "Netherlands",
-  CH: "Switzerland",
-  SK: "Slovakia",
-  HU: "Hungary",
-  IT: "Italy",
-  SI: "Slovenia",
-  ES: "Spain",
-  DK: "Denmark",
-};
+export { COUNTRY_NAMES } from "./countries";
 
 let cache: Promise<VenueDemo | null> | null = null;
 

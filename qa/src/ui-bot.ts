@@ -10,8 +10,8 @@
  *                                                  reuse the last build, save screenshots
  *
  * The wallet is a test wallet that holds only a public address and cannot
- * sign; devnet answers are faked inside the browser, so the bot needs no
- * network. UI_BOT_CHROMIUM points at a Chromium binary when Playwright's own
+ * sign, and for the wallet checks a mock Phantom (qa/src/mock-phantom.ts);
+ * devnet answers are faked inside the browser, so the bot needs no network. UI_BOT_CHROMIUM points at a Chromium binary when Playwright's own
  * download is not available.
  */
 import { spawnSync } from "node:child_process";
@@ -32,13 +32,15 @@ export interface UiCheck {
 export const UI_CHECKS: { id: string; title: string }[] = [
   { id: "ux-public-first", title: "the main page is a short pitch with the email sign-up in view, exactly two ways in (Explore as a band, Explore as a venue), Follow us on X, Connect your wallet, and a Get updates link in the top bar; no app menu or band data on it" },
   { id: "ux-connect-shows-mine", title: "connecting a wallet shows that wallet's own data right away" },
+  { id: "ux-wallet-connect", title: "connecting Phantom never gets stuck: an approval that takes 15 s (unlock, read) still opens the wallet's dashboard while the button says to approve in Phantom; a closed popup leaves a usable button and a one-line reason, and a retry connects; a wallet that never answers can be cancelled and another one picked" },
+  { id: "ux-wallet-session", title: "the wallet session holds: a reload reconnects a trusted Phantom silently (no popup, no flash of the connect screen), Disconnect sticks across a reload, and switching accounts in Phantom switches the session" },
   { id: "ux-demo-separate", title: "the demo band and a connected wallet's own band are two places: with a wallet connected, the demo still opens the demo band (never the wallet's band, its setup or a connect screen), one click leads back to the wallet's band, and the demo's connect-wallet banner opens the wallet's own account" },
   { id: "ux-new-wallet-setup", title: "a new wallet is asked whether it is an artist or a venue, each choice opens its own setup form, every band page sends it there, and a fan can still open a show" },
   { id: "ux-next-step", title: "a band without a tour sees one obvious next step" },
   { id: "ux-create-tour", title: "creating a tour takes four answers, shows the route, the drive home and the money (Greenroom fee included) before anything is booked, and lets the band reorder it" },
   { id: "ux-booked-tour", title: "after booking, the dashboard shows your own tour in fans and euros: planned days, booked by you, what waits on whom, your show pages, your activity only, also on a phone" },
   { id: "ux-fast-paint", title: "every page shows its heading within 1.5 s even when the chain answers slowly" },
-  { id: "ux-phone-width", title: "no sideways scrolling at phone width (390 px)" },
+  { id: "ux-phone-width", title: "no sideways scrolling at phone width (390 px), and nothing in the header is cut off" },
   { id: "ux-names", title: "every button, link and field has an accessible name" },
   { id: "ux-headings-nav", title: "one main heading per page and the current page is marked in the navigation" },
   { id: "ux-plain-language", title: "band-facing pages speak plainly (no lamports, bps, PDAs or shell commands)" },
@@ -50,9 +52,9 @@ export const UI_CHECKS: { id: string; title: string }[] = [
   { id: "ux-guest-path", title: "visitors without a wallet can still explore (demo band, venues, route planner): a live-demo banner, no wallet asked, prices in the currency they pick (EUR, USD, SOL, BTC), one connect-wallet banner, a Follow us on X button under the main page's buttons, questions and answers for search engines, and the logo always leads back to the main page" },
 ];
 
-const BASE = "/Solana";
-const ROOT = resolve(fileURLToPath(import.meta.url), "../../..");
-const ADDRESS = "cSppNhmf1Ng2JAyf5UeNb7Di9mukwRDjBgcRXvTCfsj";
+export const BASE = "/Solana";
+export const ROOT = resolve(fileURLToPath(import.meta.url), "../../..");
+export const ADDRESS = "cSppNhmf1Ng2JAyf5UeNb7Di9mukwRDjBgcRXvTCfsj";
 const PAGES = [
   "/",
   "/dashboard/",
@@ -305,6 +307,20 @@ async function connect(page: Page): Promise<void> {
   await page.waitForTimeout(1200);
 }
 
+/** Builds the static dashboard into packages/web/out the way the bots serve it; returns the build's last words when it fails. */
+export function buildStatic(root: string): string | null {
+  const r = spawnSync(process.platform === "win32" ? "npm.cmd" : "npm", ["run", "build:static", "-w", "@greenroom/web"], {
+    cwd: root,
+    encoding: "utf8",
+    shell: process.platform === "win32",
+    env: { ...process.env, NEXT_PUBLIC_BASE_PATH: BASE, NEXT_PUBLIC_RPC_URL: "https://api.devnet.solana.com", NEXT_PUBLIC_CLUSTER: "devnet", NEXT_PUBLIC_SIGNUP_URL: "https://signup.invalid/greenroom",
+      // any valid address: the booking packs the platform-fee payee with each show (the test wallet never signs)
+      NEXT_PUBLIC_PLATFORM_WALLET: "So11111111111111111111111111111111111111112",
+    },
+  });
+  return r.status === 0 ? null : (r.stdout + r.stderr).slice(-400);
+}
+
 const JARGON = /\blamports?\b|\bbps\b|\bPDA\b|npm run|stack trace/i;
 /** Values that leaked unformatted (case-sensitive so "Nantes" is fine). */
 const BROKEN = /\bundefined\b|\bNaN\b|\[object Object\]|\bday 0\b/;
@@ -314,16 +330,8 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
   const out = join(root, "packages/web/out");
   if (opts.build !== false) {
     log("building the static dashboard…");
-    const r = spawnSync(process.platform === "win32" ? "npm.cmd" : "npm", ["run", "build:static", "-w", "@greenroom/web"], {
-      cwd: root,
-      encoding: "utf8",
-      shell: process.platform === "win32",
-      env: { ...process.env, NEXT_PUBLIC_BASE_PATH: BASE, NEXT_PUBLIC_RPC_URL: "https://api.devnet.solana.com", NEXT_PUBLIC_CLUSTER: "devnet", NEXT_PUBLIC_SIGNUP_URL: "https://signup.invalid/greenroom",
-        // any valid address: the booking packs the platform-fee payee with each show (the test wallet never signs)
-        NEXT_PUBLIC_PLATFORM_WALLET: "So11111111111111111111111111111111111111112",
-      },
-    });
-    if (r.status !== 0) return UI_CHECKS.map((c) => ({ ...c, ok: false, detail: `static build failed: ${(r.stdout + r.stderr).slice(-400)}` }));
+    const failed = buildStatic(root);
+    if (failed) return UI_CHECKS.map((c) => ({ ...c, ok: false, detail: `static build failed: ${failed}` }));
   }
   const { chromium } = await import("playwright");
   const server = await serve(out);
@@ -462,6 +470,18 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
       if (!appSignup) return "with a wallet connected there is no email sign-up on the dashboard";
       return null;
     });
+
+    // the wallet itself: a mock Phantom registered through the Wallet Standard (qa/src/wallet-bot.ts, qa/src/mock-phantom.ts)
+    const wallet = async (ids: string[]) => {
+      const { SCENARIOS } = await import("./wallet-bot.ts");
+      for (const id of ids) {
+        const problem = await SCENARIOS.find((s) => s.id === id)!.run({ browser, url, shot, newPage, address: ADDRESS, base: BASE });
+        if (problem) return `${id}: ${problem}`;
+      }
+      return null;
+    };
+    await check("ux-wallet-connect", () => wallet(["a-slow-approval", "d-reject", "e-hung-wallet"]));
+    await check("ux-wallet-session", () => wallet(["f-reload", "g-disconnect", "h-account-switch"]));
 
     await check("ux-demo-separate", async () => {
       // a band's wallet, connected: the demo shows the demo band, then one click back to the wallet's band
@@ -690,8 +710,19 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
         if (WALLET_PAGE(p)) await connect(page);
         await page.waitForTimeout(1500);
         const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        // a clipped page (overflow-x: clip) never scrolls, so the header's own controls are measured too
+        const clipped = await page.evaluate(() =>
+          Array.from(document.querySelectorAll(".public-top a, .public-top button, .public-top select, .topbar a, .topbar button, .topbar select"))
+            .filter((el) => (el as HTMLElement).offsetParent !== null && !el.closest("nav"))
+            .filter((el) => {
+              const r = el.getBoundingClientRect();
+              return r.left < -1 || r.right > window.innerWidth + 1;
+            })
+            .map((el) => ((el.textContent ?? "").trim() || el.getAttribute("aria-label") || el.tagName.toLowerCase()).slice(0, 24)),
+        );
         await shot(page, `phone${p.replace(/\//g, "-").replace(/-$/, "") || "-home"}`);
         if (over > 1) wide.push(`${p} +${over}px`);
+        if (clipped.length) wide.push(`${p} header cut off: ${clipped.join(", ")}`);
         await page.close();
       }
       return wide.length ? `pages scroll sideways: ${wide.join(", ")}` : null;

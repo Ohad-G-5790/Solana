@@ -26,8 +26,24 @@ export function plain(text: string, money: (eur: number) => string): string {
       // the band's share in a route plan; other SOL amounts are real wallet balances and stay as they are
       .replace(/(share[^:.]*: )(\d+(?:\.\d+)?) SOL\b/g, (_, head: string, v: string) => `${head}${money(totalEuro(Number(v) * 1e9, "agents"))}`)
       .replace(/\bday (\d+)\b/gi, (_, n: string) => `day ${Number(n) + 1}`)
+      // the agents count tickets on chain; people read fans (one ticket on chain is FANS_PER_TICKET fans)
+      // a venue's offer counts people already ("draw 511 vs capacity 500"): only the word changes
+      .replace(/\bup to (\d+) tickets\b/g, "up to $1 fans")
+      .replace(/threshold \((\d+)\/(\d+)\)/gi, (_, a: string, b: string) => `ticket target (${fans(Number(a))} of ${fans(Number(b))} fans)`)
+      .replace(/threshold met \((\d+)\/(\d+), needed (\d+)\)/gi, (_, a: string, b: string, c: string) => `Ticket target met (${fans(Number(a))} of ${fans(Number(b))} fans, needed ${fans(Number(c))})`)
+      .replace(/\b(\d+)\/(\d+) sold \(needed (\d+)\)/g, (_, a: string, b: string, c: string) => `${fans(Number(a))} of ${fans(Number(b))} fans sold (needed ${fans(Number(c))})`)
+      .replace(/\bbought (\d+) tickets? for /g, (_, n: string) => `bought tickets for ${fans(Number(n))} fans in `)
+      .replace(/(?<![€$\d.,])\b(\d+) tickets?\b/g, (_, n: string) => `${fans(Number(n))} fans`)
+      .replace(/(fans instead of )(\d+)\b/g, (_, head: string, n: string) => `${head}${fans(Number(n))}`)
+      .replace(/\bconfirms at (\d+)( sold)?\b/g, (_, n: string) => `confirms at ${fans(Number(n))} fans sold`)
+      .replace(/\(you had (\d+)\)/g, (_, n: string) => `(you had ${fans(Number(n))})`)
+      .replace(/\b(\d+)% threshold\b/g, "a ticket target of $1% of the room")
+      .replace(/\bits threshold\b/g, "its ticket target")
   );
 }
+
+/** Notes for whoever runs the demo (a wallet to top up), not for people reading the tour. */
+export const operatorNote = (m: { kind: string; text: string }) => m.kind === "note" && /wallet is down to|\bFund [1-9A-HJ-NP-Za-km-z]{32,44}\b/.test(m.text);
 
 /** Where each show stands, as feed lines: the Activity view before devnet returns the event history. */
 export function showsFeed(shows: { show: string; state: string; ticketsSold: number }[], inFans: boolean): FeedMessage[] {
@@ -200,7 +216,7 @@ export function Feed({
         : m.text;
     return { ...m, text: city && !text.includes(city) ? `${city}: ${text}` : text };
   };
-  const calm: FeedMessage[] = list.filter((m) => m.kind !== "fan.bought");
+  const calm: FeedMessage[] = list.filter((m) => m.kind !== "fan.bought" && !operatorNote(m));
   for (const [show, m] of latestSale) calm.push(salesLine(m, show));
 
   const visible = filter === "all" ? calm : calm.filter((m) => speaker(m).tone === filter);

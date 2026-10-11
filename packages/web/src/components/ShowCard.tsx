@@ -8,7 +8,7 @@ import { HEALTH_LABEL, type Health, type ShowView } from "@/lib/health";
 import { PLATFORM_LABEL } from "@greenroom/agents/platform";
 
 /** "sales close in 29m", or "sales closed" once the time has passed. */
-function until(what: string, unix: number, now: number): string {
+export function until(what: string, unix: number, now: number): string {
   const t = timeLeft(unix, now);
   return t === "passed" ? (what === "show" ? "show time passed" : "sales closed") : `${what} in ${t}`;
 }

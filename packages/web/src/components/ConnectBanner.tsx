@@ -27,12 +27,15 @@ export function ConnectBanner({ kind }: { kind: "band" | "venue" }) {
           </>
         ) : kind === "venue" ? (
           <>
-            <b>Run a venue?</b> Connect your wallet: your venue gets its own account, separate from this demo venue, and nothing is signed before you say yes.
+            <b>Run a venue?</b> <span className="short">Your own account, separate from the demo.</span>
+            <span className="long">Connect your wallet: your venue gets its own account, separate from this demo venue, and nothing is signed before you say yes.</span>
           </>
         ) : (
           <>
-            <b>Ready for your own tour?</b> Connect your wallet: your band or venue gets its own account, separate from this demo band, and nothing is booked
-            before you say yes.
+            <b>Ready for your own tour?</b> <span className="short">Your own account, separate from the demo.</span>
+            <span className="long">
+              Connect your wallet: your band or venue gets its own account, separate from this demo band, and nothing is booked before you say yes.
+            </span>
           </>
         )}
       </p>

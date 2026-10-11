@@ -1,6 +1,6 @@
 {
-  "disclaimer": "Good-faith, approximate seed data for a hackathon demo. Venues are real and believed to be operating as of generation, but capacities are rough standing figures compiled from third-party listings and model knowledge (see each record's 'source'), genres are loose tags, and coordinates come from OpenStreetMap Nominatim (geo_precision 'venue') or the city centre (geo_precision 'city'). Verify before relying on any value for real bookings.",
-  "generated": "2026-10-08",
+  "disclaimer": "Good-faith, approximate seed data for a hackathon demo. Venues are real and believed to be operating as of generation, but capacities are rough standing figures compiled from third-party listings and model knowledge (see each record's 'source'), genres are loose tags, and coordinates come from OpenStreetMap Nominatim (geo_precision 'venue') or the city centre (geo_precision 'city'); venues added in the second wave of countries are 'approx' (typed from model knowledge, roughly at the venue, not checked against a map). Verify before relying on any value for real bookings.",
+  "generated": "2026-10-11",
   "cities": [
     {
       "name": "Berlin",
@@ -246,6 +246,270 @@
       "lat": 49.7475,
       "lng": 13.3776,
       "population": 180000
+    },
+    {
+      "name": "Brussels",
+      "country": "BE",
+      "lat": 50.8503,
+      "lng": 4.3517,
+      "population": 1220000,
+      "wave": 2
+    },
+    {
+      "name": "Antwerp",
+      "country": "BE",
+      "lat": 51.2194,
+      "lng": 4.4025,
+      "population": 530000,
+      "wave": 2
+    },
+    {
+      "name": "Ghent",
+      "country": "BE",
+      "lat": 51.0543,
+      "lng": 3.7174,
+      "population": 265000,
+      "wave": 2
+    },
+    {
+      "name": "Liège",
+      "country": "BE",
+      "lat": 50.6326,
+      "lng": 5.5797,
+      "population": 197000,
+      "wave": 2
+    },
+    {
+      "name": "Amsterdam",
+      "country": "NL",
+      "lat": 52.3676,
+      "lng": 4.9041,
+      "population": 920000,
+      "wave": 2
+    },
+    {
+      "name": "Rotterdam",
+      "country": "NL",
+      "lat": 51.9244,
+      "lng": 4.4777,
+      "population": 655000,
+      "wave": 2
+    },
+    {
+      "name": "Utrecht",
+      "country": "NL",
+      "lat": 52.0907,
+      "lng": 5.1214,
+      "population": 360000,
+      "wave": 2
+    },
+    {
+      "name": "Tilburg",
+      "country": "NL",
+      "lat": 51.5555,
+      "lng": 5.0913,
+      "population": 225000,
+      "wave": 2
+    },
+    {
+      "name": "Groningen",
+      "country": "NL",
+      "lat": 53.2194,
+      "lng": 6.5665,
+      "population": 235000,
+      "wave": 2
+    },
+    {
+      "name": "Nijmegen",
+      "country": "NL",
+      "lat": 51.8126,
+      "lng": 5.8372,
+      "population": 180000,
+      "wave": 2
+    },
+    {
+      "name": "Zurich",
+      "country": "CH",
+      "lat": 47.3769,
+      "lng": 8.5417,
+      "population": 420000,
+      "wave": 2
+    },
+    {
+      "name": "Bern",
+      "country": "CH",
+      "lat": 46.948,
+      "lng": 7.4474,
+      "population": 135000,
+      "wave": 2
+    },
+    {
+      "name": "Basel",
+      "country": "CH",
+      "lat": 47.5596,
+      "lng": 7.5886,
+      "population": 175000,
+      "wave": 2
+    },
+    {
+      "name": "Geneva",
+      "country": "CH",
+      "lat": 46.2044,
+      "lng": 6.1432,
+      "population": 205000,
+      "wave": 2
+    },
+    {
+      "name": "Lausanne",
+      "country": "CH",
+      "lat": 46.5197,
+      "lng": 6.6323,
+      "population": 140000,
+      "wave": 2
+    },
+    {
+      "name": "Bratislava",
+      "country": "SK",
+      "lat": 48.1486,
+      "lng": 17.1077,
+      "population": 475000,
+      "wave": 2
+    },
+    {
+      "name": "Košice",
+      "country": "SK",
+      "lat": 48.7164,
+      "lng": 21.2611,
+      "population": 230000,
+      "wave": 2
+    },
+    {
+      "name": "Budapest",
+      "country": "HU",
+      "lat": 47.4979,
+      "lng": 19.0402,
+      "population": 1750000,
+      "wave": 2
+    },
+    {
+      "name": "Szeged",
+      "country": "HU",
+      "lat": 46.253,
+      "lng": 20.1414,
+      "population": 160000,
+      "wave": 2
+    },
+    {
+      "name": "Milan",
+      "country": "IT",
+      "lat": 45.4642,
+      "lng": 9.19,
+      "population": 1370000,
+      "wave": 2
+    },
+    {
+      "name": "Bologna",
+      "country": "IT",
+      "lat": 44.4949,
+      "lng": 11.3426,
+      "population": 390000,
+      "wave": 2
+    },
+    {
+      "name": "Rome",
+      "country": "IT",
+      "lat": 41.9028,
+      "lng": 12.4964,
+      "population": 2870000,
+      "wave": 2
+    },
+    {
+      "name": "Turin",
+      "country": "IT",
+      "lat": 45.0703,
+      "lng": 7.6869,
+      "population": 850000,
+      "wave": 2
+    },
+    {
+      "name": "Florence",
+      "country": "IT",
+      "lat": 43.7696,
+      "lng": 11.2558,
+      "population": 380000,
+      "wave": 2
+    },
+    {
+      "name": "Ljubljana",
+      "country": "SI",
+      "lat": 46.0569,
+      "lng": 14.5058,
+      "population": 290000,
+      "wave": 2
+    },
+    {
+      "name": "Maribor",
+      "country": "SI",
+      "lat": 46.5547,
+      "lng": 15.6459,
+      "population": 110000,
+      "wave": 2
+    },
+    {
+      "name": "Barcelona",
+      "country": "ES",
+      "lat": 41.3874,
+      "lng": 2.1686,
+      "population": 1620000,
+      "wave": 2
+    },
+    {
+      "name": "Madrid",
+      "country": "ES",
+      "lat": 40.4168,
+      "lng": -3.7038,
+      "population": 3300000,
+      "wave": 2
+    },
+    {
+      "name": "Valencia",
+      "country": "ES",
+      "lat": 39.4699,
+      "lng": -0.3763,
+      "population": 800000,
+      "wave": 2
+    },
+    {
+      "name": "Bilbao",
+      "country": "ES",
+      "lat": 43.263,
+      "lng": -2.935,
+      "population": 345000,
+      "wave": 2
+    },
+    {
+      "name": "Copenhagen",
+      "country": "DK",
+      "lat": 55.6761,
+      "lng": 12.5683,
+      "population": 640000,
+      "wave": 2
+    },
+    {
+      "name": "Aarhus",
+      "country": "DK",
+      "lat": 56.1629,
+      "lng": 10.2039,
+      "population": 285000,
+      "wave": 2
+    },
+    {
+      "name": "Odense",
+      "country": "DK",
+      "lat": 55.4038,
+      "lng": 10.4024,
+      "population": 180000,
+      "wave": 2
     }
   ],
   "venues": [
@@ -2628,6 +2892,1374 @@
       "website": null,
       "notes": "Main hall up to 800 per listing; second stage ~150.",
       "source": "https://goout.net/cs/arena-pilsen/vziqcd/"
+    },
+    {
+      "id": "ancienne-belgique-brussels",
+      "name": "Ancienne Belgique",
+      "city": "Brussels",
+      "country": "BE",
+      "capacity": 2000,
+      "lat": 50.8481,
+      "lng": 4.3484,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "indie",
+        "pop",
+        "electronic"
+      ],
+      "notes": "Brussels' flagship rock hall, with a smaller club upstairs.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "botanique-brussels",
+      "name": "Botanique",
+      "city": "Brussels",
+      "country": "BE",
+      "capacity": 650,
+      "lat": 50.855,
+      "lng": 4.366,
+      "geo_precision": "approx",
+      "genres": [
+        "indie",
+        "folk",
+        "pop"
+      ],
+      "notes": "Cultural centre in the old botanical garden greenhouses.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "vk-concerts-brussels",
+      "name": "VK Concerts",
+      "city": "Brussels",
+      "country": "BE",
+      "capacity": 650,
+      "lat": 50.8535,
+      "lng": 4.3377,
+      "geo_precision": "approx",
+      "genres": [
+        "hiphop",
+        "rock",
+        "punk"
+      ],
+      "notes": "Molenbeek club known for hip-hop, reggae and punk.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "trix-antwerp",
+      "name": "Trix",
+      "city": "Antwerp",
+      "country": "BE",
+      "capacity": 800,
+      "lat": 51.2236,
+      "lng": 4.4447,
+      "geo_precision": "approx",
+      "genres": [
+        "metal",
+        "rock",
+        "punk"
+      ],
+      "notes": "Antwerp music centre and heavy-music hub.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "de-roma-antwerp",
+      "name": "De Roma",
+      "city": "Antwerp",
+      "country": "BE",
+      "capacity": 1300,
+      "lat": 51.2117,
+      "lng": 4.4404,
+      "geo_precision": "approx",
+      "genres": [
+        "indie",
+        "folk",
+        "jazz"
+      ],
+      "notes": "Restored 1920s cinema run largely by volunteers.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "handelsbeurs-ghent",
+      "name": "Handelsbeurs",
+      "city": "Ghent",
+      "country": "BE",
+      "capacity": 650,
+      "lat": 51.0531,
+      "lng": 3.7265,
+      "geo_precision": "approx",
+      "genres": [
+        "jazz",
+        "folk",
+        "indie"
+      ],
+      "notes": "Concert hall in Ghent's former exchange building.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "viernulvier-ghent",
+      "name": "Viernulvier",
+      "city": "Ghent",
+      "country": "BE",
+      "capacity": 1000,
+      "lat": 51.0476,
+      "lng": 3.7276,
+      "geo_precision": "approx",
+      "genres": [
+        "indie",
+        "electronic",
+        "rock"
+      ],
+      "notes": "Arts centre in the 1914 Vooruit festival hall (named Viernulvier since 2022).",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "reflektor-liege",
+      "name": "Reflektor",
+      "city": "Liège",
+      "country": "BE",
+      "capacity": 800,
+      "lat": 50.642,
+      "lng": 5.5687,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "electronic",
+        "hiphop"
+      ],
+      "notes": "Liège's mid-size concert club.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "paradiso-amsterdam",
+      "name": "Paradiso",
+      "city": "Amsterdam",
+      "country": "NL",
+      "capacity": 1500,
+      "lat": 52.3622,
+      "lng": 4.8838,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "indie",
+        "pop",
+        "electronic"
+      ],
+      "notes": "Former church, Amsterdam's best-known pop temple.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "melkweg-amsterdam",
+      "name": "Melkweg",
+      "city": "Amsterdam",
+      "country": "NL",
+      "capacity": 1500,
+      "lat": 52.3647,
+      "lng": 4.8811,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "hiphop",
+        "electronic",
+        "metal"
+      ],
+      "notes": "Venue complex in a former dairy, several halls.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "bitterzoet-amsterdam",
+      "name": "Bitterzoet",
+      "city": "Amsterdam",
+      "country": "NL",
+      "capacity": 350,
+      "lat": 52.377,
+      "lng": 4.8955,
+      "geo_precision": "approx",
+      "genres": [
+        "indie",
+        "hiphop",
+        "folk"
+      ],
+      "notes": "Small club near Centraal for new names.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "rotown-rotterdam",
+      "name": "Rotown",
+      "city": "Rotterdam",
+      "country": "NL",
+      "capacity": 400,
+      "lat": 51.9179,
+      "lng": 4.4743,
+      "geo_precision": "approx",
+      "genres": [
+        "indie",
+        "rock",
+        "punk"
+      ],
+      "notes": "Rotterdam's club for upcoming bands.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "tivolivredenburg-utrecht",
+      "name": "TivoliVredenburg",
+      "city": "Utrecht",
+      "country": "NL",
+      "capacity": 2000,
+      "lat": 52.0928,
+      "lng": 5.1132,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "pop",
+        "indie",
+        "jazz"
+      ],
+      "notes": "Five halls under one roof; the Ronda is the big pop hall.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "013-tilburg",
+      "name": "013",
+      "city": "Tilburg",
+      "country": "NL",
+      "capacity": 2000,
+      "lat": 51.5598,
+      "lng": 5.0866,
+      "geo_precision": "approx",
+      "genres": [
+        "metal",
+        "rock",
+        "punk"
+      ],
+      "notes": "Tilburg's pop venue, home of Roadburn.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "vera-groningen",
+      "name": "Vera",
+      "city": "Groningen",
+      "country": "NL",
+      "capacity": 500,
+      "lat": 53.2178,
+      "lng": 6.5643,
+      "geo_precision": "approx",
+      "genres": [
+        "indie",
+        "punk",
+        "rock"
+      ],
+      "notes": "Club with a long history of breaking new bands.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "doornroosje-nijmegen",
+      "name": "Doornroosje",
+      "city": "Nijmegen",
+      "country": "NL",
+      "capacity": 1100,
+      "lat": 51.8434,
+      "lng": 5.8455,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "electronic",
+        "hiphop"
+      ],
+      "notes": "Nijmegen's pop venue by the station.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "dynamo-zurich",
+      "name": "Dynamo",
+      "city": "Zurich",
+      "country": "CH",
+      "capacity": 600,
+      "lat": 47.3804,
+      "lng": 8.5409,
+      "geo_precision": "approx",
+      "genres": [
+        "punk",
+        "metal",
+        "rock"
+      ],
+      "notes": "Youth culture centre on the Limmat.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "rote-fabrik-zurich",
+      "name": "Rote Fabrik",
+      "city": "Zurich",
+      "country": "CH",
+      "capacity": 1000,
+      "lat": 47.3428,
+      "lng": 8.5373,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "indie",
+        "electronic"
+      ],
+      "notes": "Cultural centre in a former silk factory on the lake.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "mascotte-zurich",
+      "name": "Mascotte",
+      "city": "Zurich",
+      "country": "CH",
+      "capacity": 400,
+      "lat": 47.3666,
+      "lng": 8.5463,
+      "geo_precision": "approx",
+      "genres": [
+        "indie",
+        "pop",
+        "electronic"
+      ],
+      "notes": "Historic club at Bellevue.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "dachstock-bern",
+      "name": "Dachstock",
+      "city": "Bern",
+      "country": "CH",
+      "capacity": 800,
+      "lat": 46.9497,
+      "lng": 7.4366,
+      "geo_precision": "approx",
+      "genres": [
+        "hiphop",
+        "electronic",
+        "punk",
+        "metal"
+      ],
+      "notes": "Concert hall in the Reitschule.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "kaserne-basel-basel",
+      "name": "Kaserne Basel",
+      "city": "Basel",
+      "country": "CH",
+      "capacity": 900,
+      "lat": 47.5622,
+      "lng": 7.5915,
+      "geo_precision": "approx",
+      "genres": [
+        "indie",
+        "rock",
+        "electronic"
+      ],
+      "notes": "Arts venue in the former barracks.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "l-usine-geneva",
+      "name": "L'Usine",
+      "city": "Geneva",
+      "country": "CH",
+      "capacity": 600,
+      "lat": 46.2057,
+      "lng": 6.1395,
+      "geo_precision": "approx",
+      "genres": [
+        "punk",
+        "metal",
+        "electronic"
+      ],
+      "notes": "Self-run cultural centre by the Rhône.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "les-docks-lausanne",
+      "name": "Les Docks",
+      "city": "Lausanne",
+      "country": "CH",
+      "capacity": 1000,
+      "lat": 46.5196,
+      "lng": 6.6171,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "metal",
+        "hiphop"
+      ],
+      "notes": "Lausanne's main mid-size concert hall.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "kc-dunaj-bratislava",
+      "name": "KC Dunaj",
+      "city": "Bratislava",
+      "country": "SK",
+      "capacity": 400,
+      "lat": 48.1452,
+      "lng": 17.1109,
+      "geo_precision": "approx",
+      "genres": [
+        "indie",
+        "rock",
+        "electronic"
+      ],
+      "notes": "Rooftop culture centre in the old town.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "majestic-music-club-bratislava",
+      "name": "Majestic Music Club",
+      "city": "Bratislava",
+      "country": "SK",
+      "capacity": 800,
+      "lat": 48.1503,
+      "lng": 17.1129,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "metal",
+        "pop"
+      ],
+      "notes": "Bratislava's main rock club.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "randal-club-bratislava",
+      "name": "Randal Club",
+      "city": "Bratislava",
+      "country": "SK",
+      "capacity": 500,
+      "lat": 48.1588,
+      "lng": 17.125,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "metal",
+        "punk"
+      ],
+      "notes": "Club for heavier bands.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "kulturpark-kosice",
+      "name": "Kulturpark",
+      "city": "Košice",
+      "country": "SK",
+      "capacity": 600,
+      "lat": 48.7104,
+      "lng": 21.2453,
+      "geo_precision": "approx",
+      "genres": [
+        "indie",
+        "rock",
+        "folk"
+      ],
+      "notes": "Culture park in former army barracks.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "a38-budapest",
+      "name": "A38",
+      "city": "Budapest",
+      "country": "HU",
+      "capacity": 600,
+      "lat": 47.4772,
+      "lng": 19.0624,
+      "geo_precision": "approx",
+      "genres": [
+        "indie",
+        "rock",
+        "electronic",
+        "jazz"
+      ],
+      "notes": "Concert venue on a Ukrainian stone-carrier ship on the Danube.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "akvarium-klub-budapest",
+      "name": "Akvárium Klub",
+      "city": "Budapest",
+      "country": "HU",
+      "capacity": 1300,
+      "lat": 47.4987,
+      "lng": 19.0526,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "indie",
+        "pop",
+        "electronic"
+      ],
+      "notes": "Under the pond at Erzsébet tér.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "durer-kert-budapest",
+      "name": "Dürer Kert",
+      "city": "Budapest",
+      "country": "HU",
+      "capacity": 1000,
+      "lat": 47.4636,
+      "lng": 19.0582,
+      "geo_precision": "approx",
+      "genres": [
+        "punk",
+        "metal",
+        "rock"
+      ],
+      "notes": "Budapest's home of punk and hardcore.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "barba-negra-budapest",
+      "name": "Barba Negra",
+      "city": "Budapest",
+      "country": "HU",
+      "capacity": 2500,
+      "lat": 47.469,
+      "lng": 19.0588,
+      "geo_precision": "approx",
+      "genres": [
+        "metal",
+        "rock"
+      ],
+      "notes": "Big rock club with indoor and outdoor stages.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "jate-klub-szeged",
+      "name": "JATE Klub",
+      "city": "Szeged",
+      "country": "HU",
+      "capacity": 800,
+      "lat": 46.2468,
+      "lng": 20.1467,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "indie"
+      ],
+      "notes": "University club in Szeged.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "magazzini-generali-milan",
+      "name": "Magazzini Generali",
+      "city": "Milan",
+      "country": "IT",
+      "capacity": 1000,
+      "lat": 45.4446,
+      "lng": 9.2003,
+      "geo_precision": "approx",
+      "genres": [
+        "indie",
+        "rock",
+        "electronic"
+      ],
+      "notes": "Former warehouse turned concert club.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "alcatraz-milan",
+      "name": "Alcatraz",
+      "city": "Milan",
+      "country": "IT",
+      "capacity": 3000,
+      "lat": 45.4925,
+      "lng": 9.1858,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "metal",
+        "pop"
+      ],
+      "notes": "Milan's big rock hall.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "legend-club-milan",
+      "name": "Legend Club",
+      "city": "Milan",
+      "country": "IT",
+      "capacity": 500,
+      "lat": 45.5129,
+      "lng": 9.2121,
+      "geo_precision": "approx",
+      "genres": [
+        "metal",
+        "punk",
+        "rock"
+      ],
+      "notes": "Club for metal and punk.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "locomotiv-club-bologna",
+      "name": "Locomotiv Club",
+      "city": "Bologna",
+      "country": "IT",
+      "capacity": 500,
+      "lat": 44.5089,
+      "lng": 11.3517,
+      "geo_precision": "approx",
+      "genres": [
+        "indie",
+        "punk",
+        "rock"
+      ],
+      "notes": "Bologna club for alternative bands.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "monk-rome",
+      "name": "Monk",
+      "city": "Rome",
+      "country": "IT",
+      "capacity": 600,
+      "lat": 41.9117,
+      "lng": 12.5291,
+      "geo_precision": "approx",
+      "genres": [
+        "indie",
+        "electronic",
+        "rock"
+      ],
+      "notes": "Club and garden in Rome's Portonaccio.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "hiroshima-mon-amour-turin",
+      "name": "Hiroshima Mon Amour",
+      "city": "Turin",
+      "country": "IT",
+      "capacity": 800,
+      "lat": 45.0418,
+      "lng": 7.6515,
+      "geo_precision": "approx",
+      "genres": [
+        "indie",
+        "rock",
+        "folk"
+      ],
+      "notes": "Turin's long-running live club.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "viper-theatre-florence",
+      "name": "Viper Theatre",
+      "city": "Florence",
+      "country": "IT",
+      "capacity": 1000,
+      "lat": 43.7913,
+      "lng": 11.2167,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "metal",
+        "indie"
+      ],
+      "notes": "Florence's main rock club.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "kino-siska-ljubljana",
+      "name": "Kino Šiška",
+      "city": "Ljubljana",
+      "country": "SI",
+      "capacity": 1000,
+      "lat": 46.07,
+      "lng": 14.4919,
+      "geo_precision": "approx",
+      "genres": [
+        "indie",
+        "rock",
+        "electronic",
+        "metal"
+      ],
+      "notes": "Centre for urban culture in a former cinema.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "orto-bar-ljubljana",
+      "name": "Orto Bar",
+      "city": "Ljubljana",
+      "country": "SI",
+      "capacity": 300,
+      "lat": 46.0577,
+      "lng": 14.526,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "metal",
+        "punk"
+      ],
+      "notes": "Rock bar and stage.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "klub-gromka-ljubljana",
+      "name": "Klub Gromka",
+      "city": "Ljubljana",
+      "country": "SI",
+      "capacity": 250,
+      "lat": 46.0566,
+      "lng": 14.5167,
+      "geo_precision": "approx",
+      "genres": [
+        "punk",
+        "metal",
+        "folk"
+      ],
+      "notes": "Club in the Metelkova autonomous zone.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "stuk-maribor",
+      "name": "Štuk",
+      "city": "Maribor",
+      "country": "SI",
+      "capacity": 400,
+      "lat": 46.5597,
+      "lng": 15.647,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "indie"
+      ],
+      "notes": "Student club in Maribor.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "razzmatazz-barcelona",
+      "name": "Razzmatazz",
+      "city": "Barcelona",
+      "country": "ES",
+      "capacity": 1500,
+      "lat": 41.3977,
+      "lng": 2.1913,
+      "geo_precision": "approx",
+      "genres": [
+        "indie",
+        "rock",
+        "electronic",
+        "pop"
+      ],
+      "notes": "Five-room club in a Poblenou warehouse.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "sala-apolo-barcelona",
+      "name": "Sala Apolo",
+      "city": "Barcelona",
+      "country": "ES",
+      "capacity": 1200,
+      "lat": 41.3743,
+      "lng": 2.1694,
+      "geo_precision": "approx",
+      "genres": [
+        "indie",
+        "electronic",
+        "hiphop"
+      ],
+      "notes": "Former dance hall on the Paral·lel.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "sala-but-madrid",
+      "name": "Sala But",
+      "city": "Madrid",
+      "country": "ES",
+      "capacity": 900,
+      "lat": 40.4271,
+      "lng": -3.7006,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "indie",
+        "electronic"
+      ],
+      "notes": "Concert club near Bilbao square.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "la-riviera-madrid",
+      "name": "La Riviera",
+      "city": "Madrid",
+      "country": "ES",
+      "capacity": 2500,
+      "lat": 40.4127,
+      "lng": -3.7215,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "metal",
+        "pop"
+      ],
+      "notes": "Big hall by the Manzanares.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "sala-el-sol-madrid",
+      "name": "Sala El Sol",
+      "city": "Madrid",
+      "country": "ES",
+      "capacity": 400,
+      "lat": 40.4199,
+      "lng": -3.7008,
+      "geo_precision": "approx",
+      "genres": [
+        "indie",
+        "rock",
+        "punk"
+      ],
+      "notes": "Small legendary club of the Movida.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "loco-club-valencia",
+      "name": "Loco Club",
+      "city": "Valencia",
+      "country": "ES",
+      "capacity": 300,
+      "lat": 39.473,
+      "lng": -0.3866,
+      "geo_precision": "approx",
+      "genres": [
+        "indie",
+        "rock"
+      ],
+      "notes": "Small club for touring bands.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "kafe-antzokia-bilbao",
+      "name": "Kafe Antzokia",
+      "city": "Bilbao",
+      "country": "ES",
+      "capacity": 600,
+      "lat": 43.2621,
+      "lng": -2.9318,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "folk",
+        "indie"
+      ],
+      "notes": "Basque culture house and concert hall.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "vega-copenhagen",
+      "name": "Vega",
+      "city": "Copenhagen",
+      "country": "DK",
+      "capacity": 1500,
+      "lat": 55.6676,
+      "lng": 12.5452,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "indie",
+        "pop",
+        "electronic"
+      ],
+      "notes": "Concert house in a 1950s workers' building; Store Vega is the big hall.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "pumpehuset-copenhagen",
+      "name": "Pumpehuset",
+      "city": "Copenhagen",
+      "country": "DK",
+      "capacity": 600,
+      "lat": 55.6772,
+      "lng": 12.5657,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "metal",
+        "indie"
+      ],
+      "notes": "Club in a former pumping station.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "loppen-copenhagen",
+      "name": "Loppen",
+      "city": "Copenhagen",
+      "country": "DK",
+      "capacity": 350,
+      "lat": 55.674,
+      "lng": 12.5965,
+      "geo_precision": "approx",
+      "genres": [
+        "punk",
+        "rock",
+        "jazz"
+      ],
+      "notes": "Club in Christiania.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "train-aarhus",
+      "name": "Train",
+      "city": "Aarhus",
+      "country": "DK",
+      "capacity": 1000,
+      "lat": 56.15,
+      "lng": 10.2117,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "hiphop",
+        "electronic"
+      ],
+      "notes": "Aarhus club by the harbour.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "voxhall-aarhus",
+      "name": "Voxhall",
+      "city": "Aarhus",
+      "country": "DK",
+      "capacity": 700,
+      "lat": 56.161,
+      "lng": 10.205,
+      "geo_precision": "approx",
+      "genres": [
+        "indie",
+        "rock",
+        "metal"
+      ],
+      "notes": "Aarhus mid-size venue.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "posten-odense",
+      "name": "Posten",
+      "city": "Odense",
+      "country": "DK",
+      "capacity": 1000,
+      "lat": 55.4024,
+      "lng": 10.3876,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "pop",
+        "hiphop"
+      ],
+      "notes": "Odense's rhythmic venue in the old post building.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "le-forum-liege",
+      "name": "Le Forum",
+      "city": "Liège",
+      "country": "BE",
+      "capacity": 2000,
+      "lat": 50.6413,
+      "lng": 5.5719,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "pop",
+        "indie"
+      ],
+      "notes": "Art-deco theatre that hosts the city's bigger concerts.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "annabel-rotterdam",
+      "name": "Annabel",
+      "city": "Rotterdam",
+      "country": "NL",
+      "capacity": 1100,
+      "lat": 51.9263,
+      "lng": 4.4734,
+      "geo_precision": "approx",
+      "genres": [
+        "electronic",
+        "hiphop",
+        "indie"
+      ],
+      "notes": "Club and concert hall by the Hofplein line.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "ekko-utrecht",
+      "name": "EKKO",
+      "city": "Utrecht",
+      "country": "NL",
+      "capacity": 400,
+      "lat": 52.0966,
+      "lng": 5.1144,
+      "geo_precision": "approx",
+      "genres": [
+        "indie",
+        "punk",
+        "electronic"
+      ],
+      "notes": "Small club for new indie and punk.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "paradox-tilburg",
+      "name": "Paradox",
+      "city": "Tilburg",
+      "country": "NL",
+      "capacity": 200,
+      "lat": 51.5577,
+      "lng": 5.089,
+      "geo_precision": "approx",
+      "genres": [
+        "jazz",
+        "folk"
+      ],
+      "notes": "Jazz and improvised music stage.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "simplon-groningen",
+      "name": "Simplon",
+      "city": "Groningen",
+      "country": "NL",
+      "capacity": 800,
+      "lat": 53.2224,
+      "lng": 6.5591,
+      "geo_precision": "approx",
+      "genres": [
+        "electronic",
+        "indie",
+        "hiphop"
+      ],
+      "notes": "Music venue in a former Simplon bicycle factory.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "merleyn-nijmegen",
+      "name": "Merleyn",
+      "city": "Nijmegen",
+      "country": "NL",
+      "capacity": 250,
+      "lat": 51.842,
+      "lng": 5.8662,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "indie"
+      ],
+      "notes": "Doornroosje's small stage for new bands.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "bierhubeli-bern",
+      "name": "Bierhübeli",
+      "city": "Bern",
+      "country": "CH",
+      "capacity": 1000,
+      "lat": 46.955,
+      "lng": 7.429,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "pop",
+        "indie"
+      ],
+      "notes": "Bern's classic concert hall above the old town.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "atlantis-basel",
+      "name": "Atlantis",
+      "city": "Basel",
+      "country": "CH",
+      "capacity": 600,
+      "lat": 47.5528,
+      "lng": 7.5877,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "jazz",
+        "pop"
+      ],
+      "notes": "Club on the Klosterberg.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "alhambra-geneva",
+      "name": "Alhambra",
+      "city": "Geneva",
+      "country": "CH",
+      "capacity": 700,
+      "lat": 46.2028,
+      "lng": 6.144,
+      "geo_precision": "approx",
+      "genres": [
+        "folk",
+        "jazz",
+        "indie"
+      ],
+      "notes": "Restored 1920s hall in the old town.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "le-romandie-lausanne",
+      "name": "Le Romandie",
+      "city": "Lausanne",
+      "country": "CH",
+      "capacity": 500,
+      "lat": 46.5228,
+      "lng": 6.63,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "punk",
+        "indie"
+      ],
+      "notes": "Rock club in the vaults under the Grand-Pont.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "tabacka-kulturfabrik-kosice",
+      "name": "Tabačka Kulturfabrik",
+      "city": "Košice",
+      "country": "SK",
+      "capacity": 500,
+      "lat": 48.7185,
+      "lng": 21.2622,
+      "geo_precision": "approx",
+      "genres": [
+        "indie",
+        "electronic",
+        "folk"
+      ],
+      "notes": "Culture centre in a former tobacco factory.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "ih-rendezvenykozpont-szeged",
+      "name": "IH Rendezvényközpont",
+      "city": "Szeged",
+      "country": "HU",
+      "capacity": 800,
+      "lat": 46.2507,
+      "lng": 20.1494,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "pop"
+      ],
+      "notes": "Szeged's youth house and concert hall.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "estragon-bologna",
+      "name": "Estragon",
+      "city": "Bologna",
+      "country": "IT",
+      "capacity": 1500,
+      "lat": 44.5196,
+      "lng": 11.3672,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "indie",
+        "pop"
+      ],
+      "notes": "Bologna's mid-size rock club.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "largo-venue-rome",
+      "name": "Largo Venue",
+      "city": "Rome",
+      "country": "IT",
+      "capacity": 800,
+      "lat": 41.8866,
+      "lng": 12.5247,
+      "geo_precision": "approx",
+      "genres": [
+        "indie",
+        "rock"
+      ],
+      "notes": "Club for touring indie bands in Pigneto.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "spazio211-turin",
+      "name": "Spazio211",
+      "city": "Turin",
+      "country": "IT",
+      "capacity": 800,
+      "lat": 45.0952,
+      "lng": 7.6885,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "punk",
+        "indie"
+      ],
+      "notes": "Turin's alternative live club.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "tender-club-florence",
+      "name": "Tender Club",
+      "city": "Florence",
+      "country": "IT",
+      "capacity": 250,
+      "lat": 43.7768,
+      "lng": 11.2445,
+      "geo_precision": "approx",
+      "genres": [
+        "indie",
+        "electronic"
+      ],
+      "notes": "Small club near the Fortezza.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "pekarna-maribor",
+      "name": "Pekarna",
+      "city": "Maribor",
+      "country": "SI",
+      "capacity": 300,
+      "lat": 46.553,
+      "lng": 15.643,
+      "geo_precision": "approx",
+      "genres": [
+        "punk",
+        "metal",
+        "electronic"
+      ],
+      "notes": "Alternative culture centre in a former army bakery.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "16-toneladas-valencia",
+      "name": "16 Toneladas",
+      "city": "Valencia",
+      "country": "ES",
+      "capacity": 400,
+      "lat": 39.469,
+      "lng": -0.3926,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "punk",
+        "metal"
+      ],
+      "notes": "Rock club for touring bands.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "bilborock-bilbao",
+      "name": "Bilborock",
+      "city": "Bilbao",
+      "country": "ES",
+      "capacity": 600,
+      "lat": 43.257,
+      "lng": -2.929,
+      "geo_precision": "approx",
+      "genres": [
+        "rock",
+        "metal",
+        "punk"
+      ],
+      "notes": "Concert hall in a former church.",
+      "source": "model knowledge",
+      "wave": 2
+    },
+    {
+      "id": "dexter-odense",
+      "name": "Dexter",
+      "city": "Odense",
+      "country": "DK",
+      "capacity": 200,
+      "lat": 55.3976,
+      "lng": 10.3833,
+      "geo_precision": "approx",
+      "genres": [
+        "jazz",
+        "folk"
+      ],
+      "notes": "Odense's jazz club.",
+      "source": "model knowledge",
+      "wave": 2
     }
   ]
 }

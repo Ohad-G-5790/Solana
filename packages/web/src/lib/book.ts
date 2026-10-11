@@ -15,6 +15,7 @@ import { APP_REGION, DEMO_DAY_SEC, FANS_PER_TICKET, LAMPORTS_PER_EURO, PLATFORM_
 export const PLATFORM_FEE = PLATFORM_WALLET ? { wallet: new PublicKey(PLATFORM_WALLET), bps: PLATFORM_FEE_BPS, label: PLATFORM_LABEL } : null;
 import { loadStory, saveStory } from "./story";
 import { saveReplacement } from "./replacements";
+import { COUNTRY_NAMES as names, TOUR_COUNTRIES } from "./countries";
 import { rememberTourShows } from "./tour-shows";
 import { venueKeys } from "./venue-keys";
 
@@ -22,7 +23,7 @@ import { venueKeys } from "./venue-keys";
 export const DRAWS = [100, 250, 500, 1000, 2000];
 export const LENGTHS = [7, 10, 14, 21, 30];
 export const PRICES = [10, 15, 20, 30, 50];
-export const COUNTRIES = ["DE", "AT", "FR", "PL", "CZ"];
+export const COUNTRIES = TOUR_COUNTRIES;
 export { LAMPORTS_PER_EURO };
 /** On devnet each show sells a sample of the room (1 on-chain ticket per 20 people), at least 12 and at most 40. */
 export const SAMPLE = 1 / FANS_PER_TICKET;
@@ -117,7 +118,6 @@ export async function planFromAnswers(a: TourAnswers, band: Pick<BandAccount, "g
   const t0 = Date.now();
   const story: FeedMessage[] = [];
   const say = (kind: string, from: string, text: string) => story.push({ id: -1000 - story.length, at: t0 + story.length, kind, from, text });
-  const names: Record<string, string> = { DE: "Germany", AT: "Austria", FR: "France", PL: "Poland", CZ: "Czechia" };
   say(
     "tour.request",
     "band:you",

@@ -61,12 +61,19 @@ export const viewport: Viewport = { themeColor: "#111512" };
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const rates = await buildRates();
   return (
-    <html lang="en">
+    // the head script below may mark <html> before React starts
+    <html lang="en" suppressHydrationWarning>
       <head>
         {/* Wallet extensions need a secure page: send http:// visitors to https:// before anything loads. */}
         <script
           dangerouslySetInnerHTML={{
             __html: String.raw`if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&!/\.(localhost|test)$/.test(location.hostname)){location.replace('https://'+location.host+location.pathname+location.search+location.hash)}`,
+          }}
+        />
+        {/* A wallet remembered from an earlier visit reconnects once the page runs: no connect screen before that (BandSession takes over). */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: String.raw`try{if(localStorage.getItem('walletName'))document.documentElement.setAttribute('data-wallet-remembered','')}catch(e){}`,
           }}
         />
       </head>

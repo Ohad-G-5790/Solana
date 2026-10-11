@@ -28,7 +28,7 @@ mkdirSync(runDir, { recursive: true });
 
 const world = generateWorld({ seed: "greenroom-2026", fansPerCity: 60, crewPerCity: 100, basePriceLamports: 10_000_000 });
 const band = world.bands[0];
-const countries = ["DE", "AT", "FR", "PL", "CZ"];
+const countries = ["DE", "AT", "FR", "PL", "CZ", "BE", "NL", "CH", "SK", "HU", "IT", "SI", "ES", "DK"];
 const brief: TourBrief = { countries, wantedShows: 8, windowDays: 21, thresholdBps: 5000, deadlineAfterSec: 40, showAfterSec: 75, capacityScale: 0.05, minCapacity: 12, tourName: `${band.name} Central Europe`.slice(0, 32), region: "Central EU" };
 const chain = new FakeChain(Number(process.env.SIM_SPEED ?? 1));
 const bus = new MessageBus({ file: join(runDir, "transcript.jsonl") });

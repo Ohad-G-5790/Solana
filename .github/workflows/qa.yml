@@ -40,7 +40,8 @@ jobs:
       - name: Chromium for the UI bot
         run: npx playwright install --with-deps chromium
       - name: QA bot
-        run: npm run qa -- ${{ inputs.count && '' || '--no-loop' }}
+        # (an empty string is false in an expression: `count && '' || '--no-loop'` always gave --no-loop)
+        run: npm run qa -- ${{ !inputs.count && '--no-loop' || '' }}
       - name: UI screenshots
         if: always()
         run: npx tsx qa/src/ui-bot.ts --no-build --shots qa/reports/ui || true

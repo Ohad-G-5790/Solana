@@ -158,7 +158,10 @@ p {
 }
 .main {
   padding: 20px 24px 80px;
+  /* wide screens: the page sits in the middle of the space beside the menu, not against it */
+  width: 100%;
   max-width: 1280px;
+  margin-inline: auto;
 }
 .topbar {
   display: flex;
@@ -314,7 +317,7 @@ p {
   box-shadow: inset 0 0 0 1px var(--accent);
 }
 .badge.proposed {
-  color: var(--warning);
+  color: var(--info);
 }
 .badge.at-risk {
   color: var(--on-accent);
@@ -783,7 +786,8 @@ p {
   border-bottom: 0;
   padding-bottom: 0;
 }
-input[type="checkbox"] {
+input[type="checkbox"],
+input[type="radio"] {
   accent-color: var(--accent);
   width: 16px;
   height: 16px;
@@ -2659,7 +2663,8 @@ a.brand:hover {
   font-size: 11px;
 }
 .stat .value {
-  font-size: clamp(26px, 2.6vw, 34px);
+  font-size: clamp(22px, 2.4vw, 30px);
+  white-space: nowrap;
   letter-spacing: -0.02em;
   margin-top: 8px;
   color: var(--text);
@@ -3111,6 +3116,11 @@ a.brand:hover {
   .nav a {
     flex: none;
   }
+  /* the row fades at its right edge: there is more to scroll to */
+  .nav {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+  }
   .sidebar .brand {
     padding-bottom: 6px;
   }
@@ -3495,4 +3505,63 @@ a.brand:hover {
 .choice.disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+@media (max-width: 560px) {
+  /* one line in the demos on a phone: the long reason is for wider screens */
+  .connect-banner .long {
+    display: none;
+  }
+  /* calendar names break between words, never inside one */
+  .week-grid .night b {
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+@media (min-width: 561px) {
+  .connect-banner .short {
+    display: none;
+  }
+}
+
+/* ---------- wallet: connecting (components/WalletNotice.tsx, BandSession.tsx, layout.tsx) ---------- */
+/* a wallet remembered from an earlier visit is reconnecting: the static page shows no connect screen before React runs */
+html[data-wallet-remembered] .welcome {
+  visibility: hidden;
+}
+/* the wallet list: rows big enough to tap on a phone */
+.wallet-adapter-modal-list .wallet-adapter-button {
+  height: 48px !important;
+  line-height: 48px !important;
+}
+/* one note in the bottom corner while a wallet is asked to connect, or why it did not: clear of the centred connect buttons */
+.wallet-notice {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 900;
+  width: min(480px, calc(100vw - 32px));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 12px 16px;
+  background: var(--card);
+  border-radius: 12px;
+  box-shadow: var(--shadow-heavy), inset 0 0 0 1px var(--border);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.wallet-notice p {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+}
+.wallet-notice.bad {
+  box-shadow: var(--shadow-heavy), inset 0 0 0 1px var(--negative);
+}
+.wallet-notice .btn,
+.wallet-notice .icon-btn {
+  flex: none;
 }

@@ -1,10 +1,18 @@
 "use client";
 
-import { WalletReadyState } from "@solana/wallet-adapter-base";
+import { WalletReadyState, type WalletError } from "@solana/wallet-adapter-base";
 import { useWallet } from "@solana/wallet-adapter-react";
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useWalletModal } from "@solana/wallet-adapter-react-ui";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { BandAccount, VenueAccount } from "@/lib/greenroom";
+import { takeConnectIntent } from "@/lib/connect-intent";
 import { getRun, isStaticMode } from "@/lib/run";
+
+/** A wallet asked to connect: by the visitor ("asked": its window is open, or it is locked), or by itself on page load ("silent"). */
+export interface ConnectWait {
+  wallet: string;
+  how: "asked" | "silent";
+}
 
 /**
  * Whose band the band pages show. A connected wallet is the band: its
@@ -29,82 +37,157 @@ export interface BandSession {
   refreshProfile: () => void;
   /** The band of the run the dashboard bundle or local agents recorded. */
   runAuthority: string | null;
-  /** A wallet used here before is reconnecting: do not flash the connect screen. */
+  /** A wallet used here before is reconnecting by itself: do not flash the connect screen. */
   reconnecting: boolean;
-  /** The last connection attempt never finished (popup closed, wallet missing or locked). */
-  connectStalled: boolean;
-  /** Abandon a hanging connection attempt and forget the remembered wallet. */
+  /** The wallet the page is waiting for, and why; null when none is connecting. */
+  connectWait: ConnectWait | null;
+  /** Why the visitor's last connection attempt failed, in one sentence; null when it did not. */
+  connectError: string | null;
+  dismissConnectError: () => void;
+  /** Stop waiting for the wallet and forget the choice: the button picks a wallet again. */
   cancelConnect: () => void;
 }
 
-/** How long a connection attempt may hang before the page stops waiting for it. */
-const CONNECT_TIMEOUT_MS = 8000;
+/**
+ * How long a wallet remembered from an earlier visit may take to reconnect by
+ * itself (silently, without a window) before the band pages show the connect
+ * screen. Only this silent reconnect is given up on, and only by no longer
+ * waiting for it: a wallet the visitor picked waits for them as long as they
+ * take to unlock it and approve, and is cancelled only by the visitor.
+ */
+const RECONNECT_WAIT_MS = 6000;
+/** Where wallet-adapter remembers the chosen wallet (WalletProvider's localStorageKey). */
+const WALLET_KEY = "walletName";
+/** Android's Mobile Wallet Adapter (@solana-mobile/wallet-adapter-mobile): it reconnects from its cached authorization. */
+const MOBILE_WALLET_ADAPTER = "Mobile Wallet Adapter";
+/** Errors a wallet raises while connecting (signing errors are shown where the signing happens). */
+const CONNECT_ERRORS = new Set(["WalletConnectionError", "WalletNotReadyError", "WalletAccountError", "WalletPublicKeyError", "WalletWindowClosedError", "WalletWindowBlockedError", "WalletTimeoutError", "WalletLoadError", "WalletConfigError"]);
+
+/** A failed connection in one sentence: Phantom answers a closed or declined popup with code 4001 "User rejected the request." */
+function connectProblem(wallet: string, e: WalletError): string {
+  const cause = (e.error ?? {}) as { code?: number; message?: string };
+  const said = [e.message, cause.message].filter(Boolean).join(" ");
+  if (cause.code === 4001 || e.name === "WalletWindowClosedError" || /reject|declin|denied|cancel|closed/i.test(said))
+    return `${wallet} did not connect: the request was declined or its window was closed. Try again when you are ready.`;
+  if (e.name === "WalletNotReadyError") return `${wallet} is not installed in this browser.`;
+  if (e.name === "WalletWindowBlockedError") return `The browser blocked ${wallet}'s window: allow pop-ups for this site, then try again.`;
+  return `${wallet} did not connect${said ? `: ${said.slice(0, 100)}` : "."} Try again, or choose another wallet.`;
+}
 
 const Ctx = createContext<BandSession | null>(null);
 const GUEST_KEY = "greenroom.guest";
 
 export function BandSessionProvider({ children }: { children: ReactNode }) {
-  const { publicKey, wallet: remembered, connecting, disconnect, select } = useWallet();
-  // auto-connect takes a moment after load; give a remembered wallet that long
-  const [grace, setGrace] = useState(true);
-  useEffect(() => {
-    const t = setTimeout(() => setGrace(false), 2500);
-    return () => clearTimeout(t);
-  }, []);
+  const { publicKey, wallet: chosen, connecting, select } = useWallet();
+  const chosenName = chosen?.adapter.name ?? null;
 
-  // A connection attempt that never resolves (the wallet's popup was closed or
-  // blocked, the wallet is locked or not installed, the page is not secure)
-  // must not hold the page hostage: after a few seconds stop waiting, forget
-  // the remembered wallet so auto-connect does not retry it, and show the
-  // connect screen again with a note.
-  const [connectStalled, setConnectStalled] = useState(false);
-  const cancelConnect = useCallback(() => {
-    setConnectStalled(true);
-    setGrace(false);
-    void disconnect().catch(() => undefined);
-    select(null);
+  // A wallet remembered from an earlier visit reconnects by itself once the page runs (wallet-adapter's
+  // autoConnect: silent, a trusted wallet answers without a window). Meanwhile the band pages say
+  // "Reconnecting" instead of showing the connect screen; the static page hides its connect screen until
+  // React takes over (layout.tsx). The page stops waiting when the wallet answers, when the visitor picks a
+  // wallet, or after a few seconds; the attempt itself is left to the wallet.
+  // (the ref is what the effects read: the first render's effects run before the state below catches up)
+  const remembered = useRef<string | null>(null);
+  const restoringNow = useRef(false);
+  const [restoring, setRestoring] = useState(false);
+  const stopRestoring = useCallback(() => {
+    restoringNow.current = false;
+    setRestoring(false);
+  }, []);
+  useLayoutEffect(() => {
     try {
-      window.localStorage.removeItem("walletName");
+      remembered.current = JSON.parse(window.localStorage.getItem(WALLET_KEY) ?? "null") as string | null;
     } catch {
-      /* storage blocked */
+      /* storage blocked: nothing remembered */
     }
-  }, [disconnect, select]);
-  useEffect(() => {
-    if (!connecting) return;
-    setConnectStalled(false);
-    const t = setTimeout(cancelConnect, CONNECT_TIMEOUT_MS);
+    restoringNow.current = !!remembered.current;
+    setRestoring(restoringNow.current);
+    document.documentElement.removeAttribute("data-wallet-remembered");
+    const t = setTimeout(stopRestoring, RECONNECT_WAIT_MS);
     return () => clearTimeout(t);
-  }, [connecting, cancelConnect]);
+  }, [stopRestoring]);
+
+  // Every change of wallet after the page settled on one is the visitor's own choice (the modal, Cancel,
+  // Disconnect, a failed attempt); a remembered wallet that registers a moment late is not.
+  const picked = useRef(false);
+  const lastName = useRef<string | null | undefined>(undefined);
   useEffect(() => {
-    if (publicKey) setConnectStalled(false);
+    const was = lastName.current;
+    lastName.current = chosenName;
+    if (was === undefined || was === chosenName) return;
+    if (was === null && !picked.current && chosenName === remembered.current) return;
+    picked.current = true;
+    stopRestoring();
+  }, [chosenName, stopRestoring]);
+  // a remembered wallet that opens by link (Phantom or Solflare in Safari on a phone) needs a tap: it does not reconnect by itself
+  const needsTap = chosen?.readyState === WalletReadyState.Loadable && chosenName !== MOBILE_WALLET_ADAPTER;
+  useEffect(() => {
+    if (publicKey || needsTap) stopRestoring();
+  }, [publicKey, needsTap, stopRestoring]);
+
+  // What the wallet is doing: reconnecting by itself, or waiting for the visitor to unlock it and approve.
+  // Nothing here cancels a wallet the visitor asked: only their Cancel does.
+  const attempt = useRef<ConnectWait | null>(null);
+  const [connectWait, setConnectWait] = useState<ConnectWait | null>(null);
+  const [connectError, setConnectError] = useState<string | null>(null);
+  useEffect(() => {
+    if (connecting && chosenName) {
+      if (attempt.current?.wallet === chosenName) return;
+      attempt.current = { wallet: chosenName, how: restoringNow.current && !picked.current && chosenName === remembered.current ? "silent" : "asked" };
+      if (attempt.current.how === "asked") setConnectError(null);
+      setConnectWait(attempt.current);
+    } else if (attempt.current) {
+      if (attempt.current.how === "silent") stopRestoring();
+      attempt.current = null;
+      setConnectWait(null);
+    }
+  }, [connecting, chosenName, stopRestoring]);
+  // A wallet that says no (Phantom's popup closed or declined: 4001) has already been let go by wallet-adapter
+  // and the button is usable again; say why in a sentence. A silent reconnect that fails is not news.
+  useEffect(() => {
+    const adapter = chosen?.adapter;
+    if (!adapter) return;
+    const onError = (e: WalletError) => {
+      if (!CONNECT_ERRORS.has(e.name)) return;
+      const silent = attempt.current ? attempt.current.how === "silent" : restoringNow.current && !picked.current && adapter.name === remembered.current;
+      if (silent) return;
+      setConnectError(connectProblem(adapter.name, e));
+      takeConnectIntent(); // the click that asked is spent: a later connect stays where it happens
+    };
+    adapter.on("error", onError);
+    return () => {
+      adapter.off("error", onError);
+    };
+  }, [chosen?.adapter]);
+  useEffect(() => {
+    if (publicKey) setConnectError(null);
   }, [publicKey]);
-  // A wallet listed for download (Backpack, OKX, Jupiter when not installed): choosing it opens its
-  // download page at once, and the choice is forgotten so the button reads "Connect wallet" again.
-  // One remembered from an earlier visit is forgotten quietly, after the moment an installed wallet
-  // takes to register and replace the listing.
-  const loadedWith = useRef(remembered?.adapter.name ?? null);
+  const dismissConnectError = useCallback(() => setConnectError(null), []);
+
+  // The visitor's way out of a wallet that does not answer (locked, its window lost or never shown): forget the
+  // choice, so the button reads "Connect wallet" and any wallet can be picked again.
+  const cancelConnect = useCallback(() => {
+    picked.current = true;
+    stopRestoring();
+    setConnectError(null);
+    takeConnectIntent();
+    select(null);
+  }, [select, stopRestoring]);
+
+  // A wallet listed for download (Backpack, OKX, Jupiter, or Phantom when not installed): choosing it opens its
+  // download page at once, and the choice is forgotten so the button reads "Connect wallet" again. One remembered
+  // from an earlier visit is forgotten quietly, once the page stops waiting for it: an extension can register a
+  // moment late, and Phantom's own entry is replaced by the Phantom that registers through the Wallet Standard.
   useEffect(() => {
-    if (remembered?.readyState !== WalletReadyState.NotDetected) return;
-    const chosenNow = remembered.adapter.name !== loadedWith.current;
-    loadedWith.current = null;
-    if (chosenNow) window.open(remembered.adapter.url, "_blank", "noopener");
-    const t = setTimeout(
-      () => {
-        select(null);
-        try {
-          window.localStorage.removeItem("walletName");
-        } catch {
-          /* storage blocked */
-        }
-      },
-      chosenNow ? 0 : 1500,
-    );
-    return () => clearTimeout(t);
-  }, [remembered, select]);
+    if (chosen?.readyState !== WalletReadyState.NotDetected) return;
+    if (picked.current) window.open(chosen.adapter.url, "_blank", "noopener");
+    else if (restoringNow.current) return;
+    select(null);
+  }, [chosen, restoring, select]);
   const wallet = publicKey?.toBase58() ?? null;
   const [guest, setGuestState] = useState(false);
-  const [profile, setProfile] = useState<BandAccount | null | undefined>(undefined);
-  const [venue, setVenue] = useState<VenueAccount | null | undefined>(undefined);
+  // the profiles of the wallet they were read for: after an account switch in the wallet the old ones never show
+  const [loaded, setLoaded] = useState<{ wallet: string; profile: BandAccount | null; venue: VenueAccount | null } | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
   const [runAuthority, setRunAuthority] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
@@ -139,11 +222,7 @@ export function BandSessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let alive = true;
     let retry: ReturnType<typeof setTimeout> | undefined;
-    if (!publicKey) {
-      setProfile(undefined);
-      setVenue(undefined);
-      return;
-    }
+    if (!publicKey) return;
     // The Anchor client loads in the browser only: its CommonJS build cannot be
     // evaluated while the shell renders on the server.
     import("@/lib/greenroom")
@@ -153,8 +232,7 @@ export function BandSessionProvider({ children }: { children: ReactNode }) {
       .then(([p, v]) => {
         if (!alive) return;
         // a wallet is a band, a venue, or new (both null): set together so pages never see a half answer
-        setVenue(v);
-        setProfile(p);
+        setLoaded({ wallet: publicKey.toBase58(), profile: p, venue: v });
         setProfileError(null);
       })
       .catch((e) => {
@@ -171,15 +249,16 @@ export function BandSessionProvider({ children }: { children: ReactNode }) {
 
   // A different wallet starts from scratch.
   useEffect(() => {
-    setProfile(undefined);
-    setVenue(undefined);
     setProfileError(null);
   }, [publicKey]);
+  const mine = !!wallet && loaded?.wallet === wallet;
+  const profile = mine ? loaded.profile : undefined;
+  const venue = mine ? loaded.venue : undefined;
 
   // the demo band and the wallet's own band never mix: the demo wins while it is open
   const authority = guest ? runAuthority : wallet;
   return (
-    <Ctx.Provider value={{ wallet, guest, setGuest, authority, profile, profileError, venue, refreshProfile: () => setTick((n) => n + 1), runAuthority, reconnecting: !wallet && !connectStalled && (connecting || (grace && !!remembered && remembered.readyState !== WalletReadyState.NotDetected)), connectStalled, cancelConnect }}>
+    <Ctx.Provider value={{ wallet, guest, setGuest, authority, profile, profileError, venue, refreshProfile: () => setTick((n) => n + 1), runAuthority, reconnecting: !wallet && restoring, connectWait, connectError, dismissConnectError, cancelConnect }}>
       {children}
     </Ctx.Provider>
   );
@@ -199,10 +278,18 @@ export function useBandSession(): BandSession {
 /** Shown while a remembered wallet reconnects; never a dead end. */
 export function Reconnecting() {
   const { cancelConnect } = useBandSession();
+  const { setVisible } = useWalletModal();
   return (
     <div className="card" style={{ maxWidth: 520 }}>
       <p className="muted">Reconnecting your wallet… If your wallet asks you to approve or unlock, do that now.</p>
-      <button className="btn outline" style={{ marginTop: 12 }} onClick={cancelConnect}>
+      <button
+        className="btn outline"
+        style={{ marginTop: 12 }}
+        onClick={() => {
+          cancelConnect();
+          setVisible(true);
+        }}
+      >
         Cancel and choose a wallet
       </button>
     </div>

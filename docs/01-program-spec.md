@@ -66,7 +66,7 @@ Settlement dust rule: a share that would leave its recipient below the rent-exem
 
 ## Test coverage
 
-`tests/greenroom.ts` runs every instruction on a local validator: happy paths for all 11, and error paths for text length, zero capacity, wrong tour id, inverted dates, bad split, capacity above venue, deadline after date, zero threshold, wrong signer on accept/reject/add_payee, quantity 0 and 11, sold out, double accept, early crank, late purchase, payee mismatch, settle before date, settle on a cancelled show, and double refund.
+`tests/greenroom.ts` runs every instruction on a local validator in 15 tests: happy paths for all 12, the settlement dust rule (a venue wallet at zero balance gets nothing and its share goes to the band), a rename that keeps the track record, and error paths for text length, zero capacity, wrong tour id, inverted dates, bad split, capacity above venue, deadline after date, zero threshold, wrong signer on accept/reject/add_payee/rename_band, quantity 0 and 11, sold out, double accept, early crank, late purchase, payee mismatch, settle before date, settle on a cancelled show, and double refund.
 
 ## Demo timing
 

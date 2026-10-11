@@ -1,5 +1,6 @@
 import { LAMPORTS_PER_SOL, PublicKey, SystemProgram, Transaction } from "@solana/web3.js";
-import { connection, type WalletLike } from "./greenroom";
+import { APP_REGION } from "./config";
+import { connection, fetchShowsAtVenue, readProgram, stateName, venuePda, type VenueAccount, type WalletLike } from "./greenroom";
 import { totalEuro, type Scale } from "./money";
 import type { RunShow } from "./run";
 
@@ -24,6 +25,25 @@ export function payouts(shows: RunShow[], who: "band" | "venue", scale: Scale): 
       const bps = who === "venue" ? venueBps : 10_000 - venueBps - payeeBps;
       const money = s.ticketsSold * (s.ticketPriceLamports ?? 0);
       return { show: s.show, city: s.city, venueName: s.venueName, date: s.date, euro: totalEuro((money * bps) / 10_000, scale), pct: bps / 100 };
+    })
+    .sort((a, b) => b.date - a.date);
+}
+
+/**
+ * What a venue wallet was paid: its settled shows, read from chain. A show's
+ * money scale follows the tour that booked it (the dashboard's or the agents').
+ */
+export async function venuePayouts(authority: PublicKey, venue: VenueAccount): Promise<Payout[]> {
+  const shows = (await fetchShowsAtVenue(venuePda(authority))).filter((s) => stateName(s.account.state) === "settled");
+  if (!shows.length) return [];
+  const tours = await readProgram().account.tour.fetchMultiple(shows.map((s) => s.account.tour));
+  const region = new Map(shows.map((s, i) => [s.publicKey.toBase58(), tours[i]?.region]));
+  return shows
+    .map((s) => {
+      const a = s.account;
+      const scale: Scale = region.get(s.publicKey.toBase58()) === APP_REGION ? "app" : "agents";
+      const money = a.ticketsSold * Number(a.ticketPriceLamports);
+      return { show: s.publicKey.toBase58(), city: venue.city, venueName: venue.name, date: Number(a.date), euro: totalEuro((money * a.venueBps) / 10_000, scale), pct: a.venueBps / 100 };
     })
     .sort((a, b) => b.date - a.date);
 }

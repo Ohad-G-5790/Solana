@@ -8,7 +8,7 @@ import { useCurrency, useMoney } from "./Currency";
 import { useVenueDemo } from "./useVenueDemo";
 import { CLUSTER, explorerUrl } from "@/lib/config";
 import { fetchLiveTour } from "@/lib/chain-live";
-import { KEEP_SOL, parseAddress, payouts, type Payout } from "@/lib/funds";
+import { KEEP_SOL, parseAddress, payouts, venuePayouts, type Payout } from "@/lib/funds";
 import { getRun } from "@/lib/run";
 
 /**
@@ -19,6 +19,7 @@ import { getRun } from "@/lib/run";
  */
 export function Funds({ mode }: { mode: "band-demo" | "venue-demo" | "wallet" }) {
   const fmt = useMoney();
+  const { rates, currency } = useCurrency();
   const session = useBandSession();
   const venueDemo = useVenueDemo(mode === "venue-demo");
   const [list, setList] = useState<Payout[] | null>(null);
@@ -35,9 +36,12 @@ export function Funds({ mode }: { mode: "band-demo" | "venue-demo" | "wallet" })
       });
     } else if (mode === "wallet" && session.wallet) {
       setOwner(session.profile?.name ?? session.venue?.name ?? "Your wallet");
-      void fetchLiveTour(session.wallet)
-        .then((t) => alive && setList(t ? payouts(t.shows, "band", t.inApp ? "app" : "agents") : []))
-        .catch(() => alive && setList([]));
+      // a venue wallet is paid the venue's share of its shows; a band wallet its tour's band share
+      const venue = session.venue;
+      const read = venue
+        ? import("@solana/web3.js").then(({ PublicKey }) => venuePayouts(new PublicKey(session.wallet!), venue))
+        : fetchLiveTour(session.wallet).then((t) => (t ? payouts(t.shows, "band", t.inApp ? "app" : "agents") : []));
+      void read.then((l) => alive && setList(l)).catch(() => alive && setList([]));
       void import("@/lib/greenroom").then(async ({ balanceLamports }) => {
         const { PublicKey } = await import("@solana/web3.js");
         const b = await balanceLamports(new PublicKey(session.wallet!)).catch(() => null);
@@ -57,7 +61,7 @@ export function Funds({ mode }: { mode: "band-demo" | "venue-demo" | "wallet" })
 
   const paid = (list ?? []).reduce((n, p) => n + p.euro, 0);
   return (
-    <div style={{ maxWidth: 980 }}>
+    <div>
       <span className="eyebrow">{owner || " "}</span>
       <h1>Funds</h1>
       <p className="muted" style={{ maxWidth: 760 }}>
@@ -70,22 +74,36 @@ export function Funds({ mode }: { mode: "band-demo" | "venue-demo" | "wallet" })
           <div className="stat">
             <div className="label">In your wallet</div>
             <div className="value">{balance === null ? "…" : `${(balance / LAMPORTS_PER_SOL).toLocaleString("en", { maximumFractionDigits: 4 })} SOL`}</div>
-            <div className="micro muted">devnet play money</div>
+            <div className="micro muted">
+              {/* SOL is what the wallet holds; the picked currency is what it is worth */}
+              {balance !== null && rates && currency !== "SOL" ? `≈ ${fmt((balance / LAMPORTS_PER_SOL) * rates.sol)} · ` : ""}devnet play money
+            </div>
           </div>
         ) : (
           <div className="stat">
             <div className="label">Available</div>
             <div className="value">{list ? fmt(paid) : "…"}</div>
-            <div className="micro muted">paid out at settlement</div>
+            <div className="micro muted">paid out at settlement, ready to withdraw</div>
           </div>
         )}
-        <div className="stat">
-          <div className="label">Paid out so far</div>
-          <div className="value">{list ? fmt(paid) : "…"}</div>
-          <div className="micro muted">
-            {list ? `${list.length} played show${list.length === 1 ? "" : "s"}` : "reading the shows"}
+        {mode === "wallet" ? (
+          <div className="stat">
+            <div className="label">Paid out so far</div>
+            <div className="value">{list ? fmt(paid) : "…"}</div>
+            <div className="micro muted">
+              {list ? `${list.length} played show${list.length === 1 ? "" : "s"}` : "reading the shows"}
+            </div>
           </div>
-        </div>
+        ) : (
+          // the demo's money is all paid out already: the second number says where the last of it came from
+          <div className="stat">
+            <div className="label">Last payout</div>
+            <div className="value">{list ? (list[0] ? fmt(list[0].euro) : "–") : "…"}</div>
+            <div className="micro muted">
+              {list ? (list[0] ? `${list[0].city}${list[0].venueName ? ` · ${list[0].venueName}` : ""} · ${list.length} played show${list.length === 1 ? "" : "s"}` : "no show played yet") : "reading the shows"}
+            </div>
+          </div>
+        )}
       </div>
 
       <h2 style={{ margin: "24px 0 10px" }}>Payouts</h2>

@@ -7,12 +7,12 @@ import { useBandSession } from "@/components/BandSession";
 import { useMoney } from "@/components/Currency";
 import { RegisterBand } from "@/components/Connect";
 import { WalletPanel } from "@/components/WalletPanel";
-import { Feed } from "@/components/Feed";
+import { Feed, showsFeed } from "@/components/Feed";
 import { loadStory } from "@/lib/story";
 import { fetchLiveTour, recentShowAccounts } from "@/lib/chain-live";
 import { DriveNote, Itinerary, type ItineraryStop } from "@/components/Itinerary";
 import { RouteMap, type MapStop } from "@/components/RouteMap";
-import { HealthBadge, ShowCard } from "@/components/ShowCard";
+import { HealthBadge, ShowCard, until } from "@/components/ShowCard";
 import { pendingItems, type ApprovalsView, type ApprovalView } from "@/lib/approvals";
 import { CLUSTER, explorerUrl, POLL_MS, DEMO_DAY_SEC, FANS_PER_TICKET } from "@/lib/config";
 import { isRateLimit } from "@/lib/rpc";
@@ -318,7 +318,14 @@ export function Dashboard({ demo = false }: { demo?: boolean }) {
     href: `/show?address=${v.run.show}`,
     right: <HealthBadge health={v.health} />,
     // a band's own tour: each stop carries its progress, so the page needs no second list of shows
-    detail: `${fans(v.sold)} of ${fans(v.capacity)} fans · ${v.status}${v.run.replaces ? " · smaller room, same night" : ""}`,
+    detail: [
+      `${fans(v.sold)} of ${fans(v.capacity)} fans · ${v.status}`,
+      // the one date that decides a show: when ticket sales close (then when it is played)
+      v.state === "onSale" ? until("sales close", v.deadline, now) : v.state === "confirmed" ? until("show", v.date, now) : "",
+      v.run.replaces ? "smaller room, same night" : "",
+    ]
+      .filter(Boolean)
+      .join(" · "),
   }));
   const waitingRoute = views.length === 0 && routeItem && !routeItem.decision && routeItem.request.payload.step === "route" ? routeItem.request.payload : null;
 
@@ -488,6 +495,10 @@ export function Dashboard({ demo = false }: { demo?: boolean }) {
           shows={run.shows.map((s) => s.show)}
           cityOf={Object.fromEntries(run.shows.map((s) => [s.show, s.city]))}
           inFans={inFans}
+          fallback={showsFeed(
+            views.map((v) => ({ show: v.run.show, state: v.state, ticketsSold: v.sold })),
+            inFans,
+          )}
           empty={sold > 0 ? "The step-by-step story is still loading from devnet; each stop above shows where it stands." : "Your shows are booked; nothing else has happened yet."}
         />
       ) : (

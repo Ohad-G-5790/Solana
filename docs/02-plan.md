@@ -23,10 +23,10 @@ greenroom/   (repository root)
 | When | Milestone | Done means |
 |---|---|---|
 | Oct 8 night | M0 toolchain + scaffold | Anchor 1.2.1 builds and tests on this machine; repo initialised; CI-less but one-command setup script |
-| Oct 9 | M1 program | All 11 instructions, state machine, events, errors; mocha tests for the happy path and every error path; deployed to devnet |
+| Oct 9 | M1 program | All 11 instructions, state machine, events, errors; mocha tests for the happy path and every error path; deployed to devnet (a 12th, `rename_band`, followed, with a devnet upgrade on Oct 11) |
 | Oct 9 | M2 world | `data/venues.json` real venues; 100 bands; 100 crew profiles per city; fan population per city; deterministic generator |
 | Oct 10 | M3 agents | Band agent plans a route from venue offers; venue agents accept/decline using on-chain track record; fan agents buy; crank confirms/cancels/refunds/settles; crew agents pitch on confirmed shows; whole run on localnet in one command; Claude API brain with heuristic fallback |
-| Oct 10-11 | M4 dashboard | Route map, show cards with threshold progress, live agent feed, wallet buy/refund, band track record page; design per DESIGN.md; deployed (GitHub Pages static export) against devnet |
+| Oct 10-11 | M4 dashboard | Route map, show cards with threshold progress, live agent feed, wallet buy/refund, band track record page; design per DESIGN.md; deployed as a static export against devnet (greenroomtours.com on Cloudflare, mirrored on GitHub Pages) |
 | Oct 11 | M5 QA + docs | QA bot overall ≥ 8.5 or loop 5 reached; README quick start; architecture doc; demo script; submission copy |
 | Oct 12 | M6 submission | Videos recorded by the owner; GitHub public; Colosseum form filled |
 
@@ -43,4 +43,4 @@ greenroom/   (repository root)
 
 - No API key at kickoff: Anthropic's terms do not allow an app's agents to run on a Claude.ai subscription, so the Claude brain uses a Console API key when present and the heuristic brain otherwise; the hosted demo replays a recorded negotiation and reads live on-chain state.
 - Devnet airdrops are rate-limited: fund one treasury wallet via the faucet, and let it pay for simulated fans (`buy_ticket` separates payer from beneficiary).
-- Windows: no LiteSVM/Surfpool; tests use `anchor test --validator legacy`. Workspace members are listed explicitly.
+- Windows: no LiteSVM/Surfpool, the Agave 4.x `solana-test-validator` cannot unpack its genesis archive, and `anchor test` cannot spawn yarn/npm. Tests run through `scripts/test-program.mjs` on a Solana 1.18 validator (`scripts/local-validator.mjs`), with the program built for SBPF v0. Workspace members are listed explicitly.

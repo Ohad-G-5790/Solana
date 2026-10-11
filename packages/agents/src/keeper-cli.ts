@@ -26,7 +26,7 @@ const stats = await runKeeper({
   payer: readKeypairFile(walletPath),
   minutes: num("minutes", "7", 0, 60),
   fansPerCity: num("fans", "10", 0, 60),
-  registerVenues: num("register", "40", 0, 136),
+  registerVenues: num("register", "40", 0, 400),
 });
 console.log(JSON.stringify(stats));
 // a run in which nothing worked (RPC down, wrong program) should fail the scheduled job

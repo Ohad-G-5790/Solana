@@ -24,7 +24,7 @@ export function Recommendation({ title, lead, items, more, action }: { title: st
           </li>
         ))}
       </ol>
-      {more ? <p className="micro muted">and {more} more in the list below</p> : null}
+      {more ? <p className="micro muted">and {more} more in the full list</p> : null}
       {action ? <div className="row recommend-actions">{action}</div> : null}
     </div>
   );

@@ -1,4 +1,4 @@
-export type CountryCode = "DE" | "AT" | "FR" | "PL" | "CZ";
+export type CountryCode = "DE" | "AT" | "FR" | "PL" | "CZ" | "BE" | "NL" | "CH" | "SK" | "HU" | "IT" | "SI" | "ES" | "DK";
 
 export type Genre =
   | "rock"
@@ -29,6 +29,8 @@ export interface City {
   lat: number;
   lng: number;
   population?: number;
+  /** Added in a later wave of countries: generated after the first wave, so earlier keys never change. */
+  wave?: number;
 }
 
 export interface Venue {
@@ -39,13 +41,16 @@ export interface Venue {
   capacity: number;
   lat: number;
   lng: number;
-  geo_precision?: "venue" | "city";
+  /** venue: OpenStreetMap; city: the city centre; approx: typed from model knowledge, roughly at the venue. */
+  geo_precision?: "venue" | "city" | "approx";
   genres: Genre[];
   website?: string;
   notes?: string;
   source?: string;
   /** 32-byte hex seed used to derive the venue agent's wallet deterministically. */
   seed: string;
+  /** Added in a later wave of countries (see City.wave). */
+  wave?: number;
 }
 
 export interface VenueFile {

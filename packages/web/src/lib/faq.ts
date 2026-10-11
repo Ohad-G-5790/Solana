@@ -24,7 +24,7 @@ export const FAQ_GROUPS: { title: string; items: Faq[] }[] = [
       {
         id: "who-is-it-for",
         q: "Who is Greenroom for?",
-        a: "Independent and emerging bands and artists who book their own tours, their managers, and the clubs and venues that host them. Booking agencies can use it to run many tours at once. The demo covers venues in Germany, Austria, France, Poland and Czechia.",
+        a: "Independent and emerging bands and artists who book their own tours, their managers, and the clubs and venues that host them. Booking agencies can use it to run many tours at once. The demo covers venues in Germany, Austria, France, Poland, Czechia, Belgium, the Netherlands, Switzerland, Slovakia, Hungary, Italy, Slovenia, Spain and Denmark.",
       },
       {
         id: "follow",

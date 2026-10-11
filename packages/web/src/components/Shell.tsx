@@ -154,6 +154,12 @@ export function Shell({ children }: { children: ReactNode }) {
     }
   }, [session, demo, landing, path, router]);
 
+  // on a phone the menu is one row that scrolls sideways: keep the current page in view
+  useEffect(() => {
+    const a = document.querySelector<HTMLElement>(".nav a.active");
+    if (a && window.innerWidth <= 560) a.scrollIntoView({ inline: "center", block: "nearest" });
+  }, [path]);
+
   const leaveDemo = () => {
     session.setGuest(false);
     router.push(session.wallet ? "/dashboard" : "/");
@@ -186,7 +192,8 @@ export function Shell({ children }: { children: ReactNode }) {
   // a wallet that is a venue (and not a band) goes to its venue page instead
   const isVenue = !demo && !!session.wallet && session.profile === null && !!session.venue;
   const needsSetup = !demo && !!session.wallet && session.profile === null && session.venue === null && bandPage && !otherBand;
-  const toVenue = isVenue && bandPage && !otherBand;
+  // Funds is for venues too
+  const toVenue = isVenue && bandPage && !otherBand && path !== "/funds";
   useEffect(() => {
     if (needsSetup) router.replace(SETUP);
     else if (toVenue) router.replace(VENUE);
@@ -217,11 +224,12 @@ export function Shell({ children }: { children: ReactNode }) {
             {/* the email sign-up is the page's first ask: in the bar on every public page until this browser has signed up */}
             {SIGNUP_URL && !signedUp ? (
               landing ? (
-                <a href="#join" className="btn primary small">
+                <a href="#join" className="btn primary small hide-phone">
                   Get updates
                 </a>
               ) : (
-                <Link href="/#join" className="btn primary small">
+                // with a wallet, "Your dashboard" needs the room on a phone; the page's foot has the sign-up
+                <Link href="/#join" className={`btn primary small ${session.wallet ? "hide-phone" : ""}`}>
                   Get updates
                 </Link>
               )
@@ -230,9 +238,12 @@ export function Shell({ children }: { children: ReactNode }) {
               <Link href="/dashboard" className={`btn small ${SIGNUP_URL && !signedUp ? "outline" : "primary"}`}>
                 Your dashboard
               </Link>
-            ) : session.reconnecting || bandPage ? null : (
-              // a band page shows the connect screen with its own button: one call to action at a time
+            ) : session.reconnecting || bandPage ? null : landing ? (
+              // the main page's connect opens the dashboard; on a public tool (venues, planner, FAQ) the visitor stays where they are
               <ConnectAndGo>Connect wallet</ConnectAndGo>
+            ) : (
+              // a band page shows the connect screen with its own button: one call to action at a time
+              <WalletButton>Connect wallet</WalletButton>
             )}
           </div>
         </header>
@@ -250,7 +261,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const navItems = venueDemo
     ? VENUE_DEMO_NAV
     : (path === SETUP ? [] : session.venue && !demo ? [{ href: VENUE, label: "Your venue", icon: ICONS.venue }, ...bandNav(dashboard)] : bandNav(dashboard)).filter((n) => {
-        if (venueOnly && (n.href === dashboard || BAND_PAGES.includes(n.href))) return false;
+        if (venueOnly && n.href !== "/funds" && (n.href === dashboard || BAND_PAGES.includes(n.href))) return false;
         if (n.href === "/approvals") return bandDemo || ownRun || waiting > 0 || path === "/approvals";
         return true;
       });
@@ -322,7 +333,7 @@ export function Shell({ children }: { children: ReactNode }) {
         {/* the planner has its own wallet button in the demo: one call to action at a time */}
         {demo && !path.startsWith("/tour") ? <ConnectBanner kind={venueDemo ? "venue" : "band"} /> : null}
         {/* the email sign-up, in the demos and with a wallet alike (not while planning a tour or setting up: one task at a time) */}
-        {path.startsWith("/tour") || path === SETUP || path === "/agents/new" || path === `${VENUE_DEMO}/agent` ? null : <DemoNotice />}
+        {demo && !(path.startsWith("/tour") || path === "/agents/new" || path === `${VENUE_DEMO}/agent`) ? <DemoNotice /> : null}
         {demo ? null : (
           <div className="topbar">
             <div className="status">
@@ -341,6 +352,7 @@ export function Shell({ children }: { children: ReactNode }) {
             </div>
           </div>
         )}
+        {!demo && !(path.startsWith("/tour") || path === SETUP || path === "/agents/new") ? <DemoNotice /> : null}
         {needsSetup ? <p className="muted">Opening your setup…</p> : toVenue ? <p className="muted">Opening your venue…</p> : children}
       </main>
     </div>

@@ -10,6 +10,7 @@ import { DriveNote, Itinerary, type ItineraryStop } from "@/components/Itinerary
 import { Recommendation } from "@/components/Recommendation";
 import { RouteMap, type MapStop } from "@/components/RouteMap";
 import { KIND_LABEL } from "@/components/Approvals";
+import { plain } from "@/components/Feed";
 import { bookReplacements, COUNTRIES, MAX_TICKETS, MIN_TICKETS, PLATFORM_FEE, registeredVenues, type ReplacementPick } from "@/lib/book";
 import { fetchLiveTour } from "@/lib/chain-live";
 import { explorerUrl, FANS_PER_TICKET } from "@/lib/config";
@@ -277,7 +278,7 @@ export default function ReorganizePage() {
                               {o.kind === "nearby-city" ? ` · ${fromOld.km} km from ${d.date.city}` : ""}
                               {o.driveInKm > 0 ? ` · ${formatMinutes(o.driveInMinutes)} in from the previous show` : ""}
                             </span>
-                            <span className="micro muted">{o.reason}</span>
+                            <span className="micro muted">{plain(o.reason, fmt)}</span>
                           </label>
                         );
                       })}

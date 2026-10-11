@@ -207,8 +207,8 @@ export default function NewTourPage() {
       ) : null}
       {running && !demo ? (
         <p className="small muted" style={{ marginTop: 10 }}>
-          Your current tour still has shows selling. You can book another one; the dashboard then follows the new tour, and the current shows carry on by
-          themselves.
+          Your current tour still has shows selling. You can book another one: your dashboard then shows the new tour, and the current shows carry on
+          by themselves (each keeps its own show page).
         </p>
       ) : null}
       {partial && !plan ? (

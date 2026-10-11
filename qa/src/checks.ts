@@ -246,7 +246,8 @@ export const CHECKS: CheckDef[] = [
       const per = new Map<string, number>();
       for (const v of d.venues) per.set(v.city, (per.get(v.city) ?? 0) + 1);
       const short = d.cities.filter((c) => (per.get(c.name) ?? 0) < 2).map((c) => c.name);
-      const bad = d.venues.filter((v) => !(v.lat > 41 && v.lat < 56 && v.lng > -6 && v.lng < 25 && v.capacity > 50 && v.capacity < 20000));
+      // Europe from southern Spain to northern Denmark, from Bilbao to Košice
+      const bad = d.venues.filter((v) => !(v.lat > 36 && v.lat < 58 && v.lng > -10 && v.lng < 25 && v.capacity > 50 && v.capacity < 20000));
       const ok = short.length === 0 && bad.length === 0 && !!d.disclaimer && d.cities.length >= 30;
       return { ok, detail: `${d.cities.length} cities, ${d.venues.length} venues; short: ${short.join(",") || "none"}; out of range: ${bad.length}` };
     },

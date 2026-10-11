@@ -32,7 +32,7 @@ export default function AgentsPage() {
         <div className="cta" style={{ marginTop: 18 }}>
           <div>
             <h3>No agent yet</h3>
-            <p className="small muted">Pick who it works for, answer three questions, name it. It tries its first deals right away.</p>
+            <p className="small muted">Pick who it works for, answer three questions, name it. You see its first deals at once, then leave your email to get it live.</p>
           </div>
           <Link href="/agents/new" className="btn primary big">
             Create an agent

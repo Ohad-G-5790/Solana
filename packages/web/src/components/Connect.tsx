@@ -14,7 +14,7 @@ const GENRES = ["rock", "metal", "punk", "indie", "electronic", "hiphop", "jazz"
 
 /** First screen of the band pages when no wallet is connected. */
 export function ConnectScreen() {
-  const { setGuest, runAuthority, connectStalled } = useBandSession();
+  const { setGuest, runAuthority } = useBandSession();
   const path = usePathname();
   const router = useRouter();
   // the demo band can plan a tour too (booking it takes your own wallet): stay on the planner
@@ -34,12 +34,6 @@ export function ConnectScreen() {
           ? "Booking a tour takes your band's wallet: it signs the deals and receives the money. Connect it, or plan the tour as the demo band first: your agent's rules carry over, nothing is booked."
           : "Connect your band's wallet. It is your login and your signature: the dashboard shows your band, your tours and your money, and asks you before anything is booked."}
       </p>
-      {connectStalled ? (
-        <p className="small" style={{ marginTop: 16, color: "var(--warning)" }}>
-          The wallet did not finish connecting. Open your wallet extension, unlock it and approve the request, then try again. Make sure the address bar shows
-          https://.
-        </p>
-      ) : null}
       <div className="row" style={{ marginTop: 20 }}>
         <WalletButton>Connect wallet</WalletButton>
         {runAuthority ? (
