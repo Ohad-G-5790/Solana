@@ -4,7 +4,9 @@
   // Deploy command (default):        npx wrangler deploy
   // Keep NEXT_PUBLIC_BASE_PATH unset here: the site is served from the domain root.
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "greenroom",
+  // the Worker that serves greenroomtours.com is called "solana" in the Cloudflare dashboard:
+  // the name here must match it, or deploys go to (or fail on) another Worker
+  "name": "solana",
   "compatibility_date": "2026-01-01",
   "assets": {
     "directory": "./packages/web/out",

@@ -39,7 +39,7 @@ jobs:
             fi
             sleep 30
           done
-          echo "::error::greenroomtours.com did not deploy $GITHUB_SHA within 25 minutes (it serves '${live:-unknown}'). Check the build in Cloudflare: Workers & Pages → greenroom → Deployments."
+          echo "::error::greenroomtours.com did not deploy $GITHUB_SHA within 25 minutes (it serves '${live:-unknown}'). Check the build in Cloudflare: Workers & Pages → solana → Deployments."
           exit 1
       - name: The email sign-up and the platform fee are live
         run: |
