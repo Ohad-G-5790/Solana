@@ -228,17 +228,16 @@ export function Shell({ children }: { children: ReactNode }) {
               <span className="banner-detail">A real tour the agents booked on Solana {CLUSTER}. No wallet needed: look around freely.</span>
             </p>
             <div className="demo-actions">
-              <Link href={`${HOME}#signup`} className="btn primary small">
-                Get updates by email
-              </Link>
               <button className="btn outline small" onClick={leaveDemo}>
                 Leave demo
               </button>
             </div>
           </div>
-        ) : (
+        ) : null}
+        {/* the email sign-up, in the demo and with a wallet alike (not while planning a tour or setting up: one task at a time) */}
+        {path.startsWith("/tour") || path === SETUP ? null : <DemoNotice />}
+        {demo ? null : (
           <>
-            <DemoNotice />
             <div className="topbar">
               <div className="status">
                 <span className="net-badge">

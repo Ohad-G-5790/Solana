@@ -386,6 +386,8 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
       const h1 = (await page.locator("h1").first().textContent()) ?? "";
       // innerText applies CSS text-transform: an upper-cased address is a different address
       const button = await page.locator(".wallet-adapter-button-trigger").first().innerText();
+      // the email sign-up follows the visitor into the app
+      const appSignup = await page.locator(".demo-notice").getByLabel("Your email").filter({ visible: true }).count();
       await shot(page, "2-connected");
       // with a wallet connected the logo still leads to the main page, and back
       await page.locator(".sidebar .brand").click();
@@ -396,6 +398,7 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
       if (!panel.includes(ADDRESS.slice(0, 6))) return `the wallet panel does not show the connected address (${panel.slice(0, 80)})`;
       if (!/Son of a Pigeon/.test(h1)) return `the heading does not name the wallet's band (h1: ${h1})`;
       if (!button.includes(ADDRESS.slice(0, 4))) return `the wallet button changes the address's case ("${button}")`;
+      if (!appSignup) return "with a wallet connected there is no email sign-up on the dashboard";
       return null;
     });
 
@@ -700,6 +703,12 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
       const h1 = (await page.locator("h1").first().textContent()) ?? "";
       const banner = /live demo/i.test((await page.locator(".demo-banner").textContent().catch(() => "")) ?? "");
       const askWallet = await page.getByRole("button", { name: /connect wallet|select wallet/i }).filter({ visible: true }).count();
+      // the email sign-up is right there in the demo, on a phone too
+      const demoSignup = await page.locator(".demo-notice").getByLabel("Your email").filter({ visible: true }).count();
+      await page.setViewportSize({ width: 390, height: 844 });
+      const phoneSignup = await page.locator(".demo-notice").getByLabel("Your email").filter({ visible: true }).count();
+      await shot(page, "phone-demo");
+      await page.setViewportSize({ width: 1280, height: 900 });
       // the logo: back to the main page, and from there back into the demo
       await page.locator(".sidebar .brand").click();
       const home = await page.locator(".landing").waitFor({ timeout: 8000 }).then(() => true, () => false);
@@ -734,6 +743,7 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
       if (/booked by agents/i.test(h1)) return "Explore the demo band did not open the demo";
       if (!banner) return "the demo does not say it is a live demo";
       if (askWallet) return "the demo asks for a wallet";
+      if (!demoSignup || !phoneSignup) return `the demo has no email sign-up in view (desktop: ${demoSignup}, phone: ${phoneSignup})`;
       if (!home || !back) return `the logo does not lead back to the main page (landing: ${home}, way back: ${back})`;
       if (!venues) return "Venues does not lead from a country to a city to its rooms";
       if (!/route planner/i.test(planner)) return "the Route planner is not reachable without a wallet";
