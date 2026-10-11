@@ -1,9 +1,10 @@
 name: pages
 
-# Builds the dashboard as a static site and publishes it to GitHub Pages: at
-# the custom domain set in Settings → Pages (greenroomtours.com), or at
-# https://<owner>.github.io/<repo>/ without one. It reads live account state
-# from devnet and the bundled run in packages/web/public/demo.
+# Builds the dashboard as a static site and publishes it to GitHub Pages at
+# https://<owner>.github.io/<repo>/ (a mirror: greenroomtours.com is built and
+# served by Cloudflare from this repository, see wrangler.jsonc and
+# site-check.yml). It reads live account state from devnet and the bundled
+# run in packages/web/public/demo.
 on:
   push:
     branches: [main]
@@ -28,8 +29,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
-      # Where Pages serves the site: "" on a custom domain (greenroomtours.com),
-      # "/<repo>" on <owner>.github.io; the build follows the Pages settings.
+      # Where Pages serves the site: "/<repo>" on <owner>.github.io, "" if a
+      # custom domain is ever set in Settings → Pages; the build follows it.
       - id: pages
         uses: actions/configure-pages@v5
       - name: Build static dashboard

@@ -1,0 +1,49 @@
+name: site-check
+
+# Checks the live greenroomtours.com after every push to main. Cloudflare
+# builds and serves that domain from this repository on its own (Workers
+# Builds, see wrangler.jsonc), so this waits until the domain serves this
+# commit (the page's greenroom-build meta tag) and then checks what matters
+# most: the email sign-up, which sends to the Google Sheet, and the 10%
+# platform fee wallet in the booking code.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: site-check
+  cancel-in-progress: true
+
+jobs:
+  greenroomtours:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SITE: https://greenroomtours.com
+      SIGNUP_HOST: script.google.com
+      FEE_WALLET: ${{ vars.GREENROOM_PLATFORM_WALLET || 'VWmCwdcsueHfRemR2jKfxCvBTfzzr1R7aQpZrkN112a' }}
+    steps:
+      - name: Wait for greenroomtours.com to serve this commit
+        run: |
+          for try in $(seq 1 50); do
+            live=$(curl -fsSL -H 'Cache-Control: no-cache' "$SITE/?site-check=${GITHUB_RUN_ID}-${try}" | grep -oE 'name="greenroom-build" content="[^"]*"' | sed -E 's/.*content="([^"]*)"/\1/' || true)
+            if [ "$live" = "$GITHUB_SHA" ]; then echo "greenroomtours.com serves $GITHUB_SHA"; exit 0; fi
+            echo "greenroomtours.com serves build '${live:-unknown}', waiting for $GITHUB_SHA (try $try)"
+            sleep 30
+          done
+          echo "::error::greenroomtours.com did not deploy $GITHUB_SHA within 25 minutes (it serves '${live:-unknown}'). Check the build in Cloudflare: Workers & Pages → greenroom → Deployments."
+          exit 1
+      - name: The email sign-up and the platform fee are live
+        run: |
+          origin="$SITE"
+          chunks() { curl -fsSL "$origin$1" | grep -oE '/_next/static/chunks/[^"]+\.js' | sort -u; }
+          home=$(curl -fsSL "$origin/")
+          printf '%s' "$home" | grep -q 'aria-label="Your email"' || { echo "::error::no email field on $origin/"; exit 1; }
+          sends=""
+          for js in $(chunks /); do curl -fsSL "$origin$js" | grep -q "$SIGNUP_HOST" && { sends=1; break; }; done
+          [ -n "$sends" ] || { echo "::error::the main page's code does not send sign-ups to $SIGNUP_HOST"; exit 1; }
+          fee=""
+          for js in $(chunks /tour/new/); do curl -fsSL "$origin$js" | grep -q "$FEE_WALLET" && { fee=1; break; }; done
+          [ -n "$fee" ] || { echo "::error::the booking code on $origin/tour/new/ does not pay the 10% fee to $FEE_WALLET"; exit 1; }
+          echo "ok: $origin has the email sign-up (to the Google Sheet) and books shows with the 10% fee to $FEE_WALLET"

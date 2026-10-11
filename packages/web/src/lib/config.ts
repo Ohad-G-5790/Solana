@@ -22,15 +22,20 @@ export const SALES_SEC = 40 * 60;
  * Where the email sign-ups go: the Google Sheet's Apps Script web app
  * (scripts/signup-sheet.gs). A build can point it elsewhere with
  * NEXT_PUBLIC_SIGNUP_URL; only an explicitly empty value hides the forms.
+ * Cloudflare's own build of greenroomtours.com gets no NEXT_PUBLIC_*
+ * settings, so the production values are the defaults here.
  */
 export const SIGNUP_URL = process.env.NEXT_PUBLIC_SIGNUP_URL ?? "https://script.google.com/macros/s/AKfycbzA2vwWOATCPKEMqpTcOjjEcKwOm6aiWfSRMFGj7r7VIoSqpueM6YbcHJ_hPVHnkFlF/exec";
 export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 /**
  * Where the 10% platform fee of every booked show goes (a payee paid at
- * settlement). Set per build (repository variable GREENROOM_PLATFORM_WALLET);
- * without it the dashboard books shows without the fee and says nothing about one.
+ * settlement): Greenroom's wallet, the one the owner gave. A build can point
+ * it elsewhere with NEXT_PUBLIC_PLATFORM_WALLET (repository variable
+ * GREENROOM_PLATFORM_WALLET); only an explicitly empty value books shows
+ * without the fee. The default matters: Cloudflare's own build of
+ * greenroomtours.com gets no NEXT_PUBLIC_* settings.
  */
-export const PLATFORM_WALLET = process.env.NEXT_PUBLIC_PLATFORM_WALLET ?? "";
+export const PLATFORM_WALLET = process.env.NEXT_PUBLIC_PLATFORM_WALLET ?? "VWmCwdcsueHfRemR2jKfxCvBTfzzr1R7aQpZrkN112a";
 
 export function explorerUrl(kind: "address" | "tx", value: string): string {
   const base = `https://explorer.solana.com/${kind}/${value}`;
