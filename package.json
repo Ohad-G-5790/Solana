@@ -23,7 +23,8 @@
     "demo:devnet": "npm run demo -w @greenroom/agents -- --rpc https://api.devnet.solana.com",
     "qa:dry": "tsx qa/src/run.ts --no-loop",
     "qa:quick": "tsx qa/src/run.ts --no-loop --skip program-tests,agents-e2e",
-    "ui-bot": "tsx qa/src/ui-bot.ts --shots qa/reports/ui"
+    "ui-bot": "tsx qa/src/ui-bot.ts --shots qa/reports/ui",
+    "wallet-bot": "tsx qa/src/wallet-bot.ts"
   },
   "devDependencies": {
     "@anchor-lang/core": "^1.2.1",

@@ -157,10 +157,12 @@ media/promo/            five 30-second promo videos (motion graphics) and their 
 
 `npm run qa` runs every automated check (build, clippy, program tests, agents unit + end-to-end, dashboard build/typecheck/lint/design tokens, the UI bot, world data, docs, developer experience), merges rubric judge scores from `qa/judge/*.json`, and writes `qa/reports/latest.md`. Each part is scored 1–10, the overall score is weighted, **8.5 passes**, and the bot stops after the fifth failed loop. `qa/reports/latest.md` and `qa/state.json` are kept in the repo so the loop history is visible. `npm run qa:dry` (and `qa:quick`, which skips the validator checks) does not count as a loop and writes `qa/reports/dry-run.md` instead.
 
-The **UI bot** (`qa/src/ui-bot.ts`, `npm run ui-bot`) checks that the dashboard is intuitive, not how it looks. It builds the static site and drives it in Chromium with a test wallet that cannot sign and a faked devnet. Its 18 checks:
+The **UI bot** (`qa/src/ui-bot.ts`, `npm run ui-bot`) checks that the dashboard is intuitive, not how it looks. It builds the static site and drives it in Chromium with a test wallet that cannot sign, a mock Phantom (`qa/src/mock-phantom.ts`, registered through the Wallet Standard like the extension) and a faked devnet. Its 20 checks:
 
 - the main page is a short pitch with the email sign-up in view, exactly two ways in (Explore as a band, Explore as a venue), Follow us on X, Connect your wallet and a Get updates link; no app menu or band data on it
 - connecting a wallet shows that wallet's own data right away
+- connecting Phantom never gets stuck: a 15 s approval still connects while the button says "Approve in Phantom…", a closed popup leaves a usable button and a one-line reason, a wallet that never answers can be cancelled
+- the wallet session holds: a reload reconnects silently without a popup or a flash of the connect screen, Disconnect sticks across a reload, an account switch in Phantom switches the session
 - the demo band and a connected wallet's band are two places, one click apart
 - a new wallet is asked artist or venue, each choice opens its own setup form, every band page sends it there, and a fan can still open a show
 - a band without a tour sees one obvious next step
@@ -178,7 +180,7 @@ The **UI bot** (`qa/src/ui-bot.ts`, `npm run ui-bot`) checks that the dashboard 
 - when dates are cancelled, the dashboard offers to reorganize the tour, with the new route before anything is booked
 - visitors can explore without a wallet (demo band, venues, route planner), with a live-demo banner, prices in the currency they pick, questions and answers, and a logo that always leads back to the main page
 
-Each check is part of the **User experience** score, and `--shots <dir>` saves screenshots for a reviewer. On GitHub, the **qa** workflow (Actions → qa → Run workflow) runs the whole QA bot in the Anchor image, with the validator checks; tick *count* to record the loop.
+Each check is part of the **User experience** score, and `--shots <dir>` saves screenshots for a reviewer. The **wallet bot** (`npm run wallet-bot`, or `npx tsx qa/src/wallet-bot.ts [--no-build] [--only a,d]`; CI runs it after the UI bot) runs the full set of wallet scenarios behind the two wallet checks: slow approval, the demo and venue-demo banners, a closed popup, a wallet that never answers, reload, Disconnect, an account switch, a phone, Phantom's deep link in iPhone Safari and an extension that registers late. On GitHub, the **qa** workflow (Actions → qa → Run workflow) runs the whole QA bot in the Anchor image, with the validator checks; tick *count* to record the loop.
 
 ## Hosting the dashboard
 

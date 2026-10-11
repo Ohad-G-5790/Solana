@@ -3525,3 +3525,43 @@ a.brand:hover {
     display: none;
   }
 }
+
+/* ---------- wallet: connecting (components/WalletNotice.tsx, BandSession.tsx, layout.tsx) ---------- */
+/* a wallet remembered from an earlier visit is reconnecting: the static page shows no connect screen before React runs */
+html[data-wallet-remembered] .welcome {
+  visibility: hidden;
+}
+/* the wallet list: rows big enough to tap on a phone */
+.wallet-adapter-modal-list .wallet-adapter-button {
+  height: 48px !important;
+  line-height: 48px !important;
+}
+/* one note in the bottom corner while a wallet is asked to connect, or why it did not: clear of the centred connect buttons */
+.wallet-notice {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 900;
+  width: min(480px, calc(100vw - 32px));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 12px 16px;
+  background: var(--card);
+  border-radius: 12px;
+  box-shadow: var(--shadow-heavy), inset 0 0 0 1px var(--border);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.wallet-notice p {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+}
+.wallet-notice.bad {
+  box-shadow: var(--shadow-heavy), inset 0 0 0 1px var(--negative);
+}
+.wallet-notice .btn,
+.wallet-notice .icon-btn {
+  flex: none;
+}
