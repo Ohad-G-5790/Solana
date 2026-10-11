@@ -16,8 +16,7 @@ const KEY = "greenroom.demo-notice";
 export function DemoNotice() {
   const [hidden, setHidden] = useState(true); // until storage is read: no flash for people who closed it
   const signedUp = useSignedUp();
-  const { guest, wallet } = useBandSession();
-  const demo = guest && !wallet;
+  const { guest: demo } = useBandSession();
   const [thanking, setThanking] = useState(false); // signed up right here: stay for the thank-you
 
   useEffect(() => {

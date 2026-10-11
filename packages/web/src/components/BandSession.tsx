@@ -9,12 +9,14 @@ import { getRun } from "@/lib/run";
 /**
  * Whose band the band pages show. A connected wallet is the band: its
  * on-chain BandProfile, its tours, its approvals. Without a wallet the band
- * pages ask to connect, unless the visitor chose to look at the demo band.
+ * pages ask to connect. The demo band is a separate place: once the visitor
+ * chooses to explore it, the band pages show the demo band until they leave
+ * the demo, whether a wallet is connected or not.
  */
 export interface BandSession {
   /** The connected wallet, if any. */
   wallet: string | null;
-  /** Looking around as a guest at the demo band. */
+  /** Exploring the demo band: the band pages show it, with or without a connected wallet. */
   guest: boolean;
   setGuest: (on: boolean) => void;
   /** The band authority the band pages show; null means "connect first". */
@@ -173,7 +175,8 @@ export function BandSessionProvider({ children }: { children: ReactNode }) {
     setProfileError(null);
   }, [publicKey]);
 
-  const authority = wallet ?? (guest ? runAuthority : null);
+  // the demo band and the wallet's own band never mix: the demo wins while it is open
+  const authority = guest ? runAuthority : wallet;
   return (
     <Ctx.Provider value={{ wallet, guest, setGuest, authority, profile, profileError, venue, refreshProfile: () => setTick((n) => n + 1), runAuthority, reconnecting: !wallet && !connectStalled && (connecting || (grace && !!remembered && remembered.readyState !== WalletReadyState.NotDetected)), connectStalled, cancelConnect }}>
       {children}

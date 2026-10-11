@@ -20,9 +20,9 @@ import { latestBandAgent } from "@/lib/agents";
 export default function NewTourPage() {
   const fmt = useMoney();
   const wallet = useAnchorWallet();
-  const { profile, profileError, guest } = useBandSession();
-  // The demo band plans with the very same planner; only booking needs your own wallet.
-  const demo = !wallet && guest;
+  const { profile, profileError, guest, setGuest } = useBandSession();
+  // The demo band plans with the very same planner; only booking needs your own wallet (and leaving the demo).
+  const demo = guest;
   const [demoBand, setDemoBand] = useState<DemoBand | null>(null);
   const [world, setWorld] = useState<{ cities: WorldCity[]; venues: WorldVenue[] }>({ cities: [], venues: [] });
   const [a, setA] = useState<TourAnswers>({ draw: 500, priceEuro: 20, startCity: "Berlin", days: 14, roundTrip: true });
@@ -68,8 +68,11 @@ export default function NewTourPage() {
     };
   }, [demo]);
 
+  // the demo band's route was asked with its track record: your own band asks the venues again
+  useEffect(() => setPlan(null), [demo]);
+
   // an unfinished booking survives a reload: same answers, Finish booking adds the missing shows
-  const key = wallet ? `greenroom.partial.${wallet.publicKey.toBase58()}` : null;
+  const key = wallet && !demo ? `greenroom.partial.${wallet.publicKey.toBase58()}` : null;
   useEffect(() => {
     if (!key) return;
     try {
@@ -347,7 +350,12 @@ export default function NewTourPage() {
           </div>
           <Money plan={plan} />
           <div className="row" style={{ marginTop: 16 }}>
-            {demo ? (
+            {demo && wallet ? (
+              // the plan stays: the same answers become your own band's tour
+              <button className="btn primary big" onClick={() => setGuest(false)}>
+                Plan this for your own band
+              </button>
+            ) : demo ? (
               <WalletButton>Connect a wallet to book</WalletButton>
             ) : (
               <button className="btn primary big" disabled={!!busy} onClick={book}>
@@ -382,7 +390,9 @@ export default function NewTourPage() {
           </div>
           <p className="micro muted" style={{ marginTop: 10, maxWidth: 720 }}>
             {demo
-              ? "This is a preview with the demo band. Connect your own wallet to set up your band and book a tour like this one."
+              ? wallet
+                ? "This is a preview with the demo band. Your wallet is connected: leave the demo to plan and book this tour as your own band."
+                : "This is a preview with the demo band. Connect your own wallet to set up your band and book a tour like this one."
               : "Your wallet asks you once and keeps a small deposit with each show. Nothing else is charged."}
           </p>
           <details className="micro muted" style={{ marginTop: 4, maxWidth: 720 }}>

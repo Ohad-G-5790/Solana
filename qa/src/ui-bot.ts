@@ -32,6 +32,7 @@ export interface UiCheck {
 export const UI_CHECKS: { id: string; title: string }[] = [
   { id: "ux-public-first", title: "the first screen is a short pitch with the email sign-up in view and a Get updates link in the top bar; no app menu or band data until a wallet connects or the visitor explores the demo" },
   { id: "ux-connect-shows-mine", title: "connecting a wallet shows that wallet's own data right away" },
+  { id: "ux-demo-separate", title: "the demo band and a connected wallet's own band are two places: with a wallet connected, the demo still opens the demo band (never the wallet's band, its setup or a connect screen), and one click leads back to the wallet's band" },
   { id: "ux-new-wallet-setup", title: "a new wallet is asked whether it is an artist or a venue, each choice opens its own setup form, every band page sends it there, and a fan can still open a show" },
   { id: "ux-next-step", title: "a band without a tour sees one obvious next step" },
   { id: "ux-create-tour", title: "creating a tour takes four answers, shows the route, the drive home and the money (Greenroom fee included) before anything is booked, and lets the band reorder it" },
@@ -418,6 +419,56 @@ export async function runUiBot(root: string, opts: { build?: boolean; log?: (l: 
       if (!/Son of a Pigeon/.test(h1)) return `the heading does not name the wallet's band (h1: ${h1})`;
       if (!button.includes(ADDRESS.slice(0, 4))) return `the wallet button changes the address's case ("${button}")`;
       if (!appSignup) return "with a wallet connected there is no email sign-up on the dashboard";
+      return null;
+    });
+
+    await check("ux-demo-separate", async () => {
+      // a band's wallet, connected: the demo shows the demo band, then one click back to the wallet's band
+      const page = await newPage(browser, { band: true, delay: 0 });
+      await page.goto(url("/"), { waitUntil: "domcontentloaded" });
+      await connect(page);
+      const own = await page.locator("h1", { hasText: "Son of a Pigeon" }).waitFor({ timeout: 8000 }).then(() => true, () => false);
+      // from the main page, as a visitor with a wallet would
+      await page.goto(url("/home/"), { waitUntil: "domcontentloaded" });
+      const explore = page.getByRole("link", { name: /explore the demo band/i });
+      const offered = await explore.waitFor({ timeout: 8000 }).then(() => true, () => false);
+      if (offered) await explore.click();
+      else await page.goto(url("/demo/"), { waitUntil: "domcontentloaded" });
+      const banner = await page.locator(".demo-banner").waitFor({ timeout: 8000 }).then(() => true, () => false);
+      await page.locator(".band-hero h1").first().waitFor({ timeout: 8000 }).catch(() => undefined);
+      const demoHeading = ((await page.locator(".band-hero h1").first().textContent().catch(() => "")) ?? "").trim();
+      const asksConnect = await page.locator(".welcome").count();
+      await shot(page, "2c-demo-with-wallet");
+      // a reload keeps the demo open while the wallet reconnects
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await page.locator(".band-hero h1").first().waitFor({ timeout: 8000 }).catch(() => undefined);
+      const afterReload = ((await page.locator(".band-hero h1").first().textContent().catch(() => "")) ?? "").trim();
+      // the wallet reconnects after the reload: its band's name for the way back comes with it
+      const back = page.locator(".demo-banner").getByRole("button", { name: /back to your band/i });
+      const backOffered = await back.waitFor({ timeout: 8000 }).then(() => 1, () => 0);
+      if (backOffered) await back.click();
+      const home = await page.locator("h1", { hasText: "Son of a Pigeon" }).waitFor({ timeout: 8000 }).then(() => true, () => false);
+      const bannerGone = (await page.locator(".demo-banner").count()) === 0;
+      await page.close();
+      // a new wallet (no band, no venue yet): the demo, not the setup
+      const fresh = await newPage(browser, { band: false, delay: 0 });
+      await fresh.goto(url("/"), { waitUntil: "domcontentloaded" });
+      await connect(fresh);
+      await fresh.waitForURL(/\/setup\/?$/, { timeout: 8000 }).catch(() => undefined);
+      await fresh.goto(url("/demo/"), { waitUntil: "domcontentloaded" });
+      const freshBanner = await fresh.locator(".demo-banner").waitFor({ timeout: 8000 }).then(() => true, () => false);
+      await fresh.waitForTimeout(1500);
+      const freshUrl = fresh.url();
+      const freshBack = await fresh.locator(".demo-banner").getByRole("button", { name: /back to your wallet/i }).waitFor({ timeout: 8000 }).then(() => 1, () => 0);
+      await fresh.close();
+      if (!own) return "the connected wallet's band did not open first";
+      if (!offered) return "with a wallet connected the main page offers no way into the demo band";
+      if (!banner || asksConnect) return `with a wallet connected the demo did not open (banner: ${banner}, connect screen: ${asksConnect})`;
+      if (!demoHeading || /Son of a Pigeon/.test(demoHeading)) return `with a wallet connected the demo shows "${demoHeading}" instead of the demo band`;
+      if (afterReload !== demoHeading) return `a reload with the wallet connected leaves the demo ("${afterReload}")`;
+      if (!backOffered || !home || !bannerGone) return `no one-click way back to the wallet's band (button: ${backOffered}, band: ${home}, banner gone: ${bannerGone})`;
+      if (!freshBanner || /\/setup\/?$/.test(freshUrl)) return `a new wallet is sent to its setup instead of the demo (${freshUrl})`;
+      if (!freshBack) return "a new wallet in the demo has no way back to its own setup";
       return null;
     });
 
