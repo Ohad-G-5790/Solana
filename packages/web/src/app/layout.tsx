@@ -1,3 +1,4 @@
+import { execSync } from "node:child_process";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Providers } from "@/components/Providers";
@@ -9,11 +10,21 @@ import "@fontsource-variable/space-grotesk";
 import "./globals.css";
 
 /**
- * The commit this page was built from, for the live checks (site-check.yml):
- * Cloudflare Workers Builds, Cloudflare Pages and GitHub Actions each name it
- * differently. Read when the static pages are built, not in the browser.
+ * The commit this page was built from, for the live checks (site-check.yml).
+ * Read when the static pages are built, not in the browser: git itself first
+ * (a Cloudflare build started by hand set its commit variable to "main"), then
+ * the build services' variables.
  */
-const BUILD = process.env.WORKERS_CI_COMMIT_SHA || process.env.CF_PAGES_COMMIT_SHA || process.env.GITHUB_SHA || "local";
+function builtFrom(): string {
+  try {
+    const sha = execSync("git rev-parse HEAD", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+    if (/^[0-9a-f]{40}$/.test(sha)) return sha;
+  } catch {
+    /* no git in this build: fall back to the environment */
+  }
+  return process.env.WORKERS_CI_COMMIT_SHA || process.env.CF_PAGES_COMMIT_SHA || process.env.GITHUB_SHA || "local";
+}
+const BUILD = builtFrom();
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
