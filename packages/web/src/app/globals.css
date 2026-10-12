@@ -1441,7 +1441,7 @@ input[type="radio"] {
   gap: 8px;
 }
 /* next to "Get updates" the wallet button steps back to an outline */
-.public-top .top-actions .btn.primary ~ * .wallet-adapter-button-trigger {
+.public-top .top-actions .btn ~ * .wallet-adapter-button-trigger {
   background: transparent !important;
   color: var(--text) !important;
   box-shadow: 0 0 0 1px var(--border-light) inset;
@@ -3386,6 +3386,12 @@ a.brand:hover {
 }
 .connect-card p b {
   color: var(--text);
+}
+/* the card's Connect is the way back for bands and venues already here: an outline under the two Explore buttons */
+.connect-card .wallet-adapter-button-trigger {
+  background: transparent !important;
+  color: var(--text) !important;
+  box-shadow: 0 0 0 1px var(--border-light) inset;
 }
 @media (max-width: 560px) {
   .connect-card .connect-icon {

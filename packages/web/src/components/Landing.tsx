@@ -138,12 +138,12 @@ export function Landing() {
             <b>This is a demo version.</b> The full version is on its way.
           </p>
         )}
-        {/* two demos, each at an address people can share: the band's side and the venue's side */}
+        {/* two demos, each at an address people can share: the band's side and the venue's side; the page's two ways in, so the filled buttons */}
         <div className="hero-ctas rise d3">
-          <Link href="/demo" className="btn outline big">
+          <Link href="/demo" className="btn primary big">
             Explore as a band →
           </Link>
-          <Link href="/venue-demo" className="btn outline big">
+          <Link href="/venue-demo" className="btn primary big">
             Explore as a venue →
           </Link>
         </div>
