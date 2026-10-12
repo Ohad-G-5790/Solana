@@ -3593,3 +3593,30 @@ html[data-wallet-remembered] .welcome {
   box-shadow: 0 0 0 1px rgba(243, 245, 239, 0.08) inset;
   overflow: hidden;
 }
+/* Greenroom's own two figures under the steps: a larger pair */
+.figure-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 28px 0 0;
+  text-align: left;
+}
+.figure-pair figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.figure-pair figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.figure-pair figcaption b {
+  font-size: 17px;
+}
+@media (max-width: 760px) {
+  .figure-pair {
+    grid-template-columns: 1fr;
+  }
+}

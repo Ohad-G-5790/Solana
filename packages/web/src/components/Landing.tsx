@@ -10,6 +10,8 @@ import { CurrencySwitch, useMoney } from "./Currency";
 import { FaqList } from "./Faq";
 import { ConnectAndGo } from "./ConnectAndGo";
 import { FollowX } from "./FollowX";
+import { HairlineFigure } from "./HairlineFigure";
+import { route, sales } from "@/lib/hairline/figures";
 import { FAQ_HOME } from "@/lib/faq";
 import { LegalLinks } from "./LegalLinks";
 import { RouteMap, type MapStop } from "./RouteMap";
@@ -246,6 +248,27 @@ export function Landing() {
             </li>
           ))}
         </ol>
+        {/* Greenroom's own two figures, on Hairline's engine: one line through dots */}
+        <div className="figure-pair">
+          <figure>
+            <span className="step-art">
+              <HairlineFigure figure={route} play label="A tour pinned to a map: point at a stop and the string lights from home to it" />
+            </span>
+            <figcaption>
+              <b>One route through every stop</b>
+              <span className="small muted">Point at a city: the string lights from home to it.</span>
+            </figcaption>
+          </figure>
+          <figure>
+            <span className="step-art">
+              <HairlineFigure figure={sales} play label="Tickets as beads on a rod: at half the room the marker lights and the show goes ahead" />
+            </span>
+            <figcaption>
+              <b>Half the room, and it goes ahead</b>
+              <span className="small muted">Slide along the rod: once half the tickets are sold, the marker lights.</span>
+            </figcaption>
+          </figure>
+        </div>
       </section>
 
       <section className="pitch" id="partners">
