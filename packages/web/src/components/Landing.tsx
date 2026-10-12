@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { Hub, Relay, Riffle, Vault } from "@lucasmarkes/hairline/react";
+import type { ComponentType } from "react";
 import { BASE_PATH, SIGNUP_URL } from "@/lib/config";
 import { useBandSession } from "./BandSession";
 import { moneyText } from "@/lib/money";
@@ -8,7 +10,6 @@ import { CurrencySwitch, useMoney } from "./Currency";
 import { FaqList } from "./Faq";
 import { ConnectAndGo } from "./ConnectAndGo";
 import { FollowX } from "./FollowX";
-import { HairlineStage, HairlineStep } from "./Hairline";
 import { FAQ_HOME } from "@/lib/faq";
 import { LegalLinks } from "./LegalLinks";
 import { RouteMap, type MapStop } from "./RouteMap";
@@ -31,21 +32,30 @@ const PAINS = [
 /** The escrow's money at work, for the example on the main page: a full 8-show tour, three months ahead. */
 const YIELD_EXAMPLE = { shows: 8, fans: 400, price: 30, months: 3, rate: 0.04 };
 
-const STEPS: { title: string; text: string }[] = [
+/** Each step with a Hairline figure (MIT, @lucasmarkes/hairline) that acts it out under the pointer, and plays it by itself until one arrives. */
+const STEPS: { title: string; text: string; figure: ComponentType<{ play?: boolean; theme?: "dark"; label?: string }>; label: string }[] = [
   {
     title: "Answer four questions",
     text: "How many people you bring, the ticket price, where to start, how long to go.",
+    figure: Riffle,
+    label: "A tray of cards: the one you pick stands up",
   },
   {
     title: "Approve the route",
     text: "Venue agents make offers. You see the map, the dates and the drives, and move stops around.",
+    figure: Relay,
+    label: "A route lighting up stop by stop",
   },
   {
     title: "Sell or save the date",
+    figure: Vault,
+    label: "A vault: the ticket money stays locked until the show",
     text: "Fans pay into a safe. If a show misses its target, every fan gets their money back. In the full version the money earns interest for you while it waits.",
   },
   {
     title: "Get paid",
+    figure: Hub,
+    label: "A hub paying out to everyone on the show",
     text: "After the show the ticket money is split between band, venue and crew, automatically. Greenroom takes 10%, only from shows that are played.",
   },
 ];
@@ -104,7 +114,6 @@ export function Landing() {
     <div className="landing">
       <section className="hero">
         <div className="glow" aria-hidden />
-        <HairlineStage />
         <span className="pill accent rise">Demo version · live on Solana devnet</span>
         <h1 className="rise d1">
           Your tour, booked by agents.
@@ -229,7 +238,7 @@ export function Landing() {
           {STEPS.map((s, i) => (
             <li key={s.title}>
               <span className="step-art">
-                <HairlineStep step={i as 0 | 1 | 2 | 3} />
+                <s.figure play theme="dark" label={s.label} />
               </span>
               <span className="step-no">Step {i + 1}</span>
               <b>{s.title}</b>
