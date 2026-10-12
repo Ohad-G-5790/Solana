@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Hub, Relay, Riffle, Vault } from "@lucasmarkes/hairline/react";
+import type { ComponentType } from "react";
 import { BASE_PATH, SIGNUP_URL } from "@/lib/config";
 import { useBandSession } from "./BandSession";
 import { moneyText } from "@/lib/money";
@@ -9,6 +10,8 @@ import { CurrencySwitch, useMoney } from "./Currency";
 import { FaqList } from "./Faq";
 import { ConnectAndGo } from "./ConnectAndGo";
 import { FollowX } from "./FollowX";
+import { HairlineFigure } from "./HairlineFigure";
+import { route, sales } from "@/lib/hairline/figures";
 import { FAQ_HOME } from "@/lib/faq";
 import { LegalLinks } from "./LegalLinks";
 import { RouteMap, type MapStop } from "./RouteMap";
@@ -31,26 +34,31 @@ const PAINS = [
 /** The escrow's money at work, for the example on the main page: a full 8-show tour, three months ahead. */
 const YIELD_EXAMPLE = { shows: 8, fans: 400, price: 30, months: 3, rate: 0.04 };
 
-const STEPS: { title: string; text: string; icon: ReactNode }[] = [
+/** Each step with a Hairline figure (MIT, @lucasmarkes/hairline) that acts it out under the pointer, and plays it by itself until one arrives. */
+const STEPS: { title: string; text: string; figure: ComponentType<{ play?: boolean; theme?: "dark"; label?: string }>; label: string }[] = [
   {
     title: "Answer four questions",
     text: "How many people you bring, the ticket price, where to start, how long to go.",
-    icon: <path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5" />,
+    figure: Riffle,
+    label: "A tray of cards: the one you pick stands up",
   },
   {
     title: "Approve the route",
     text: "Venue agents make offers. You see the map, the dates and the drives, and move stops around.",
-    icon: <path d="M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 17h5a3 3 0 0 0 0-6h-2a3 3 0 0 1 0-6h5" />,
+    figure: Relay,
+    label: "A route lighting up stop by stop",
   },
   {
     title: "Sell or save the date",
+    figure: Vault,
+    label: "A vault: the ticket money stays locked until the show",
     text: "Fans pay into a safe. If a show misses its target, every fan gets their money back. In the full version the money earns interest for you while it waits.",
-    icon: <path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6zM8.5 12l2.5 2.5 4.5-5" />,
   },
   {
     title: "Get paid",
+    figure: Hub,
+    label: "A hub paying out to everyone on the show",
     text: "After the show the ticket money is split between band, venue and crew, automatically. Greenroom takes 10%, only from shows that are played.",
-    icon: <path d="M3 7h18v10H3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 10v4M18 10v4" />,
   },
 ];
 
@@ -96,14 +104,6 @@ const CHAT = [
   { who: "Venue · Vienna", tone: "venue", text: "We pass: too far off this route." },
   { who: "Venue · Leipzig", tone: "venue", text: "Saturday is yours. 350 capacity." },
 ];
-
-function Icon({ children }: { children: ReactNode }) {
-  return (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      {children}
-    </svg>
-  );
-}
 
 /**
  * The first page for visitors: the pitch and the sign-up for the full version.
@@ -239,8 +239,8 @@ export function Landing() {
         <ol className="timeline">
           {STEPS.map((s, i) => (
             <li key={s.title}>
-              <span className="step-icon">
-                <Icon>{s.icon}</Icon>
+              <span className="step-art">
+                <s.figure play theme="dark" label={s.label} />
               </span>
               <span className="step-no">Step {i + 1}</span>
               <b>{s.title}</b>
@@ -248,6 +248,27 @@ export function Landing() {
             </li>
           ))}
         </ol>
+        {/* Greenroom's own two figures, on Hairline's engine: one line through dots */}
+        <div className="figure-pair">
+          <figure>
+            <span className="step-art">
+              <HairlineFigure figure={route} play label="A tour pinned to a map: point at a stop and the string lights from home to it" />
+            </span>
+            <figcaption>
+              <b>One route through every stop</b>
+              <span className="small muted">Point at a city: the string lights from home to it.</span>
+            </figcaption>
+          </figure>
+          <figure>
+            <span className="step-art">
+              <HairlineFigure figure={sales} play label="Tickets as beads on a rod: at half the room the marker lights and the show goes ahead" />
+            </span>
+            <figcaption>
+              <b>Half the room, and it goes ahead</b>
+              <span className="small muted">Slide along the rod: once half the tickets are sold, the marker lights.</span>
+            </figcaption>
+          </figure>
+        </div>
       </section>
 
       <section className="pitch" id="partners">

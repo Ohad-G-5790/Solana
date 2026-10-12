@@ -3571,3 +3571,52 @@ html[data-wallet-remembered] .welcome {
 .wallet-notice .icon-btn {
   flex: none;
 }
+
+/* ---------- Hairline figures on the main page (@lucasmarkes/hairline, MIT) ---------- */
+/* their six colours in the brand: plates the page's background, the lit stroke the green */
+.landing {
+  --hairline-plate: var(--bg);
+  --hairline-hi: var(--accent);
+  --hairline-edge: #a9b4ac;
+  --hairline-mid: #4d5952;
+  --hairline-lo: #26302a;
+  --hairline-stroke: 0.9;
+}
+/* How it works: a figure in a frame per step (they fill the frame's width at 5:4) */
+.timeline::before {
+  display: none;
+}
+.step-art {
+  display: block;
+  border-radius: 16px;
+  background: var(--bg);
+  box-shadow: 0 0 0 1px rgba(243, 245, 239, 0.08) inset;
+  overflow: hidden;
+}
+/* Greenroom's own two figures under the steps: a larger pair */
+.figure-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 28px 0 0;
+  text-align: left;
+}
+.figure-pair figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.figure-pair figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.figure-pair figcaption b {
+  font-size: 17px;
+}
+@media (max-width: 760px) {
+  .figure-pair {
+    grid-template-columns: 1fr;
+  }
+}
