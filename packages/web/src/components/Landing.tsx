@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { BASE_PATH, SIGNUP_URL } from "@/lib/config";
 import { useBandSession } from "./BandSession";
 import { moneyText } from "@/lib/money";
@@ -9,6 +8,7 @@ import { CurrencySwitch, useMoney } from "./Currency";
 import { FaqList } from "./Faq";
 import { ConnectAndGo } from "./ConnectAndGo";
 import { FollowX } from "./FollowX";
+import { HairlineStage, HairlineStep } from "./Hairline";
 import { FAQ_HOME } from "@/lib/faq";
 import { LegalLinks } from "./LegalLinks";
 import { RouteMap, type MapStop } from "./RouteMap";
@@ -31,26 +31,22 @@ const PAINS = [
 /** The escrow's money at work, for the example on the main page: a full 8-show tour, three months ahead. */
 const YIELD_EXAMPLE = { shows: 8, fans: 400, price: 30, months: 3, rate: 0.04 };
 
-const STEPS: { title: string; text: string; icon: ReactNode }[] = [
+const STEPS: { title: string; text: string }[] = [
   {
     title: "Answer four questions",
     text: "How many people you bring, the ticket price, where to start, how long to go.",
-    icon: <path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5" />,
   },
   {
     title: "Approve the route",
     text: "Venue agents make offers. You see the map, the dates and the drives, and move stops around.",
-    icon: <path d="M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 17h5a3 3 0 0 0 0-6h-2a3 3 0 0 1 0-6h5" />,
   },
   {
     title: "Sell or save the date",
     text: "Fans pay into a safe. If a show misses its target, every fan gets their money back. In the full version the money earns interest for you while it waits.",
-    icon: <path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6zM8.5 12l2.5 2.5 4.5-5" />,
   },
   {
     title: "Get paid",
     text: "After the show the ticket money is split between band, venue and crew, automatically. Greenroom takes 10%, only from shows that are played.",
-    icon: <path d="M3 7h18v10H3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 10v4M18 10v4" />,
   },
 ];
 
@@ -97,14 +93,6 @@ const CHAT = [
   { who: "Venue · Leipzig", tone: "venue", text: "Saturday is yours. 350 capacity." },
 ];
 
-function Icon({ children }: { children: ReactNode }) {
-  return (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      {children}
-    </svg>
-  );
-}
-
 /**
  * The first page for visitors: the pitch and the sign-up for the full version.
  * Two demos (band and venue), and for bands and venues with a wallet, the way to their dashboard.
@@ -116,6 +104,7 @@ export function Landing() {
     <div className="landing">
       <section className="hero">
         <div className="glow" aria-hidden />
+        <HairlineStage />
         <span className="pill accent rise">Demo version · live on Solana devnet</span>
         <h1 className="rise d1">
           Your tour, booked by agents.
@@ -239,8 +228,8 @@ export function Landing() {
         <ol className="timeline">
           {STEPS.map((s, i) => (
             <li key={s.title}>
-              <span className="step-icon">
-                <Icon>{s.icon}</Icon>
+              <span className="step-art">
+                <HairlineStep step={i as 0 | 1 | 2 | 3} />
               </span>
               <span className="step-no">Step {i + 1}</span>
               <b>{s.title}</b>
