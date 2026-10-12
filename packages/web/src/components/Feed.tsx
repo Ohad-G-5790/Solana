@@ -118,6 +118,7 @@ export function Feed({
   title,
   hideWhenEmpty,
   story,
+  untilMs,
 }: {
   limit?: number;
   compact?: boolean;
@@ -135,6 +136,8 @@ export function Feed({
   hideWhenEmpty?: boolean;
   /** the negotiation recorded when the tour was booked (offers, declines, the plan), shown first */
   story?: FeedMessage[];
+  /** a replay: only what had happened by this recorded time (ms) */
+  untilMs?: number;
 }) {
   const [items, setItems] = useState<FeedMessage[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -187,7 +190,7 @@ export function Feed({
   const withEvents = new Set(items.map((m) => String((m.data as { show?: string } | undefined)?.show ?? "")));
   const missing = (loaded || !!error) && fallback ? fallback.filter((m) => !withEvents.has(String((m.data as { show?: string }).show))) : [];
   const usingFallback = missing.length > 0;
-  const list = [...(story ?? []), ...(usingFallback ? [...missing, ...items] : items)];
+  const list = [...(story ?? []), ...(usingFallback ? [...missing, ...items] : items)].filter((m) => untilMs === undefined || m.at <= untilMs);
 
   if (list.length === 0 && hideWhenEmpty) return null;
   if (list.length === 0)

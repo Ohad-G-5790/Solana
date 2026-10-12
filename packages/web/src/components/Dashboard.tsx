@@ -13,7 +13,7 @@ import { fetchLiveTour, recentShowAccounts } from "@/lib/chain-live";
 import { DriveNote, Itinerary, type ItineraryStop } from "@/components/Itinerary";
 import { RouteMap, type MapStop } from "@/components/RouteMap";
 import { HealthBadge, ShowCard, until } from "@/components/ShowCard";
-import { pendingItems, type ApprovalsView, type ApprovalView } from "@/lib/approvals";
+import { approvalsFromMessages, pendingItems, type ApprovalsView, type ApprovalView } from "@/lib/approvals";
 import { CLUSTER, explorerUrl, POLL_MS, DEMO_DAY_SEC, FANS_PER_TICKET } from "@/lib/config";
 import { isRateLimit } from "@/lib/rpc";
 import { fans } from "@/lib/format";
@@ -21,7 +21,10 @@ import { totalEuro, type Scale } from "@/lib/money";
 import { chainTime, fetchShows, type ShowAccount } from "@/lib/greenroom";
 import { bandTake, showView } from "@/lib/health";
 import { lostDates } from "@/lib/reorganize";
-import { getApprovals, getRun, getWorld, isStaticMode, type RunSummary, type WorldCity, type WorldVenue } from "@/lib/run";
+import { getApprovals, getFeed, getRun, getWorld, isStaticMode, type FeedMessage, type RunSummary, type WorldCity, type WorldVenue } from "@/lib/run";
+import { ReplayBar } from "@/components/ReplayBar";
+import { useReplay } from "@/components/useReplay";
+import { heldLamports, replayShows } from "@/lib/replay";
 
 /**
  * A band's tour at a glance: /dashboard for the connected wallet's band, /demo
@@ -39,6 +42,18 @@ export function Dashboard({ demo = false }: { demo?: boolean }) {
   const [approvals, setApprovals] = useState<ApprovalsView | null>(null);
   const [now, setNow] = useState(0); // set from the chain clock on first poll
   const [rpcError, setRpcError] = useState<string | null>(null);
+
+  // The demo band's play button: the recorded tour replayed in about a minute (lib/replay.ts).
+  const [events, setEvents] = useState<FeedMessage[] | null>(null);
+  useEffect(() => {
+    if (!demo) return;
+    let alive = true;
+    void getFeed(0, 5000).then((m) => alive && setEvents(m));
+    return () => {
+      alive = false;
+    };
+  }, [demo]);
+  const replay = useReplay(demo ? events : null);
 
   useEffect(() => {
     let alive = true;
@@ -105,7 +120,22 @@ export function Dashboard({ demo = false }: { demo?: boolean }) {
     };
   }, [authority, paramBand]);
 
-  const views = useMemo(() => (run ? [...run.shows].sort((a, b) => a.day - b.day || (a.replaces ? 1 : -1)).map((s) => showView(s, accounts.get(s.show), now)) : []), [run, accounts, now]);
+  // while the replay shows, the shows and the clock come from the recording, not from the chain
+  const replayR = run && run.cluster !== "live" ? replay.r : null;
+  const clock = replayR !== null ? Math.floor(replayR / 1000) : now;
+  const views = useMemo(() => {
+    if (!run) return [];
+    const order = (a: { day: number; replaces?: string }, b: { day: number; replaces?: string }) => a.day - b.day || (a.replaces ? 1 : -1);
+    if (replayR !== null && events) {
+      return replayShows(run.shows, events, replayR)
+        .sort(order)
+        .map((s) => {
+          const v = showView(s, undefined, Math.floor(replayR / 1000));
+          return { ...v, escrowLamports: heldLamports(v) };
+        });
+    }
+    return [...run.shows].sort(order).map((s) => showView(s, accounts.get(s.show), now));
+  }, [run, accounts, now, replayR, events]);
   const venueById = useMemo(() => new Map(world.venues.map((v) => [v.id, v])), [world.venues]);
 
   // the wallet's own band; never while the demo is open (the demo band and the wallet stay apart)
@@ -154,8 +184,9 @@ export function Dashboard({ demo = false }: { demo?: boolean }) {
     return { lat: v?.lat ?? c?.lat ?? 0, lng: v?.lng ?? c?.lng ?? 0 };
   };
   const byShow = new Map(views.map((v) => [v.run.show, v]));
-  const pending = pendingItems(approvals);
-  const items = approvals?.items ?? [];
+  const shownApprovals = replayR !== null && events ? { items: approvalsFromMessages(events.filter((m) => m.at <= replayR)), writable: false, sent: [] } : approvals;
+  const pending = pendingItems(shownApprovals);
+  const items = shownApprovals?.items ?? [];
   const lastOf = (step: string) => [...items].reverse().find((i) => i.request.payload.step === step);
   const venuesItem = lastOf("venues");
   const routeItem = lastOf("route");
@@ -321,7 +352,7 @@ export function Dashboard({ demo = false }: { demo?: boolean }) {
     detail: [
       `${fans(v.sold)} of ${fans(v.capacity)} fans · ${v.status}`,
       // the one date that decides a show: when ticket sales close (then when it is played)
-      v.state === "onSale" ? until("sales close", v.deadline, now) : v.state === "confirmed" ? until("show", v.date, now) : "",
+      v.state === "onSale" ? until("sales close", v.deadline, clock) : v.state === "confirmed" ? until("show", v.date, clock) : "",
       v.run.replaces ? "smaller room, same night" : "",
     ]
       .filter(Boolean)
@@ -388,6 +419,7 @@ export function Dashboard({ demo = false }: { demo?: boolean }) {
           ? " is taken out of your share on every show that is played."
           : " came in after this recording; tours booked now pay it out of the band's share. This is a recorded tour: show states are read live from devnet, decisions are off here."}
       </p>
+      {demo && !live ? <ReplayBar replay={replay} /> : null}
 
 
       <div className="attention" aria-label="Needs your attention">
@@ -456,7 +488,7 @@ export function Dashboard({ demo = false }: { demo?: boolean }) {
               <ShowCard
                 key={v.run.show}
                 v={v}
-                now={now}
+                now={clock}
                 venueName={nameOf(v.run.venue, v.run.venueName)}
                 replacedByCity={v.run.replacedBy ? byShow.get(v.run.replacedBy)?.run.city : undefined}
                 bandUnits={inFans}
@@ -502,7 +534,7 @@ export function Dashboard({ demo = false }: { demo?: boolean }) {
           empty={sold > 0 ? "The step-by-step story is still loading from devnet; each stop above shows where it stands." : "Your shows are booked; nothing else has happened yet."}
         />
       ) : (
-        <Feed limit={2000} compact source="transcript" />
+        <Feed limit={2000} compact source="transcript" untilMs={replayR ?? undefined} />
       )}
       <p className="small" style={{ marginTop: 8 }}>
         <Link href="/feed">Open the agent feed →</Link>
