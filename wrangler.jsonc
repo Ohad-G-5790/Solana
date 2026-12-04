@@ -8,6 +8,7 @@
   // the name here must match it, or deploys go to (or fail on) another Worker
   "name": "solana",
   "compatibility_date": "2026-01-01",
+  "previews": {},
   "assets": {
     "directory": "./packages/web/out",
     "not_found_handling": "404-page"
