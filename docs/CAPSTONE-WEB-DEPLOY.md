@@ -4,7 +4,7 @@ The integrated `/capstone` page uses the USDC escrow in the separate `capstone/`
 
 ## Set up the devnet program
 
-Build and initialize the new deployment using [the capstone workspace](../capstone/README.md). Provide a six-decimal devnet USDC mint, Greenroom's receiving wallet and its associated token account, and a dedicated processing wallet. Give the processing wallet only the SOL budget needed for the test. The browser and sponsorship relay must use the same cluster and program address.
+Build and initialize the new deployment using [the capstone deployment guide](../capstone/DEPLOY.md). Provide a six-decimal devnet USDC mint, Greenroom's receiving wallet and its associated token account, and a dedicated processing wallet. Give the processing wallet only the SOL budget needed for the test. The browser and sponsorship relay must use the same cluster and program address.
 
 ## Run or deploy the Node web server
 
@@ -17,7 +17,7 @@ Build and initialize the new deployment using [the capstone workspace](../capsto
    | `NEXT_PUBLIC_CAPSTONE_SPONSOR_URL` | `/api/capstone/sponsor` for the integrated Node server |
 
 2. Install with `npm ci`. Start the node server with `npm run start -w @greenroom/web` after building. You can also build a container with `docker build -f Dockerfile.capstone --build-arg NEXT_PUBLIC_CAPSTONE_PROGRAM_ID=ADDRESS --build-arg NEXT_PUBLIC_CAPSTONE_RPC_URL=https://api.devnet.solana.com -t greenroom-capstone .`.
-3. Inject these **server runtime variables** through your host's secret and environment settings. The relay uses a per-process quota. Run one instance with a funded but limited dedicated wallet.
+3. Inject these **server runtime variables** through your host's secret and environment settings. The relay uses a per-process quota. For a controlled devnet rollout, run one instance with a limited dedicated wallet. A public rollout needs persistent shared quotas and admission controls for sponsored requests. The origin allowlist controls browser access; it does not authenticate callers.
 
    | Name | Value |
    | --- | --- |
@@ -37,3 +37,7 @@ Set repository variables `GREENROOM_CAPSTONE_PROGRAM_ID`, `GREENROOM_CAPSTONE_RP
 Connect test wallets and verify proposal and venue acceptance, USDC checkout, sales-target evaluation, venue-funded check-in, post-show confirmation and finalization, and refund or settlement. Use a local test clock for deadline boundaries. The production-style smoke test needs an initialized deployment, funded test wallets, and a matching processing relay.
 
 Professional payments use the separate workflow under `capstone/private-payments`. Live Helius payments remain disabled pending proof of confidentiality across funding and withdrawal and exactly-once recipient fees. The site exposes that availability status.
+
+## Regression checks
+
+Run the contract tests with `npm exec --workspace @greenroom/web -- tsx --test tests/capstone-contract.test.ts`. After starting a local production preview on port 3086, run `node qa/src/capstone-smoke.mjs` with Chromium installed. The browser test checks navigation, setup and configured show rendering with fixture RPC responses at mobile and desktop widths. The signed contract tests verify the browser-to-relay inputs with mocked RPC submission.
