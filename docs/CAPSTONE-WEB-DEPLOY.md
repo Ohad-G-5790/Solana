@@ -32,6 +32,8 @@ For local Node testing, put the public variables and server settings in `package
 
 Set repository variables `GREENROOM_CAPSTONE_PROGRAM_ID`, `GREENROOM_CAPSTONE_RPC_URL` and `GREENROOM_CAPSTONE_SPONSOR_URL` before rebuilding. The sponsor URL must be an absolute HTTPS endpoint on a separately hosted Node server. Configure its allowed origin to your actual static-site origin. The static export itself contains no signing secrets.
 
+The Cloudflare Worker uses a separate Previews Base configuration. Its Preview command runs the static export before uploading it: `npm run build:static -w @greenroom/web && npx wrangler preview`. The repository supplies the required `previews` block in `wrangler.jsonc`.
+
 ## Verify the deployed configuration
 
 Connect test wallets and verify proposal and venue acceptance, USDC checkout, sales-target evaluation, venue-funded check-in, post-show confirmation and finalization, and refund or settlement. Use a local test clock for deadline boundaries. The production-style smoke test needs an initialized deployment, funded test wallets, and a matching processing relay.
