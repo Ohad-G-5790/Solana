@@ -33,7 +33,7 @@ const VENUE = "/venue";
 /** The venue demo: an app of its own, under one address. */
 const VENUE_DEMO = "/venue-demo";
 /** Pages that look the same for everyone, wallet or demo: no app menu. */
-const ALWAYS_PUBLIC = ["/privacy", "/impressum", "/faq"];
+const ALWAYS_PUBLIC = ["/privacy", "/impressum", "/faq", "/capstone"];
 
 type NavItem = { href: string; label: string; icon: ReactNode };
 
@@ -58,6 +58,7 @@ const bandNav = (dashboard: string): NavItem[] => [
   { href: "/band", label: "Band record", icon: ICONS.record },
   { href: "/feed", label: "Agent feed", icon: ICONS.feed },
   { href: "/funds", label: "Funds", icon: ICONS.funds },
+  { href: "/capstone", label: "USDC escrow", icon: ICONS.nights },
   { href: "/agents", label: "Your agents", icon: ICONS.agent },
 ];
 
@@ -96,6 +97,7 @@ const TITLES: Record<string, string> = {
   "/venue": "Your venue",
   "/setup": "Set up",
   "/show": "Show",
+  "/capstone": "USDC show escrow",
 };
 
 function NavIcon({ children }: { children: ReactNode }) {

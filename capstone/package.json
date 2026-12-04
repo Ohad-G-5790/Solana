@@ -1,0 +1,26 @@
+{
+  "name": "greenroom-anchor",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Greenroom Anchor escrow and deterministic acceptance tests",
+  "license": "MIT",
+  "scripts": {
+    "build:program": "node scripts/build-program.mjs",
+    "test:program": "node --test tests/*.test.mjs",
+    "test:validator": "node scripts/validator-smoke.mjs",
+    "test": "node scripts/run-tests.mjs"
+  },
+  "devDependencies": {
+    "@anchor-lang/core": "1.1.2",
+    "@solana/spl-token": "0.4.15",
+    "@solana/web3.js": "1.98.4",
+    "litesvm": "1.6.3",
+    "@solana/kit": "8.6.0"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "tz-lookup": "6.1.25"
+  }
+}

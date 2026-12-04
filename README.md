@@ -21,6 +21,10 @@ Built for the Colosseum Crypto World's Fair hackathon (Solana track), October 20
 | Keeper: lets seed venues accept, fans buy, and the crank confirm, refund and settle the shows bands book from the browser | `packages/agents/src/keeper.ts` | GitHub Actions, every 10 minutes |
 | QA bot: automated checks + rubric judge, weighted score, pass at 8.5, five-loop limit; UI bot that walks the dashboard in Chromium as a band would | `qa/` | `npm run qa`, `npm run ui-bot` |
 
+## Turbin3 USDC capstone
+
+Open `/capstone` for the approved USDC escrow flows. The Anchor workspace lives in `capstone/`. See the [deployment guide](docs/CAPSTONE-WEB-DEPLOY.md) for devnet configuration and verification.
+
 ## Quick start
 
 Requirements: Node 20.18+, Rust 1.89+, Solana CLI 4.x, Anchor CLI 1.2.1. Windows users: see the note below.

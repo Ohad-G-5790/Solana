@@ -1,0 +1,12 @@
+.git
+**/node_modules
+**/.next
+**/out
+**/target
+**/.anchor
+**/.env
+**/.env.*
+**/*keypair.json
+**/*.sqlite3*
+**/*.log
+data/runs
