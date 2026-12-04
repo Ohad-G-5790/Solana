@@ -26,7 +26,7 @@ jobs:
   ui:
     # The UI bot (qa/src/ui-bot.ts): builds the static dashboard and walks it
     # in Chromium as a band would. Screenshots are kept as an artifact.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
