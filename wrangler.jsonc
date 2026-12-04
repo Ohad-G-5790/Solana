@@ -9,6 +9,7 @@
   "name": "solana",
   "compatibility_date": "2026-01-01",
   "previews": {},
+  "build": { "command": "node scripts/ensure-cloudflare-assets.mjs" },
   "assets": {
     "directory": "./packages/web/out",
     "not_found_handling": "404-page"

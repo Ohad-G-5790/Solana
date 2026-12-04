@@ -32,7 +32,7 @@ For local Node testing, put the public variables and server settings in `package
 
 Set repository variables `GREENROOM_CAPSTONE_PROGRAM_ID`, `GREENROOM_CAPSTONE_RPC_URL` and `GREENROOM_CAPSTONE_SPONSOR_URL` before rebuilding. The sponsor URL must be an absolute HTTPS endpoint on a separately hosted Node server. Configure its allowed origin to your actual static-site origin. The static export itself contains no signing secrets.
 
-The Cloudflare Worker uses a separate Previews Base configuration. Its Preview command runs the static export before uploading it: `npm run build:static -w @greenroom/web && npx wrangler preview`. The repository supplies the required `previews` block in `wrangler.jsonc`.
+The Cloudflare Worker uses a separate Previews Base configuration. Its Preview command runs the static export before uploading it: `npm run build:static -w @greenroom/web && npx wrangler preview`. The repository supplies the required `previews` block and a Wrangler build hook that generates missing static assets even when the branch uses the default Preview command.
 
 ## Verify the deployed configuration
 
