@@ -350,6 +350,7 @@ function ConnectCard() {
             <b>A band or a venue already?</b> Connect your wallet: it is your login and your signature, and your dashboard opens with your own data.
           </p>
           <ConnectAndGo>Connect your wallet</ConnectAndGo>
+          <Link className="btn outline" href="/capstone">USDC show escrow</Link>
         </>
       )}
     </div>

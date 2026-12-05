@@ -19,13 +19,14 @@ jobs:
       - run: npm run typecheck -w @greenroom/sdk -w @greenroom/world -w @greenroom/agents -w @greenroom/qa -w @greenroom/web
       - run: npm test -w @greenroom/world
       - run: npm test -w @greenroom/agents
+      - run: npm exec --workspace @greenroom/web -- tsx --test tests/capstone-contract.test.ts
       - run: npm run lint -w @greenroom/web
       - run: npm run build -w @greenroom/web
 
   ui:
     # The UI bot (qa/src/ui-bot.ts): builds the static dashboard and walks it
     # in Chromium as a band would. Screenshots are kept as an artifact.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

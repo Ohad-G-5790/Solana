@@ -7,9 +7,24 @@
   // the Worker that serves greenroomtours.com is called "solana" in the Cloudflare dashboard:
   // the name here must match it, or deploys go to (or fail on) another Worker
   "name": "solana",
+  // Static files first; anything that is not a file (the capstone sponsorship relay at
+  // /api/capstone/sponsor) reaches this script, which passes the rest back to the assets.
+  "main": "packages/web/src/worker.ts",
   "compatibility_date": "2026-01-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "previews": {},
+  "build": { "command": "node scripts/ensure-cloudflare-assets.mjs" },
   "assets": {
     "directory": "./packages/web/out",
+    "binding": "ASSETS",
     "not_found_handling": "404-page"
+  },
+  // Public settings of the relay. Two settings are secrets, never vars:
+  // CAPSTONE_SPONSOR_KEYPAIR (the processing wallet's key) and CAPSTONE_SPONSOR_RPC_URL
+  // (a devnet RPC with its API key; api.devnet.solana.com refuses requests from Workers).
+  // Set them with: npx wrangler secret put <NAME>
+  "vars": {
+    "CAPSTONE_SPONSOR_ORIGIN": "https://greenroomtours.com",
+    "CAPSTONE_SPONSOR_MAX_PER_HOUR": "250"
   }
 }

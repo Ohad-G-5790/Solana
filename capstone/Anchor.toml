@@ -1,0 +1,21 @@
+[toolchain]
+package_manager = "npm"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.localnet]
+greenroom = "GWbtjdfjKuSt22xNEiXg91F3gTey4UTMzTKeo3JLnytp"
+
+[programs.devnet]
+greenroom = "GWbtjdfjKuSt22xNEiXg91F3gTey4UTMzTKeo3JLnytp"
+
+[provider]
+cluster = "localnet"
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+test = "npm test"
+
+[hooks]
