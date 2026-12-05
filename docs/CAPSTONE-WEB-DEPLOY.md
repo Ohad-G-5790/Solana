@@ -32,6 +32,21 @@ For local Node testing, put the public variables and server settings in `package
 
 Set repository variables `GREENROOM_CAPSTONE_PROGRAM_ID`, `GREENROOM_CAPSTONE_RPC_URL` and `GREENROOM_CAPSTONE_SPONSOR_URL` before rebuilding. The sponsor URL must be an absolute HTTPS endpoint on a separately hosted Node server. Configure its allowed origin to your actual static-site origin. The static export itself contains no signing secrets.
 
+### greenroomtours.com (Cloudflare Worker "solana")
+
+The live deployment needs no separate Node server. The Worker that serves the static export (`wrangler.jsonc`, entry `packages/web/src/worker.ts`) also answers `/api/capstone/sponsor` with the same checks as the Node route (`packages/web/src/lib/capstone-sponsor.ts`). A static build at the domain root points the page at that path by default, and the program address comes from the bundled IDL, so the Cloudflare build needs no `NEXT_PUBLIC_CAPSTONE_*` settings.
+
+| Setting | Where | Value |
+| --- | --- | --- |
+| `CAPSTONE_SPONSOR_KEYPAIR` | Worker secret: `npx wrangler secret put CAPSTONE_SPONSOR_KEYPAIR` | JSON array of the processing wallet's 64 bytes |
+| `CAPSTONE_SPONSOR_RPC_URL`, `CAPSTONE_SPONSOR_ORIGIN`, `CAPSTONE_SPONSOR_MAX_PER_HOUR` | `vars` in `wrangler.jsonc` | devnet RPC, `https://greenroomtours.com`, 250 |
+
+The relay always accepts its own origin, so branch previews work with the same secret.
+
+Devnet deployment (5 December 2026, SBPF v3, initialized): program `GWbtjdfjKuSt22xNEiXg91F3gTey4UTMzTKeo3JLnytp`, config `CLjSZFSTsmvf4Uboa5p58jA27F3dtz25JXjETh462qWE`, upgrade authority `EeV7BcabkDDZksd3sVqLeQWtMXChzANkZtKapsiyRLth`, USDC mint `4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU` (Circle devnet USDC; free at faucet.circle.com), Greenroom fee wallet `VWmCwdcsueHfRemR2jKfxCvBTfzzr1R7aQpZrkN112a`, processing wallet `4Y2SvzQjVdNwQZeYSRdnUzDcifeUDbe2Xcd74R4Z7Aon`. The keypairs are kept outside the repository.
+
+### Branch previews
+
 The Cloudflare Worker uses a separate Previews Base configuration. Its Preview command runs the static export before uploading it: `npm run build:static -w @greenroom/web && npx wrangler preview`. The repository supplies the required `previews` block and a Wrangler build hook that generates missing static assets even when the branch uses the default Preview command.
 
 ## Verify the deployed configuration

@@ -1,0 +1,54 @@
+name: capstone
+
+# Builds the Turbin3 capstone USDC escrow (capstone/) and runs its acceptance
+# suite: the LiteSVM tests execute the compiled SBF binary with the on-chain
+# Clock set to the requirements' exact cutoffs, plus the Rust unit tests.
+# Uses the Anchor 1.1.2 image the capstone is pinned to (programs/greenroom
+# on main uses 1.2.1 and has its own workflow, program.yml).
+on:
+  push:
+    branches: [main, capstone-usdc-integration]
+    paths:
+      - "capstone/**"
+      - ".github/workflows/capstone.yml"
+  pull_request:
+    paths:
+      - "capstone/**"
+      - ".github/workflows/capstone.yml"
+  workflow_dispatch:
+
+jobs:
+  escrow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    container:
+      image: quay.io/ottersec/anchor:v1.1.2
+      options: --user root
+    env:
+      HOME: /root
+    defaults:
+      run:
+        working-directory: capstone
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Toolchain versions
+        run: |
+          node --version && npm --version
+          rustc --version && solana --version && anchor --version
+      - name: Dev wallet
+        run: |
+          mkdir -p ~/.config/solana
+          solana-keygen new --no-bip39-passphrase -s -o ~/.config/solana/id.json
+      - name: Dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build program (platform-tools v1.57)
+        # A fresh checkout has no program keypair: the build creates a throwaway
+        # one, and the tests read the program ID from the generated IDL.
+        run: npm run build:program
+      - name: Acceptance tests (LiteSVM, compiled binary)
+        run: npm test
+      - name: Rust unit tests
+        run: cargo test --locked --lib

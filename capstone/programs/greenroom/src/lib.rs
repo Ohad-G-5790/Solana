@@ -14,7 +14,7 @@ use error::EscrowError;
 pub use escrow::*;
 pub use instructions::*;
 
-declare_id!("GKkwZ7JufTPdBrUbkaCpWUsQrFCPZgaBYcfxznBFfBvR");
+declare_id!("GWbtjdfjKuSt22xNEiXg91F3gTey4UTMzTKeo3JLnytp");
 
 #[program]
 pub mod greenroom {

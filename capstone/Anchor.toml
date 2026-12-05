@@ -6,7 +6,10 @@ resolution = true
 skip-lint = false
 
 [programs.localnet]
-greenroom = "GKkwZ7JufTPdBrUbkaCpWUsQrFCPZgaBYcfxznBFfBvR"
+greenroom = "GWbtjdfjKuSt22xNEiXg91F3gTey4UTMzTKeo3JLnytp"
+
+[programs.devnet]
+greenroom = "GWbtjdfjKuSt22xNEiXg91F3gTey4UTMzTKeo3JLnytp"
 
 [provider]
 cluster = "localnet"

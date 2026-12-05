@@ -1,5 +1,5 @@
 {
-  "address": "GKkwZ7JufTPdBrUbkaCpWUsQrFCPZgaBYcfxznBFfBvR",
+  "address": "GWbtjdfjKuSt22xNEiXg91F3gTey4UTMzTKeo3JLnytp",
   "metadata": {
     "name": "greenroom",
     "version": "0.1.0",
@@ -1066,7 +1066,7 @@
         },
         {
           "name": "program",
-          "address": "GKkwZ7JufTPdBrUbkaCpWUsQrFCPZgaBYcfxznBFfBvR"
+          "address": "GWbtjdfjKuSt22xNEiXg91F3gTey4UTMzTKeo3JLnytp"
         },
         {
           "name": "program_data"

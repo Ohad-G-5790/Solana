@@ -21,7 +21,11 @@ export const capstoneProgramId = new PublicKey(process.env.NEXT_PUBLIC_CAPSTONE_
 export const capstoneConnection = new Connection(process.env.NEXT_PUBLIC_CAPSTONE_RPC_URL || RPC_URL, "confirmed");
 export const capstoneTokenProgram = new PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
 const associatedTokenProgram = new PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");
-export const sponsorUrl = process.env.NEXT_PUBLIC_CAPSTONE_SPONSOR_URL || (process.env.NEXT_PUBLIC_STATIC === "1" ? "" : `${BASE_PATH}/api/capstone/sponsor`);
+// A Node build serves the relay itself. A static build at a domain root is the Cloudflare
+// Worker for greenroomtours.com, which serves the relay at the same path (src/worker.ts).
+// A static build under a base path (GitHub Pages) has no relay unless the build names one.
+export const sponsorUrl = process.env.NEXT_PUBLIC_CAPSTONE_SPONSOR_URL ||
+  (process.env.NEXT_PUBLIC_STATIC === "1" && BASE_PATH ? "" : `${BASE_PATH}/api/capstone/sponsor`);
 
 export type CapstoneConfig = { mint: PublicKey; greenroom: PublicKey; processor: PublicKey };
 export type CapstoneBand = { authority: PublicKey; name: string; genre: string; tours_created: number };

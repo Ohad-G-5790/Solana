@@ -39,6 +39,8 @@ node scripts/initialize-escrow.mjs
 node scripts/initialize-escrow.mjs --send
 ```
 
+Devnet (Agave 4.x) accepts only SBPF v3 executables; the loader rejects v0 and v2 with "Detected sbpf_version required by the executable which are not enabled". `npm run build:program` builds v3 (`--arch v3`; override with `GREENROOM_SBPF_ARCH`). Solana CLI 3.1.x cannot parse a v3 ELF, so deploy and upgrade with an Agave 4.x CLI.
+
 The initializer first prints the derived configuration address, mint, fee destination, and processing wallet. Only `--send` signs and submits the instruction. A repeated run checks the existing configuration. Prepare the fee recipient’s canonical USDC token account and fund the processor with Devnet SOL. Any role paying an action fee needs the configured SPL token. These are test funds.
 
 ## Connect the web deployment

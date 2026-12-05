@@ -8,6 +8,8 @@ const env = { ...process.env, CARGO_INCREMENTAL: "0" };
 const anchor = env.GREENROOM_ANCHOR ?? "anchor";
 const buildSbf = env.GREENROOM_CARGO_BUILD_SBF ?? "cargo-build-sbf";
 const toolsVersion = env.GREENROOM_TOOLS_VERSION ?? "v1.57";
+// Devnet (Agave 4.x) deploys only SBPF v3 executables; v0 and v2 are rejected by the loader.
+const sbpfArch = env.GREENROOM_SBPF_ARCH ?? "v3";
 function run(command, args) {
   const result = spawnSync(command, args, { stdio: "inherit", env, shell: process.platform === "win32" });
   if (result.error) throw result.error;
@@ -16,7 +18,7 @@ function run(command, args) {
 
 // A fresh checkout creates a local program keypair. Sync it before generating IDL.
 run(anchor, ["keys", "sync"]);
-const buildArgs = ["--tools-version", toolsVersion];
+const buildArgs = ["--tools-version", toolsVersion, "--arch", sbpfArch];
 if (process.platform === "win32") {
   const toolbin = join(homedir(), ".cache", "solana", toolsVersion, "platform-tools", "rust", "bin");
   if (existsSync(join(toolbin, "rustc.exe"))) {
