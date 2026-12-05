@@ -172,7 +172,9 @@ export async function sponsorSubmit(request: Request, env: SponsorEnv) {
       skipPreflight: false, preflightCommitment: "confirmed", maxRetries: 2,
     });
     return Response.json({ signature }, { headers: cors });
-  } catch {
+  } catch (error) {
+    // Server log only (Workers logs / Node stdout); the browser gets the generic message.
+    console.error("capstone sponsor: submission failed", error instanceof Error ? error.message : error);
     return reply("The network refused this action. Refresh the show and check the wallet balances before retrying.", 422);
   } finally {
     inFlight.delete(fingerprint);
