@@ -54,7 +54,7 @@ The Cloudflare Worker uses a separate Previews Base configuration. Its Preview c
 
 Connect test wallets and verify proposal and venue acceptance, USDC checkout, sales-target evaluation, venue-funded check-in, post-show confirmation and finalization, and refund or settlement. Use a local test clock for deadline boundaries. The production-style smoke test needs an initialized deployment, funded test wallets, and a matching processing relay.
 
-Professional payments use the separate workflow under `capstone/private-payments`. Live Helius payments remain disabled pending proof of confidentiality across funding and withdrawal and exactly-once recipient fees. The site exposes that availability status.
+Professional payments use the separate workflow under `capstone/private-payments`. The confidential method is Token-2022 confidential transfers of a private USDC backed 1:1 by USDC. It is tested in LiteSVM with real zero-knowledge proofs (`private-payments/confidential-usdc`). It cannot run on devnet while the ZK ElGamal proof program is switched off there, so the site keeps professional payments unavailable, with no public fallback.
 
 ## Regression checks
 
