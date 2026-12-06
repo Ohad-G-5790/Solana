@@ -68,9 +68,12 @@ jobs:
         working-directory: capstone/private-payments/confidential-usdc
     steps:
       - uses: actions/checkout@v4
-      - name: Stable Rust for the test host (litesvm 0.16 needs it; the program builds with platform-tools)
-        run: rustup toolchain install stable --profile minimal && cargo +stable --version
+      # litesvm 0.16 does not build on 1.89; the program itself builds with
+      # platform-tools. A pinned toolchain installs fresh: updating the image's
+      # own "stable" fails on the container overlay (cross-device link).
+      - name: Rust 1.99.1 for the test host
+        run: rustup toolchain install 1.99.1 --profile minimal && cargo +1.99.1 --version
       - name: Build program (platform-tools v1.57, SBPF v3)
         run: cargo-build-sbf --tools-version v1.57 --arch v3
       - name: Confidential payment tests (LiteSVM, compiled binary)
-        run: cargo +stable test --locked
+        run: cargo +1.99.1 test --locked
