@@ -4,6 +4,8 @@ Course workspace for the approved USDC ticket escrow used by the Greenroom Capst
 
 **Status** The escrow passed independent local QA. Professional payments run on Token-2022 confidential transfers with real zero-knowledge proofs in LiteSVM ([private-payments](private-payments/README.md)). They stay disabled live because devnet has the ZK proof program switched off. See [QUALITY-REVIEW.md](QUALITY-REVIEW.md) and [TEST-EVIDENCE.md](TEST-EVIDENCE.md).
 
+For demo day, follow [DEMO.md](DEMO.md).
+
 ## Build and test locally
 
 Use Linux or WSL with Node 22.23.3 or later. Run the following from the `capstone` directory:
