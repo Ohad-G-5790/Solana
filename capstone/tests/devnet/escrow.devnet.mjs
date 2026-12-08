@@ -95,11 +95,12 @@ async function send(instructions, feePayer, signers = []) {
 }
 /** Executes the signed transaction on devnet without committing it and expects the program to refuse it. */
 async function refused(instructions, feePayer, signers, expected) {
+  assert(expected instanceof RegExp, "every refusal names the error it expects");
   const { tx } = await signed(instructions, feePayer, signers);
   const { value } = await patiently(() => connection.simulateTransaction(VersionedTransaction.deserialize(tx.serialize()), { sigVerify: true, commitment: "confirmed", minContextSlot: lastSlot }));
   const logs = (value.logs ?? []).join("\n");
   assert.notEqual(value.err, null, "devnet accepted a transaction the program must refuse");
-  if (expected) assert.match(logs, expected, `expected ${expected}, got ${JSON.stringify(value.err)}\n${logs}`);
+  assert.match(logs, expected, `expected ${expected}, got ${JSON.stringify(value.err)}\n${logs}`);
 }
 const read = address => patiently(() => connection.getAccountInfo(address, { commitment: "confirmed", minContextSlot: lastSlot }));
 async function account(address, name) {
@@ -197,7 +198,7 @@ test("initialize_escrow: the deployed config holds devnet USDC and the processin
   const programData = PublicKey.findProgramAddressSync([program.programId.toBuffer()], LOADER)[0];
   await refused(ix("initialize_escrow", { greenroom: runner.publicKey, processor: runner.publicKey }, {
     authority: runner.publicKey, program_data: programData, config: configPda, mint: DEVNET_USDC, system_program,
-  }), runner, [], /Unauthorized|Constraint|already in use/);
+  }), runner, [], new RegExp(`${configPda.toBase58()}, base: None } already in use`));
   t.diagnostic(`program ${program.programId.toBase58()} · show ${show.toBase58()}`);
 });
 
@@ -235,7 +236,7 @@ test("propose_show: the band proposes terms with venue-local cutoffs; a price at
 
 test("accept_show: only the recorded venue can accept, and ticket sales open", async () => {
   const accept = signer => ix("accept_show", { door_staff: door.publicKey }, { venue: signer.publicKey, show, pair_cooldown: pda("cooldown", bandProfile, venueProfile), ...fee(signer) });
-  await refused(accept(runner), runner, [], /Unauthorized|Constraint/);
+  await refused(accept(runner), runner, [], /Error Code: ConstraintHasOne/);
   await send(accept(venue), runner, [venue]);
   const row = await account(show, "EscrowShow");
   assert.equal(lifecycle(row), "onsale");
@@ -310,13 +311,13 @@ const funding = signer => ix("fund_scan_budget", {}, {
   mint: DEVNET_USDC, token_program: TOKEN_PROGRAM_ID, scan_vault: scanVault, system_program,
 });
 test("fund_scan_budget: only the venue funds capacity x 0.01 USDC, once, sponsored by the processing wallet", async () => {
-  await refused(funding(runner), processor, [runner], /Unauthorized|Constraint/);
+  await refused(funding(runner), processor, [runner], /Error Code: ConstraintHasOne/);
   const venueBefore = await usdc(ata(venue));
   await send(funding(venue), processor, [venue]);
   assert.equal(await usdc(scanVault), BigInt(CAPACITY) * FEE);
   assert.equal(venueBefore - await usdc(ata(venue)), BigInt(CAPACITY) * FEE + FEE);
   assert((await account(show, "EscrowShow")).scan_budget_funded);
-  await refused(funding(venue), processor, [venue]);
+  await refused(funding(venue), processor, [venue], new RegExp(`${scanVault.toBase58()}, base: None } already in use`));
 });
 
 test("record_check_in: door scans are refused before 00:00 on the venue-local show date", async () => {
@@ -340,7 +341,7 @@ test("settle_show: payouts are refused until the show is Played", async () => {
 
 test("cancel_show: one organizer cannot cancel alone; band and venue together cancel before the show date", async t => {
   const cancel = second => ix("cancel_show", {}, { band: band.publicKey, venue: second.publicKey, show, ...fee(runner) });
-  await refused(cancel(runner), runner, [band]);
+  await refused(cancel(runner), runner, [band], /Error Code: ConstraintHasOne/);
   t.diagnostic(`mutual cancellation ${await send(cancel(venue), runner, [band, venue])}`);
   assert.equal(lifecycle(await account(show, "EscrowShow")), "cancelled");
 });

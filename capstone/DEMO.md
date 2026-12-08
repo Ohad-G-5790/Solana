@@ -8,7 +8,7 @@ Turbin3 gives each project under 5 minutes. The presentation must show the probl
 | 0:40–2:40 | Live on devnet at greenroomtours.com/capstone |
 | 2:40–3:50 | Devnet tests passing |
 | 3:50–4:40 | What the clock-controlled tests and the payment tests add |
-| 4:40–5:00 | Close |
+| 4:40–4:50 | Close, with 10 seconds to spare |
 
 Shows must be booked about three months ahead, and devnet's clock cannot be moved. So the live part covers booking, sales and the sales target. Check-ins, the attendance outcome, payouts and refunds after a show are proven by the test suites.
 
@@ -28,16 +28,16 @@ Shows must be booked about three months ahead, and devnet's clock cannot be move
    | Buyer | `Fdo5u5xmne4UNYB1ZXCfZYQoaRp5AXCuESKGqK12mnrv` | Buys the ticket that reaches the sales target |
 
    These are devnet test keys. Never put them in the repository.
-3. **Top up the buyer.** On demo day the buyer pays 1.01 USDC for the ticket and 0.01 USDC to check the sales target. On 6 December it held 0.98 USDC. Get free devnet USDC at faucet.circle.com (network: Solana Devnet). The buyer also needs a little devnet SOL for "Check sales target", which the processing wallet does not sponsor. It held 0.02 SOL, which is enough. The venue held 1.99 USDC, enough for the 0.05 USDC scan budget and its fee.
+3. **Check the buyer's balance.** On demo day the buyer pays 1.01 USDC for the ticket and 0.01 USDC to check the sales target, so 1.02 USDC per run. On 8 December it held 2.08 USDC, enough for the rehearsal and the demo. If it drops below 1.02 USDC, get free devnet USDC at faucet.circle.com (network: Solana Devnet). The buyer also needs a little devnet SOL for "Check sales target", which the processing wallet does not sponsor. It held 0.02 SOL, which is enough. The venue held 1.99 USDC, enough for two 0.05 USDC scan budgets and their fees.
 4. **Leave the demo show alone.** Show `6NMfFUGZgJyvPXTqtFXCDDExYqxqSMpoaNo5feQvXKtG` (15 April 2027, Berlin, 5 tickets at 1.00 USDC) stands at 2 of 5 sold. The third sale reaches the 60% target on stage. Do not buy a ticket or press "Check sales target" before the demo.
 5. **Record the devnet tests.** In a terminal, run `npm run test:devnet` from `capstone/` (see the README for the two key-file variables) and record the screen until it passes. On Windows, Win+Alt+R records the active window with the Xbox Game Bar. Trim the waiting parts. The live run takes longer than its slot, so play the recording on stage.
 6. **Rehearse on a second show.** Connect the band wallet, choose "Propose a show" and fill in:
    - venue wallet: the venue address above;
    - tour number: 1;
-   - a date between 2 and 29 April 2027;
-   - 5 tickets at 1.00 USDC.
+   - date: 22 April 2027 (any date from 2 to 29 April except 15 April, which the demo show already holds);
+   - 1 ticket at 1.00 USDC, so one purchase reaches the sales target and "Check sales target" appears.
 
-   Accept it with the venue wallet and run the live steps below on that show. On stage, pick the demo show (`6NMfFUGZ`) in the show list. Time the whole talk once.
+   Accept it with the venue wallet and run the live steps below on that show. That costs the buyer 1.02 USDC, the venue 0.03 USDC and the band 0.01 USDC, leaving enough for the demo. On stage, pick the demo show (`6NMfFUGZ`) in the show list. Time the whole talk once.
 7. **Open backup tabs.** Open:
    - the capstone README on GitHub, which has the devnet test screenshot;
    - the latest `capstone` run under GitHub Actions;
@@ -45,7 +45,7 @@ Shows must be booked about three months ahead, and devnet's clock cannot be move
 
 ## Problem and solution (40 seconds)
 
-Independent bands and venues book on trust. Fans pay up front and hope the money comes back if the show falls through. Greenroom puts every ticket payment in a USDC escrow on Solana. Sales open only when band and venue agree on the terms. A fixed 60% sales target decides whether the show goes ahead. After the show, door check-ins and the organizers' confirmations decide between payouts and refunds. Fans never need SOL.
+Independent bands and venues book on trust. Fans pay up front and hope the money comes back if the show falls through. Greenroom puts every ticket payment in a USDC escrow on Solana. Sales open only when band and venue agree on the terms. A fixed 60% sales target decides whether the show goes ahead. After the show, door check-ins and the organizers' confirmations decide between payouts and refunds. Fans buy tickets with USDC alone, without SOL.
 
 ## Live on devnet (2 minutes)
 
@@ -58,13 +58,13 @@ Independent bands and venues book on trust. Fans pay up front and hope the money
 
 Play the recording of `npm run test:devnet`. Say what it does while it plays:
 - It runs against the deployed program `GWbt…` with Circle's devnet USDC, using fresh wallets.
-- All 20 instructions run, and every rejected case must fail on devnet with the expected error: wrong signer, another mint, sold out, duplicate refund, early finalization.
+- Fourteen instructions succeed on devnet. Initialization and five later-stage instructions (expiry, check-in, confirmation, finalization, settlement) are checked by refusal, because devnet's clock cannot be moved. Every refusal must match a named program error: wrong signer, another mint, sold out, duplicate refund, early finalization.
 - The buyers hold no SOL at all; the processing wallet pays for them.
-- It ends with a cancellation, two refunds of the price minus 0.01 USDC, and cleanup.
+- It ends with a cancellation, two refunds of each purchase minus 0.01 USDC, and cleanup.
 
 ## What the other tests add (50 seconds)
 
-- **Time-controlled lifecycle.** The `escrow` CI job runs the compiled program in LiteSVM, with the clock set to the exact second of each cutoff. It passes 48/48. The requirements' Berlin daylight-saving test refuses finalization at 21:59:59 UTC on 30 March 2027 and accepts it at 22:00:00. The attendance tests cover 70% and 71% scanned.
+- **Time-controlled lifecycle.** The `escrow` CI job passes 48/48. Its program tests run the compiled binary in LiteSVM, with the clock set to the exact second of each cutoff. The rest test the calendar and scanner clients and the payment workflow. The requirements' Berlin daylight-saving test refuses finalization at 21:59:59 UTC on 30 March 2027 and accepts it at 22:00:00. The attendance tests cover 70% and 71% scanned.
 - **Confidential professional payments.** The `private-usdc` job sends a Token-2022 confidential transfer with real zero-knowledge proofs:
   - the band pays 150.00 USDC;
   - the professional receives 149.99;
@@ -76,5 +76,6 @@ Play the recording of `npm run test:devnet`. Say what it does while it plays:
 ## If something goes wrong on stage
 
 - **Devnet is slow or a wallet does not connect.** Show the Explorer link from the backup tab: the processing wallet paid the fee, and the buyer's SOL balance did not change.
-- **"The processing wallet is unavailable".** The relay's Worker secrets are missing or its RPC is down. Visit https://greenroomtours.com/api/capstone/sponsor: it should say `{"available":true}`.
+- **"The processing wallet is unavailable".** The relay's Worker secrets are missing. Visit https://greenroomtours.com/api/capstone/sponsor: it should say `{"available":true}`. That only shows the secrets are set; it does not test the RPC.
+- **"The network refused this action".** Devnet's RPC is failing or behind. Wait a few seconds and try once more, then switch to the Explorer backup tab.
 - **Out of time.** Skip the scan-budget step and go straight to the recording.
