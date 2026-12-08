@@ -444,7 +444,7 @@ export function CapstoneEscrow() {
     </div>}
     <section className="card">
       <h2>Professional payments</h2>
-      <p className="muted">Fixed professional fees are separate from ticket escrow. Confidential USDC payouts are unavailable until funding, withdrawal privacy and the recipient fee are verified.</p>
+      <p className="muted">Fixed professional fees are separate from ticket escrow. Confidential USDC payouts run on Token-2022 confidential transfers and pass their tests locally. They are unavailable here because Solana devnet has its zero-knowledge proof program switched off. There is no public fallback.</p>
     </section>
   </main>;
 }

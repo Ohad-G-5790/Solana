@@ -2,6 +2,15 @@
 
 **Decision.** The standalone escrow earns **9.02/10** and is suitable for local developer testing. The full approved scope earns **7.96/10** and does not meet the **8.8/10** release gate. The live professional-payment rail remains the hard blocker.
 
+## Update, 6 December 2026
+
+The decision and scores in this review are the original scoring snapshot. They have not been re-run. This is what changed after that snapshot:
+
+- **Devnet deployment.** On 5 December the escrow was deployed and initialized on devnet as program `GWbtjdfjKuSt22xNEiXg91F3gTey4UTMzTKeo3JLnytp` (SBPF v3). It uses Circle's devnet USDC. The greenroomtours.com `/capstone` page reads and writes this program. The sponsor relay runs in the site's Cloudflare Worker. On 6 December a ticket purchase went through the live relay: `xrd4u13jnR5rRxvSApeMGs1vnm1sKni6y7VmcTekJBUFsnfEA9PP7snaa8MoVJvYvTqaVuGtQrcGMtbQTSL2sEU`. The processing wallet paid the network fee and the buyer's SOL balance did not change.
+- **Continuous integration.** `.github/workflows/capstone.yml` builds the program from a clean checkout on every change. It runs the LiteSVM acceptance suite, which passes **48/48**, including the Berlin 28 March 2027 time-zone test. It also runs the Rust unit tests (**7/7**). This replaces the separate clean-rebuild job listed under Rebuild evidence.
+- **Professional payments.** The Helius adapter is no longer the planned rail. `private-payments/confidential-usdc` pays professionals with Token-2022 confidential transfers of a private USDC backed 1:1 by USDC. A transfer fee of 100%, capped at 0.01 USDC, is withheld from the recipient and encrypted to Greenroom. Six LiteSVM tests generate and verify real zero-knowledge proofs for CREW-004 to CREW-008, and they pass in CI.
+- **Still open.** The live payment gate below is still not met. Devnet has the ZK ElGamal proof program switched off, so no live-cluster evidence exists. Funding the private balance and withdrawing to USDC are public, so bands fund with lump sums that are not payment amounts. The site keeps professional payments unavailable, with no public fallback.
+
 ## Scores
 
 | Category | Weight | Escrow | Full scope |
