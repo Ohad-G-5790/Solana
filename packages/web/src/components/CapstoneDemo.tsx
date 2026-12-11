@@ -1,0 +1,223 @@
+"use client";
+
+import { useAnchorWallet } from "@solana/wallet-adapter-react";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { WalletButton } from "./WalletButton";
+import {
+  DEMO_CAPACITY, DEMO_NEEDS, DEMO_PLAN, DEMO_PRICE, DEMO_TARGET, fundingProblem, leftoverKeys, returnLeftovers, runDemo,
+  type DemoRole, type DemoSnapshot, type DemoStatus, type DemoStep,
+} from "@/lib/capstone-demo";
+import type { CapstoneLifecycle } from "@/lib/capstone-chain";
+import { explorerUrl } from "@/lib/config";
+import styles from "./CapstoneDemo.module.css";
+
+type Phase = "idle" | "running" | "done" | "failed";
+
+const STATE: Record<CapstoneLifecycle, string> = {
+  proposed: "Proposed", on_sale: "On sale", sales_confirmed: "Sales confirmed",
+  played: "Played", cancelled: "Cancelled", settled: "Settled",
+};
+const STATUS: Record<DemoStatus, string> = { waiting: "Waiting", running: "Running", done: "Done", locked: "Locked", failed: "Failed" };
+const CAST: { role: DemoRole; label: string }[] = [
+  { role: "band", label: "Band" }, { role: "venue", label: "Venue" }, { role: "fanA", label: "Fan 1" }, { role: "fanB", label: "Fan 2" },
+];
+
+const usdc = (value: bigint) => `${(Number(value) / 1e6).toFixed(2)} USDC`;
+const short = (address: string) => `${address.slice(0, 4)}…${address.slice(-4)}`;
+const clock = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
+const fresh = (): DemoStep[] => DEMO_PLAN.map((step) => ({ ...step, status: "waiting" }));
+const reason = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+function showDay(date: number) {
+  const day = new Date(Date.UTC(Math.floor(date / 10000), Math.floor(date / 100) % 100 - 1, date % 100));
+  return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", dateStyle: "long" }).format(day);
+}
+
+export function CapstoneDemo() {
+  const wallet = useAnchorWallet();
+  const [steps, setSteps] = useState<DemoStep[]>(fresh);
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [show, setShow] = useState<DemoSnapshot | null>(null);
+  const [cast, setCast] = useState<Record<DemoRole, string> | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [leftovers, setLeftovers] = useState(false);
+  const [notice, setNotice] = useState<{ text: string; error?: boolean; signature?: string } | null>(null);
+  const [started, setStarted] = useState(0);
+  const [elapsed, setElapsed] = useState(0);
+  const running = useRef<HTMLLIElement | null>(null);
+
+  const check = useCallback(async () => {
+    if (!wallet) return;
+    setChecking(true);
+    setLeftovers(!!leftoverKeys(wallet.publicKey));
+    try {
+      setProblem(await fundingProblem(wallet.publicKey));
+    } catch (error) {
+      setProblem(`Couldn't read this wallet's devnet balances. ${reason(error)}`);
+    } finally {
+      setChecking(false);
+    }
+  }, [wallet]);
+
+  useEffect(() => {
+    setProblem(null);
+    if (wallet) void check();
+  }, [wallet, check]);
+
+  useEffect(() => {
+    if (phase !== "running") return;
+    const timer = setInterval(() => setElapsed(Date.now() - started), 250);
+    return () => clearInterval(timer);
+  }, [phase, started]);
+
+  useEffect(() => {
+    running.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [steps]);
+
+  async function play() {
+    if (!wallet || phase === "running") return;
+    setSteps(fresh());
+    setShow(null);
+    setCast(null);
+    setNotice(null);
+    setPhase("running");
+    const start = Date.now();
+    setStarted(start);
+    setElapsed(0);
+    try {
+      await runDemo(wallet, {
+        step: (id, patch) => setSteps((current) => current.map((step) => (step.id === id ? { ...step, ...patch } : step))),
+        show: setShow,
+        wallets: setCast,
+      });
+      setPhase("done");
+    } catch (error) {
+      setPhase("failed");
+      setNotice({ text: reason(error), error: true });
+    } finally {
+      setElapsed(Date.now() - start);
+      setLeftovers(!!leftoverKeys(wallet.publicKey));
+    }
+  }
+
+  async function sweep() {
+    if (!wallet) return;
+    setNotice({ text: "Returning the temporary wallets' funds…" });
+    try {
+      const signature = await returnLeftovers(wallet);
+      setNotice({ text: "The leftover SOL and USDC are back in your wallet.", signature });
+      setLeftovers(false);
+      void check();
+    } catch (error) {
+      setNotice({ text: `Couldn't return the funds yet. ${reason(error)}`, error: true });
+    }
+  }
+
+  const transactions = steps.filter((step) => step.signature).length;
+  const sold = show?.sold ?? 0;
+  const capacity = show?.capacity ?? DEMO_CAPACITY;
+  const target = show?.target ?? DEMO_TARGET;
+
+  return <div className={styles.page}>
+    <header className={styles.header}>
+      <div>
+        <p className={styles.eyebrow}>Solana devnet · live</p>
+        <h1>One show, start to finish</h1>
+        <p className="muted">Press Play and watch a band, a venue and two fans use the USDC escrow. Every step is a real devnet transaction.</p>
+      </div>
+      <div className={styles.headerActions}>
+        <Link href="/capstone" className="btn outline">Escrow page</Link>
+        <WalletButton />
+      </div>
+    </header>
+
+    <section className={`card ${styles.control}`} aria-labelledby="play-heading">
+      <div>
+        <h2 id="play-heading">{phase === "running" ? "Running on devnet" : phase === "done" ? "Show complete" : "Play the demo"}</h2>
+        {phase === "idle" && <p className="muted">
+          You approve one transaction: it funds the cast with {(DEMO_NEEDS.lamports / 1e9).toFixed(2)} SOL at most and {usdc(DEMO_NEEDS.usdc)} from your devnet wallet.
+          The rest runs by itself, and what&apos;s left comes back at the end.
+        </p>}
+        {phase === "running" && <p className="muted">{transactions} transactions confirmed · {clock(elapsed)}</p>}
+        {phase === "done" && <p className="muted">{transactions} devnet transactions in {clock(elapsed)}. The fans never held any SOL.</p>}
+        {phase === "failed" && <p className="muted">The run stopped after {transactions} transactions.</p>}
+        {wallet && problem && phase !== "running" && <p className={styles.warning} role="status">{problem}</p>}
+        {!wallet && <p className="muted small">Connect a wallet set to devnet to start.</p>}
+      </div>
+      <div className={styles.controlActions}>
+        <button type="button" className={`btn primary ${styles.play}`} onClick={() => void play()}
+          disabled={!wallet || checking || !!problem || phase === "running"}>
+          {phase === "running" ? "Running…" : phase === "idle" ? "▶ Play" : "▶ Play again"}
+        </button>
+        {leftovers && phase !== "running" && <button type="button" className="btn outline" onClick={() => void sweep()}>Return leftover funds</button>}
+      </div>
+    </section>
+
+    {notice && <section className={`${styles.notice} ${notice.error ? styles.noticeError : ""}`} role={notice.error ? "alert" : "status"}>
+      <p>{notice.text}</p>
+      {notice.signature && <a href={explorerUrl("tx", notice.signature)} target="_blank" rel="noreferrer">View on Explorer ↗</a>}
+    </section>}
+
+    <div className={styles.columns}>
+      <section className="card" aria-labelledby="steps-heading">
+        <h2 id="steps-heading">Steps</h2>
+        <ol className={styles.steps}>
+          {steps.map((step, index) => <li key={step.id} ref={step.status === "running" ? running : undefined}
+            className={`${styles.step} ${styles[step.status]}`} aria-current={step.status === "running" ? "step" : undefined}>
+            <span className={styles.marker} aria-hidden="true">{step.status === "done" ? "✓" : step.status === "failed" ? "✕" : step.status === "locked" ? "🔒" : index + 1}</span>
+            <div className={styles.stepBody}>
+              <p className={styles.stepTitle}>
+                <strong>{step.title}</strong>
+                <span className={styles.who}>{step.who}</span>
+                <span className={styles.srOnly}> · {STATUS[step.status]}</span>
+              </p>
+              {(step.status === "running" || step.status === "failed" || step.status === "locked" || (phase === "idle" && index === 0)) &&
+                <p className={styles.explain}>{step.explain}</p>}
+              {step.detail && <p className={styles.detail}>{step.detail}</p>}
+              {step.signature && <a className={styles.link} href={explorerUrl("tx", step.signature)} target="_blank" rel="noreferrer">
+                View transaction {short(step.signature)} on Explorer ↗
+              </a>}
+            </div>
+            {step.status === "running" && <span className={styles.spinner} aria-hidden="true" />}
+          </li>)}
+        </ol>
+      </section>
+
+      <aside className={styles.side}>
+        <section className="card" aria-labelledby="show-heading" aria-live="polite">
+          <div className={styles.showHead}>
+            <h2 id="show-heading">The show</h2>
+            <span className={`pill ${show ? styles[`state_${show.state}`] : ""}`}>{show ? STATE[show.state] : "Not proposed yet"}</span>
+          </div>
+          <p className="muted small">Greenroom Demo Band at Greenroom Demo Hall, Berlin · {DEMO_CAPACITY} tickets at {usdc(DEMO_PRICE)}</p>
+          <div className={styles.tickets} role="img" aria-label={`${sold} of ${capacity} tickets sold; the target is ${target}`}>
+            {Array.from({ length: capacity }, (_, index) => <span key={index}
+              className={`${styles.seat} ${index < sold ? styles.sold : ""} ${index === target - 1 ? styles.targetSeat : ""}`} />)}
+          </div>
+          <p className="small">{sold} of {capacity} sold · target {target} (60%)</p>
+          <dl className={styles.facts}>
+            <div><dt>In escrow</dt><dd>{usdc(show?.held ?? 0n)}</dd></div>
+            <div><dt>Scan budget</dt><dd>{usdc(show?.scanBudget ?? 0n)}</dd></div>
+            <div><dt>Show date</dt><dd>{show ? showDay(show.showDate) : "About 5 months ahead"}</dd></div>
+            <div><dt>Time zone</dt><dd>{show?.timeZone ?? "Europe/Berlin"}</dd></div>
+          </dl>
+          {show && <a className={styles.link} href={explorerUrl("address", show.show)} target="_blank" rel="noreferrer">Show account {short(show.show)} ↗</a>}
+        </section>
+
+        <section className="card" aria-labelledby="cast-heading">
+          <h2 id="cast-heading">The cast</h2>
+          <p className="muted small">Temporary wallets made in this browser for this run.</p>
+          <ul className={styles.cast}>
+            {CAST.map(({ role, label }) => <li key={role}>
+              <span>{label}</span>
+              {cast ? <a href={explorerUrl("address", cast[role])} target="_blank" rel="noreferrer">{short(cast[role])}</a> : <span className="muted">—</span>}
+              <span className="muted small">{role.startsWith("fan") ? "USDC only, 0 SOL" : "SOL and USDC"}</span>
+            </li>)}
+          </ul>
+        </section>
+      </aside>
+    </div>
+  </div>;
+}
