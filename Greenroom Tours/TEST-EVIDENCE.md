@@ -2,6 +2,8 @@
 
 Run the aggregate suite with `npm test` and the real local-validator check with `npm run test:validator`. The LiteSVM suite submits signed transactions to the actual compiled SBF binary, with the on-chain Clock set explicitly. Each group combines related positive and refusal cases. This table describes tested coverage rather than counting a test for every sentence.
 
+The release checks below counted 47 aggregate tests. The Berlin daylight-saving test was added later. The aggregate is now 48, all passing in the `capstone` workflow (run 48137066151 on 8 December 2026). The suite on the deployed devnet program is described in the [README](README.md#passing-on-devnet).
+
 | Approved requirement family | Implementation | Evidence |
 | --- | --- | --- |
 | BOOK-001–015 | IX-01–04, canonical PairCooldown, immutable Show record | Booking cutoff, invalid terms, proposal expiry, venue approval, decline and pair cooldown in the booking, security and boundaries tests. |

@@ -10,7 +10,7 @@ Every band, venue, fan and crew member has an AI agent. A band's agent takes a b
 
 Built for the Colosseum Crypto World's Fair hackathon (Solana track), October 2026.
 
-> **Turbin3 capstone:** the capstone is the USDC show escrow in [`capstone/`](capstone/README.md), deployed on devnet as [`GWbtjdfjKuSt22xNEiXg91F3gTey4UTMzTKeo3JLnytp`](https://explorer.solana.com/address/GWbtjdfjKuSt22xNEiXg91F3gTey4UTMzTKeo3JLnytp?cluster=devnet). Its README has the program specification, architecture diagrams and the passing devnet tests.
+> **Turbin3 capstone:** the capstone is the USDC show escrow in [`Greenroom Tours/`](Greenroom%20Tours/README.md), deployed on devnet as [`GWbtjdfjKuSt22xNEiXg91F3gTey4UTMzTKeo3JLnytp`](https://explorer.solana.com/address/GWbtjdfjKuSt22xNEiXg91F3gTey4UTMzTKeo3JLnytp?cluster=devnet). Its README has the program specification, architecture diagrams and the passing devnet tests.
 
 ## What is in the box
 
@@ -25,7 +25,7 @@ Built for the Colosseum Crypto World's Fair hackathon (Solana track), October 20
 
 ## Turbin3 USDC capstone
 
-Devnet program `GWbtjdfjKuSt22xNEiXg91F3gTey4UTMzTKeo3JLnytp`, live at [greenroomtours.com/capstone](https://greenroomtours.com/capstone). The Anchor workspace, specification, diagrams and tests are in [`capstone/`](capstone/README.md). See the [deployment guide](docs/CAPSTONE-WEB-DEPLOY.md) for devnet configuration and verification.
+Devnet program `GWbtjdfjKuSt22xNEiXg91F3gTey4UTMzTKeo3JLnytp`, live at [greenroomtours.com/capstone](https://greenroomtours.com/capstone). The Anchor workspace, specification, diagrams and tests are in [`Greenroom Tours/`](Greenroom%20Tours/README.md). See the [deployment guide](docs/CAPSTONE-WEB-DEPLOY.md) for devnet configuration and verification.
 
 ## Quick start
 

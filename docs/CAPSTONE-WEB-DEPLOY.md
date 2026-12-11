@@ -1,10 +1,10 @@
 # Deploy the Greenroom capstone
 
-The integrated `/capstone` page uses the USDC escrow in the separate `capstone/` workspace. The original tour and demo pages use the existing SOL program and deployment. Use a new address for the capstone program because the account and instruction layouts differ.
+The integrated `/capstone` page uses the USDC escrow in the separate `Greenroom Tours/` workspace. The original tour and demo pages use the existing SOL program and deployment. Use a new address for the capstone program because the account and instruction layouts differ.
 
 ## Set up the devnet program
 
-Build and initialize the new deployment using [the capstone deployment guide](../capstone/DEPLOY.md). Provide a six-decimal devnet USDC mint, Greenroom's receiving wallet and its associated token account, and a dedicated processing wallet. Give the processing wallet only the SOL budget needed for the test. The browser and sponsorship relay must use the same cluster and program address.
+Build and initialize the new deployment using [the capstone deployment guide](../Greenroom%20Tours/DEPLOY.md). Provide a six-decimal devnet USDC mint, Greenroom's receiving wallet and its associated token account, and a dedicated processing wallet. Give the processing wallet only the SOL budget needed for the test. The browser and sponsorship relay must use the same cluster and program address.
 
 ## Run or deploy the Node web server
 
@@ -54,7 +54,7 @@ The Cloudflare Worker uses a separate Previews Base configuration. Its Preview c
 
 Connect test wallets and verify proposal and venue acceptance, USDC checkout, sales-target evaluation, venue-funded check-in, post-show confirmation and finalization, and refund or settlement. Use a local test clock for deadline boundaries. The production-style smoke test needs an initialized deployment, funded test wallets, and a matching processing relay.
 
-Professional payments use the separate workflow under `capstone/private-payments`. The confidential method is Token-2022 confidential transfers of a private USDC backed 1:1 by USDC. It is tested in LiteSVM with real zero-knowledge proofs (`private-payments/confidential-usdc`). It cannot run on devnet while the ZK ElGamal proof program is switched off there, so the site keeps professional payments unavailable, with no public fallback.
+Professional payments use the separate workflow under `Greenroom Tours/private-payments`. The confidential method is Token-2022 confidential transfers of a private USDC backed 1:1 by USDC. It is tested in LiteSVM with real zero-knowledge proofs (`private-payments/confidential-usdc`). It cannot run on devnet while the ZK ElGamal proof program is switched off there, so the site keeps professional payments unavailable, with no public fallback.
 
 ## Regression checks
 

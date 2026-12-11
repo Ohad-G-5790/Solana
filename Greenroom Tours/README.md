@@ -4,7 +4,7 @@ Turbin3 Builders capstone. One concert, two signed parties (band and venue) and 
 
 **The problem.** Independent bands and venues book shows on trust. Fans pay up front, but if a show is cancelled or never happens, getting the money back depends on whoever holds it. The band and venue also argue about whether the show sold enough to go ahead and whether it actually took place.
 
-**The solution.** A Solana program holds every ticket payment in a USDC vault owned by the show. Sales open only after the band proposes terms and the venue accepts them. Sixty days before the show, the program checks a fixed sales target of 60% of capacity. After the show, door check-ins and organizer confirmations decide the outcome. The program then pays the band, the venue and Greenroom, or refunds every buyer the price minus a fixed 0.01 USDC fee. Greenroom's processing wallet pays the Solana network fees for ticket purchases, so fans need only USDC.
+**The solution.** A Solana program holds every ticket payment in a USDC vault owned by the show. Sales open only after the band proposes terms and the venue accepts them. Sixty days before the show, the program checks a fixed sales target of 60% of capacity. After the show, door check-ins and organizer confirmations decide the outcome. The program then pays the band, the venue and Greenroom, or refunds each purchase minus a fixed 0.01 USDC fee. Greenroom's processing wallet pays the Solana network fees for ticket purchases, so fans buy tickets with USDC alone and no SOL.
 
 ## Devnet deployment
 
@@ -17,7 +17,7 @@ Turbin3 Builders capstone. One concert, two signed parties (band and venue) and 
 | Processing wallet (sponsors network fees) | `4Y2SvzQjVdNwQZeYSRdnUzDcifeUDbe2Xcd74R4Z7Aon` |
 | Upgrade authority | `EeV7BcabkDDZksd3sVqLeQWtMXChzANkZtKapsiyRLth` |
 
-Frontend: [greenroomtours.com/capstone](https://greenroomtours.com/capstone). It connects a wallet, reads every show from the program and sends all instructions. The sponsor relay runs in the same Cloudflare Worker (`packages/web/src/worker.ts`). The program is built for SBPF v3 with platform tools v1.57, because devnet accepts only SBPF v3. [DEPLOY.md](DEPLOY.md) covers deployment and initialization.
+Frontend: [greenroomtours.com/capstone](https://greenroomtours.com/capstone). It connects a wallet, reads every show from the program and sends 18 of the 20 instructions. `initialize_escrow` ran once from the deployment script, and `rename_band` is tested but has no button. The sponsor relay runs in the same Cloudflare Worker (`packages/web/src/worker.ts`). The program is built for SBPF v3 with platform tools v1.57, because devnet accepts only SBPF v3. [DEPLOY.md](DEPLOY.md) covers deployment and initialization.
 
 ## Tests
 
@@ -25,12 +25,12 @@ Frontend: [greenroomtours.com/capstone](https://greenroomtours.com/capstone). It
 
 ![The devnet test suite passing against the deployed program: 18 of 18](docs/devnet-tests.png)
 
-Run on 8 December 2026: **18/18 pass** in 1 minute 56 seconds. Two of its transactions on Explorer: [a sponsored purchase](https://explorer.solana.com/tx/sWnYsyirAMGF5smxdJnhkLNf7oN5thAZKRP2KXdrBZ8ZqxcQe87GWimPYogSWeMFmbft7LuyNo7WCCbdT1ac6BC?cluster=devnet) and [the mutual cancellation](https://explorer.solana.com/tx/5D6Jc5ozHUgrtgg3XgqkbDfjak2FVbExb2MRzo8MV58PHUGFQjjabMsYQDQJ9y34Vqv53MYjMUCBv9mQERu8aGZP?cluster=devnet). The bigint line at the top is a harmless warning from a dependency that falls back to pure JavaScript.
+Run on 8 December 2026: **18/18 pass** in 2 minutes 2 seconds. The image is rendered from that run's terminal log. Two of its transactions on Explorer: [a sponsored purchase](https://explorer.solana.com/tx/5oAFqJepgLWV749cyGvTYfedwBj8AM1gqNbBzTTe5Fw5j9GCNXdKZvPw4s3GUgUNQnTT7iuNw6E5aj21JGtvizYn?cluster=devnet) and [the mutual cancellation](https://explorer.solana.com/tx/39nu6mktpznC2EB2P8aE1FnXaTKNyeEWcSUDXmCfrhKQrHT1c7PL5KDy6ukwaYPaoLYZLhDEgQhAG8ogjs9wqGGY?cluster=devnet). The bigint line at the top is a harmless warning from a dependency that falls back to pure JavaScript.
 
 `npm run test:devnet` ([tests/devnet/escrow.devnet.mjs](tests/devnet/escrow.devnet.mjs)) runs against the deployed program with Circle's devnet USDC. Each run creates fresh band, venue, buyer and submitter wallets and funds them from a test wallet. The buyers get USDC only, never SOL. At the end the run returns what is left to that test wallet.
 
 ```sh
-cd capstone && npm ci --ignore-scripts
+cd "Greenroom Tours" && npm ci --ignore-scripts
 GREENROOM_DEVNET_FUNDER=path/to/funder.json \
 GREENROOM_PROCESSOR_KEYPAIR=path/to/processing-wallet.json \
 npm run test:devnet
@@ -41,11 +41,18 @@ The funder needs a little devnet SOL and about 0.3 devnet USDC (free at faucet.c
 All 20 instructions run on devnet:
 - **Fourteen succeed end to end:** profiles, proposal, decline and cooldown, acceptance, sponsored purchases, the sales target, scan-budget funding, mutual cancellation, refunds and cleanup.
 - **`initialize_escrow`** ran once at deployment. The suite checks the stored config and that a second initialization is refused.
-- **The other five** are covered below. Rejected cases are executed by devnet and must fail with the expected error. These include a price at the fee, a late booking, the wrong signer, another mint, zero tickets, sold-out sales and a duplicate refund. Devnet's clock cannot be moved, and shows are booked at least three months ahead. So check-in, confirmation, finalization, settlement and proposal expiry are tested on devnet only for refusal before their deadlines.
+- **The other five** are tested on devnet only for refusal. Devnet's clock cannot be moved, and shows are booked at least three months ahead. So proposal expiry, check-in, confirmation and finalization are refused before their times, and settlement is refused because the show is not Played.
+
+Each refusal is simulated against the deployed program with signatures verified, so it is never committed. Every refusal must match a named error in the program logs:
+- `Terms` for a price at the fee, and `Time` for a late booking or an early action;
+- `Quantity` for zero tickets and sold-out sales, and `DuplicateRefund` for a second refund;
+- `Cooldown` after a decline, and `State` for settling a show that was not played;
+- `ConstraintHasOne` for the wrong venue or a cancellation by one organizer, and `ConstraintTokenMint` for another mint;
+- "already in use" for a second initialization, because the config exists, and for repeat scan funding, because the scan budget exists.
 
 ### Full lifecycle with a controlled clock (LiteSVM)
 
-`npm test` runs the compiled SBF binary in LiteSVM and sets the on-chain clock to the exact second of each cutoff. It covers check-ins, the attendance rule, finalization, payouts and refunds. Results: **48/48** pass, including the requirements' Berlin 28 March 2027 time-zone test, plus **7/7** Rust unit tests. The [`capstone` workflow](../.github/workflows/capstone.yml) runs both on every change.
+`npm test` runs **48** tests, and all pass. The program tests in `tests/` submit signed transactions to the compiled SBF binary in LiteSVM and set the on-chain clock to the exact second of each cutoff. They cover check-ins, the attendance rule, finalization, payouts and refunds, including the requirements' Berlin 28 March 2027 time-zone test. The other 22 test the calendar and scanner clients (5) and the professional-payment workflow against a provider test double (17). The **7/7** Rust unit tests run separately. The [`capstone` workflow](../.github/workflows/capstone.yml) runs both on every change.
 
 ### Confidential professional payments
 
@@ -59,16 +66,16 @@ All 20 instructions run on devnet:
 | --- | --- |
 | Band | Registers, creates tours, proposes show terms, confirms the show was played, and cancels together with the venue |
 | Venue | Registers with coordinates and capacity, accepts or declines proposals, names door staff, funds the scan budget, confirms, and cancels together with the band |
-| Buyer | Buys tickets with USDC and receives refunds to the same wallet |
+| Buyer | Buys tickets with USDC, with no SOL needed, and receives refunds to the same wallet |
 | Door staff | Records check-ins for one show |
 | Processing wallet | Co-signs and pays SOL for purchases, scan funding and check-ins |
 | Anyone | Checks the sales target, finalizes, settles, refunds and closes accounts once the rules allow it |
 
 ### Rules
 
-- **Money.** All ticket payments, balances, refunds and payouts are in the configured USDC mint, with six decimals. Every successful action costs a fixed 0.01 USDC. A refund returns the price minus 0.01 USDC, once per purchase. The scan budget is capacity × 0.01 USDC.
+- **Money.** All ticket payments, balances, refunds and payouts are in the configured USDC mint, with six decimals. Every show action costs a fixed 0.01 USDC, paid by its signer to Greenroom. Setup actions (`initialize_escrow`, `register_band`, `rename_band`, `register_venue`, `create_tour`) are free. A check-in takes its 0.01 USDC from the scan budget. A refund returns the purchase's principal (price × quantity) minus 0.01 USDC, once per purchase, and that 0.01 USDC goes to whoever submits the refund. The scan budget is capacity × 0.01 USDC.
 - **Sales target.** The target is 60% of capacity, rounded up. A show that reaches it can be confirmed at once. A show that misses it by the target cutoff is cancelled and refunded.
-- **Venue-local time.** All cutoffs are computed in the venue's IANA time zone, with daylight saving resolved for each date:
+- **Venue-local time.** All cutoffs are set in the venue's IANA time zone. The client resolves daylight saving for each date and sends the UTC offsets with the terms. The program requires the zone to match the venue's registered zone and the offsets to be in range and in order:
 
   | Cutoff | When |
   | --- | --- |
@@ -79,7 +86,7 @@ All 20 instructions run on devnet:
   | Scans open | 00:00 on the show date |
   | Outcome | From 00:00 on the third day after the show date |
 
-- **Attendance.** At 5% scanned or less, buyers are refunded. Above 5% through 70%, both band and venue must confirm. Above 70%, one confirmation is enough. A missing confirmation at the deadline means refunds.
+- **Attendance.** Attendance is scanned tickets as a share of tickets sold. At 5% or less, buyers are refunded. Above 5% through 70%, both band and venue must confirm. Above 70%, one confirmation is enough. A missing confirmation at the deadline means refunds.
 - **Payout.** Greenroom takes 10%. The band and venue shares are agreed in the terms and add up to 90%.
 - **Booking.** A declined proposal blocks the same band and venue pair for 14 days. Terms cannot change after acceptance. Each buyer can hold at most 10 tickets per show.
 
@@ -106,17 +113,17 @@ All 20 instructions run on devnet:
 | `register_venue` | Venue | Any time | Venue profile with time zone | Runs |
 | `create_tour` | Band | Any time | Tour date window | Runs |
 | `propose_show` | Band | Before the booking cutoff, not in cooldown | Show in Proposed state, empty vault | Runs, bad terms refused |
-| `accept_show` | Venue | Proposed, before expiry | On sale, door staff recorded | Runs, wrong signer refused |
+| `accept_show` | Venue | Proposed, before expiry, not in cooldown | On sale, door staff recorded | Runs, wrong signer refused |
 | `reject_show` | Venue | Proposed, before expiry | Proposal closed, 14-day cooldown | Runs, cooldown enforced |
 | `expire_show` | Anyone | After expiry | Proposal closed | Refused before expiry |
-| `buy_ticket` | Buyer + processing wallet | On sale, before the target and online cutoffs, within capacity | Price × quantity into the vault | Runs, bad buys refused |
+| `buy_ticket` | Buyer + processing wallet | On sale before the target cutoff, or Sales Confirmed, until online sales close, within capacity | Price × quantity into the vault | Runs, bad buys refused |
 | `check_threshold` | Anyone | On sale, target reached or target cutoff passed | Sales Confirmed or Cancelled | Runs, early check refused |
 | `fund_scan_budget` | Venue + processing wallet | Sales Confirmed, before the show, once | Capacity × 0.01 USDC into the scan budget | Runs, repeat refused |
-| `record_check_in` | Door staff + processing wallet | Sales Confirmed, from scans opening until the outcome | Each ticket counted once, 0.01 USDC from the budget | Refused before the show date |
+| `record_check_in` | Door staff + processing wallet | Sales Confirmed, scan budget funded, from scans opening until the outcome | Each ticket counted once, 0.01 USDC from the budget | Refused before the show date |
 | `confirm_played` | Band or venue | After the show date, before the outcome | Records the confirmation | Refused before the show ends |
-| `finalize_show` | Anyone | From the outcome time | Played or Cancelled by the attendance rule | Refused before the outcome time |
+| `finalize_show` | Anyone | Sales Confirmed, from the outcome time | Played or Cancelled by the attendance rule | Refused before the outcome time |
 | `cancel_show` | Band + venue | On sale or Sales Confirmed, before the show date ends | Cancelled | Runs, one signer refused |
-| `refund_ticket` | Anyone (receives the 0.01 USDC) | Cancelled | Price minus 0.01 USDC to the buyer, once | Runs, duplicate refused |
+| `refund_ticket` | Anyone (receives the 0.01 USDC) | Cancelled | Principal minus 0.01 USDC to the buyer, once per purchase | Runs, duplicate refused |
 | `settle_show` | Anyone | Played | Band, venue and Greenroom shares | Refused before Played |
 | `close_purchase` | Anyone | Settled, or Cancelled and refunded | Purchase rent back to whoever paid it | Runs |
 | `close_vault` | Anyone | Cancelled or Settled, nothing outstanding | Vaults closed, unused scan budget to the venue | Runs |
@@ -142,7 +149,7 @@ flowchart LR
   Show --> Vault[("USDC ticket vault")]
   Show --> Scan[("Scan budget")]
   Show --> Purchase[("Purchase per buyer")]
-  Program -- "0.01 USDC fees, 10% share" --> Fees[("Greenroom USDC account")]
+  Program -- "0.01 USDC action and check-in fees, 10% share" --> Fees[("Greenroom USDC account")]
   Program -- "SPL Token transfers" --> USDC[["Circle devnet USDC"]]
 ```
 
@@ -153,13 +160,13 @@ stateDiagram-v2
   Proposed --> OnSale: accept_show (venue)
   OnSale --> SalesConfirmed: check_threshold, 60% sold
   OnSale --> Cancelled: check_threshold, under 60% at the target cutoff
-  OnSale --> Cancelled: cancel_show (band and venue)
-  SalesConfirmed --> Cancelled: cancel_show before the show date ends
-  SalesConfirmed --> Played: finalize_show, attendance rule met
-  SalesConfirmed --> Cancelled: finalize_show, rule not met
+  OnSale --> Cancelled: cancel_show (both)
+  SalesConfirmed --> Played: finalize_show, rule met
+  SalesConfirmed --> Cancelled: cancel_show (both), or finalize_show with the rule not met
   Played --> Settled: settle_show
-  Cancelled --> [*]: refund_ticket per purchase, then close_purchase and close_vault
-  Settled --> [*]: close_purchase and close_vault
+  Cancelled --> Cancelled: refund_ticket per purchase, then close_purchase and close_vault
+  Settled --> Settled: close_purchase and close_vault
+  note right of Settled: The show account stays as a record. Only the vaults and purchases close.
 ```
 
 ```mermaid
@@ -175,7 +182,9 @@ sequenceDiagram
   Relay->>Relay: allow only this program and its three sponsored actions
   Relay->>Program: add the processing wallet's signature and submit
   Program->>Program: price × quantity to the vault, 0.01 USDC to Greenroom
-  Program-->>Page: confirmed, and the buyer spent no SOL
+  Relay-->>Page: transaction signature
+  Page->>Program: read the confirmation over RPC
+  Note over Buyer,Program: The buyer spent no SOL
 ```
 
 ## Professional payments
@@ -188,7 +197,7 @@ The band pays with `TransferWithFee`. Five zero-knowledge proofs are verified on
 
 ## Build and test locally
 
-Use Linux or WSL with Node 22.23.3 or later. Run the following from the `capstone` directory:
+Use Linux or WSL with Node 22.23.3 or later. Run the following from the `Greenroom Tours` directory:
 
 ```sh
 npm ci --ignore-scripts
@@ -209,7 +218,7 @@ The build script creates or reuses the local program keypair, synchronizes the p
 ## How to read results
 
 - The compiled program tests use local six-decimal SPL tokens. They cover booking, sales, attendance decisions, transaction signers, refunds, settlement, cleanup, and generated conservation scenarios.
-- The calendar client derives a venue’s time zone from geographic coordinates. The program validates the signed timestamp math against the zone stored on the registered venue. The organizers must review the offsets and times before signing.
+- The calendar client derives a venue’s time zone from geographic coordinates and resolves daylight saving into UTC offsets. The program checks that the zone matches the registered venue and that the offsets are in range and in order. It cannot check the offsets against the time-zone database, so the organizers review the times before signing.
 - Sponsored purchases, scan-budget funding and check-in require the configured processing-wallet signer. In the client transaction, assign that wallet as the Solana fee payer. The USDC action fee is a separate transfer, except when taken directly from refund principal or the scan budget.
 - The professional-payment workflow is separate. Its storage, authorization, privacy guard and reconciliation tests use a provider test double. The confidential payment itself (private USDC backed 1:1 by USDC, Token-2022 `TransferWithFee`, the encrypted 0.01 fee) is tested in LiteSVM under `private-payments/confidential-usdc`. The included Helius adapter fails closed.
 - Dependency advisories from the pinned test stack may appear during npm installation. The runtime dependency audit was clean. The test tools are for local testing.
