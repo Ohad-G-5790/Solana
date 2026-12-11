@@ -41,7 +41,8 @@ let attempts = 0;
 const actorAttempts = new Map<string, number>();
 const inFlight = new Set<string>();
 
-function headers(request: Request, env: SponsorEnv) {
+/** CORS headers for an allowed browser origin (the site itself or CAPSTONE_SPONSOR_ORIGIN), or null. */
+export function headers(request: Request, env: SponsorEnv) {
   const origin = request.headers.get("origin");
   const allowed = (env.CAPSTONE_SPONSOR_ORIGIN ?? "").split(",").map(value => value.trim()).filter(Boolean);
   const own = new URL(request.url).origin;

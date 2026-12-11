@@ -1,0 +1,87 @@
+/**
+ * A Solana JSON-RPC relay for the capstone demo page (/capstone/demo).
+ *
+ * The public devnet endpoint rate-limits by IP address, and a shared network (a venue's Wi-Fi, a
+ * demo laptop that just ran the test suite) can be refused outright. The demo page therefore calls
+ * Solana through the site itself, which forwards to the keyed devnet RPC the sponsor relay already
+ * uses (CAPSTONE_SPONSOR_RPC_URL). The key never reaches the browser.
+ *
+ * Only the site's own pages may call it (the sponsor relay's origin rule), and only the methods the
+ * demo uses are forwarded. Runtime-neutral (Fetch API only): it runs in the Cloudflare Worker and in
+ * the Next.js route for local development.
+ */
+import { headers, type SponsorEnv } from "./capstone-sponsor";
+
+const METHODS = new Set([
+  "getAccountInfo", "getMultipleAccounts", "getBalance", "getTokenAccountBalance", "getLatestBlockhash",
+  "getBlockHeight", "getSignatureStatuses", "sendTransaction", "simulateTransaction",
+  "getMinimumBalanceForRentExemption", "getSlot", "getVersion", "getGenesisHash",
+]);
+const MAX_BODY = 16_384;
+const MAX_BATCH = 20;
+const PER_MINUTE = 900; // per Worker isolate: a demo run makes about 250 requests
+
+let windowEnds = Date.now() + 60_000;
+let used = 0;
+
+type Call = { jsonrpc?: unknown; method?: unknown };
+
+async function readBody(request: Request): Promise<string> {
+  const reader = request.body?.getReader();
+  if (!reader) throw Error("Missing request body");
+  const decoder = new TextDecoder();
+  let text = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    text += decoder.decode(value, { stream: true });
+    if (text.length > MAX_BODY) {
+      await reader.cancel();
+      throw Error("Request is too large");
+    }
+  }
+  return text + decoder.decode();
+}
+
+export async function rpcRelay(request: Request, env: SponsorEnv): Promise<Response> {
+  const cors = headers(request, env);
+  if (request.method === "OPTIONS") return new Response(null, { status: cors ? 204 : 403, headers: cors ?? undefined });
+  if (!cors) return Response.json({ error: "Origin is not allowed." }, { status: 403 });
+  const reply = (error: string, status: number) => Response.json({ error }, { status, headers: cors });
+  if (request.method !== "POST") return reply("Use POST.", 405);
+  const upstream = env.CAPSTONE_SPONSOR_RPC_URL;
+  if (!upstream) return reply("No devnet RPC is configured.", 503);
+
+  let body: string;
+  try {
+    body = await readBody(request);
+    const parsed: unknown = JSON.parse(body);
+    const calls = (Array.isArray(parsed) ? parsed : [parsed]) as Call[];
+    if (!calls.length || calls.length > MAX_BATCH) throw Error("Bad batch size");
+    for (const call of calls) {
+      if (!call || call.jsonrpc !== "2.0" || typeof call.method !== "string" || !METHODS.has(call.method)) {
+        throw Error("Method not allowed");
+      }
+    }
+  } catch {
+    return reply("Not an allowed Solana RPC request.", 400);
+  }
+
+  if (Date.now() >= windowEnds) {
+    windowEnds = Date.now() + 60_000;
+    used = 0;
+  }
+  if (++used > PER_MINUTE) return reply("Too many requests. Try again in a minute.", 429);
+
+  try {
+    const response = await fetch(upstream, { method: "POST", headers: { "Content-Type": "application/json" }, body });
+    return new Response(response.body, {
+      status: response.status,
+      headers: { ...cors, "Content-Type": response.headers.get("Content-Type") ?? "application/json" },
+    });
+  } catch (error) {
+    // Server log only; the upstream URL holds a key and never goes to the browser.
+    console.error("capstone rpc: upstream failed", error instanceof Error ? error.name : "error");
+    return reply("The devnet RPC is unreachable.", 502);
+  }
+}
