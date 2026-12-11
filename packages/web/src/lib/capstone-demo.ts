@@ -28,7 +28,7 @@ import {
   capstoneTokenProgram, encodePartial, makeAtaInstruction, pda, showLifecycle, sponsorUrl, u32,
   type CapstoneConfig, type CapstoneLifecycle, type CapstoneShow, type CapstoneShowRow, type CapstoneWallet,
 } from "./capstone-chain";
-import { RPC_URL } from "./config";
+import { BASE_PATH, RPC_URL } from "./config";
 
 export const DEMO_PRICE = 1_000_000n; // 1.00 USDC
 export const DEMO_CAPACITY = 5;
@@ -102,16 +102,29 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const usdc = (value: bigint) => `${(Number(value) / 1e6).toFixed(2)} USDC`;
 const errors = new Map((rawIdl as { errors?: { code: number; msg?: string; name: string }[] }).errors?.map((e) => [e.code, e.msg || e.name]) ?? []);
 
-/** Public devnet allows about 100 requests per 10 seconds per address: space requests and back off on 429. */
-function throttledFetch(): typeof fetch {
+const PUBLIC_RPC = process.env.NEXT_PUBLIC_CAPSTONE_RPC_URL || RPC_URL;
+// The site's RPC relay (lib/capstone-rpc.ts): the Worker at greenroomtours.com, or the Next.js route in a
+// Node build. A static build under a base path (GitHub Pages) has none and reads the public endpoint.
+const RELAY_PATH = process.env.NEXT_PUBLIC_STATIC === "1" && BASE_PATH ? "" : `${BASE_PATH}/api/capstone/rpc`;
+
+/**
+ * Spaces requests and backs off on 429 (public devnet allows about 100 requests per 10 seconds per address).
+ * When the site's relay is missing or not configured, every request goes to the public endpoint instead.
+ */
+function throttledFetch(relay: string): typeof fetch {
   let nextAt = 0;
+  let direct = !relay;
   return async (input, init) => {
     for (let attempt = 0; ; attempt++) {
       const now = Date.now();
       const wait = Math.max(0, nextAt - now);
       nextAt = Math.max(now, nextAt) + 120;
       if (wait) await sleep(wait);
-      const response = await fetch(input, init);
+      const response = await fetch(direct ? PUBLIC_RPC : input, init);
+      if (!direct && [403, 404, 405, 503].includes(response.status)) {
+        direct = true;
+        continue;
+      }
       if (response.status !== 429 || attempt >= 8) return response;
       await sleep(500 * 2 ** Math.min(attempt, 4));
     }
@@ -119,9 +132,26 @@ function throttledFetch(): typeof fetch {
 }
 
 export function demoConnection(): Connection {
-  return new Connection(process.env.NEXT_PUBLIC_CAPSTONE_RPC_URL || RPC_URL, {
-    commitment: "confirmed", disableRetryOnRateLimit: true, fetch: throttledFetch(),
+  const relay = RELAY_PATH && typeof window !== "undefined" ? new URL(RELAY_PATH, window.location.origin).href : "";
+  return new Connection(relay || PUBLIC_RPC, {
+    commitment: "confirmed", disableRetryOnRateLimit: true, fetch: throttledFetch(relay),
   });
+}
+
+/** Reads the escrow config, waiting out a rate limit. */
+async function readConfig(connection: Connection) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await capstoneConfig(connection);
+    } catch (error) {
+      if (!/429|Too many requests|rate limit/i.test(message(error)) || attempt >= 4) {
+        throw new Error(/429|rate limit/i.test(message(error))
+          ? "Solana devnet is rate-limiting this connection. Wait a minute, then reload the page."
+          : message(error));
+      }
+      await sleep(3000);
+    }
+  }
 }
 
 function message(error: unknown): string {
@@ -361,7 +391,7 @@ async function sweep(chain: Chain, presenter: CapstoneWallet, keys: DemoKeys): P
 export async function returnLeftovers(presenter: CapstoneWallet, connection = demoConnection()): Promise<string | undefined> {
   const keys = leftoverKeys(presenter.publicKey);
   if (!keys) return undefined;
-  const config = await capstoneConfig(connection);
+  const config = await readConfig(connection);
   if (!config) throw new Error("The escrow program is not initialized on this network.");
   const signature = await sweep(new Chain(connection, config), presenter, keys);
   forget();
@@ -370,7 +400,7 @@ export async function returnLeftovers(presenter: CapstoneWallet, connection = de
 
 /** Checks the presenter can fund a run. Returns a sentence to show, or null when the wallet is ready. */
 export async function fundingProblem(presenter: PublicKey, connection = demoConnection()): Promise<string | null> {
-  const config = await capstoneConfig(connection);
+  const config = await readConfig(connection);
   if (!config) return "The escrow program is not initialized on this network.";
   const chain = new Chain(connection, config);
   const [lamports, tokens] = await Promise.all([chain.lamports(presenter), chain.tokenBalance(ata(config.mint, presenter))]);
@@ -382,7 +412,7 @@ export async function fundingProblem(presenter: PublicKey, connection = demoConn
 
 /** Runs the whole show. Throws on the first failed step; leftover funds can then be returned with returnLeftovers. */
 export async function runDemo(presenter: CapstoneWallet, report: DemoReport, connection = demoConnection()): Promise<void> {
-  const config = await capstoneConfig(connection);
+  const config = await readConfig(connection);
   if (!config) throw new Error("The escrow program is not initialized on this network.");
   const chain = new Chain(connection, config);
   const { mint } = config;
