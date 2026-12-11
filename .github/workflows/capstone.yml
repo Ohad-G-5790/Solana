@@ -28,9 +28,14 @@ jobs:
       HOME: /root
     defaults:
       run:
-        working-directory: "Greenroom Tours"
+        working-directory: greenroom-tours
     steps:
       - uses: actions/checkout@v4
+      # Container jobs pass working-directory to docker exec unquoted, so a path
+      # with a space fails. Work through a link without one.
+      - name: Link the project folder
+        working-directory: .
+        run: ln -s "Greenroom Tours" greenroom-tours
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -65,9 +70,13 @@ jobs:
       HOME: /root
     defaults:
       run:
-        working-directory: "Greenroom Tours/private-payments/confidential-usdc"
+        working-directory: greenroom-tours/private-payments/confidential-usdc
     steps:
       - uses: actions/checkout@v4
+      # See the escrow job: docker exec cannot take a path with a space.
+      - name: Link the project folder
+        working-directory: .
+        run: ln -s "Greenroom Tours" greenroom-tours
       # litesvm 0.16 does not build on 1.89; the program itself builds with
       # platform-tools. A pinned toolchain installs fresh: updating the image's
       # own "stable" fails on the container overlay (cross-device link).
