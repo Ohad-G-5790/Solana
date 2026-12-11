@@ -5,7 +5,7 @@
 // finalization, settlement and proposal expiry are tested here only for their refusals before the deadline.
 // Their success paths run in the LiteSVM suite (npm test), which sets the clock.
 //
-// Run from capstone/:
+// Run from Greenroom Tours/:
 //   GREENROOM_DEVNET_FUNDER=<keypair with devnet SOL and USDC> \
 //   GREENROOM_PROCESSOR_KEYPAIR=<the configured processing wallet> npm run test:devnet
 // Optional: GREENROOM_DEVNET_RPC (default https://api.devnet.solana.com).

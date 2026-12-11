@@ -1,6 +1,6 @@
 name: capstone
 
-# Builds the Turbin3 capstone USDC escrow (capstone/) and runs its acceptance
+# Builds the Turbin3 capstone USDC escrow (Greenroom Tours/) and runs its acceptance
 # suite: the LiteSVM tests execute the compiled SBF binary with the on-chain
 # Clock set to the requirements' exact cutoffs, plus the Rust unit tests.
 # Uses the Anchor 1.1.2 image the capstone is pinned to (programs/greenroom
@@ -9,11 +9,11 @@ on:
   push:
     branches: [main, capstone-usdc-integration]
     paths:
-      - "capstone/**"
+      - "Greenroom Tours/**"
       - ".github/workflows/capstone.yml"
   pull_request:
     paths:
-      - "capstone/**"
+      - "Greenroom Tours/**"
       - ".github/workflows/capstone.yml"
   workflow_dispatch:
 
@@ -28,7 +28,7 @@ jobs:
       HOME: /root
     defaults:
       run:
-        working-directory: capstone
+        working-directory: "Greenroom Tours"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -65,7 +65,7 @@ jobs:
       HOME: /root
     defaults:
       run:
-        working-directory: capstone/private-payments/confidential-usdc
+        working-directory: "Greenroom Tours/private-payments/confidential-usdc"
     steps:
       - uses: actions/checkout@v4
       # litesvm 0.16 does not build on 1.89; the program itself builds with

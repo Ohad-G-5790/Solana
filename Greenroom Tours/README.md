@@ -30,7 +30,7 @@ Run on 8 December 2026: **18/18 pass** in 2 minutes 2 seconds. The image is rend
 `npm run test:devnet` ([tests/devnet/escrow.devnet.mjs](tests/devnet/escrow.devnet.mjs)) runs against the deployed program with Circle's devnet USDC. Each run creates fresh band, venue, buyer and submitter wallets and funds them from a test wallet. The buyers get USDC only, never SOL. At the end the run returns what is left to that test wallet.
 
 ```sh
-cd capstone && npm ci --ignore-scripts
+cd "Greenroom Tours" && npm ci --ignore-scripts
 GREENROOM_DEVNET_FUNDER=path/to/funder.json \
 GREENROOM_PROCESSOR_KEYPAIR=path/to/processing-wallet.json \
 npm run test:devnet
@@ -197,7 +197,7 @@ The band pays with `TransferWithFee`. Five zero-knowledge proofs are verified on
 
 ## Build and test locally
 
-Use Linux or WSL with Node 22.23.3 or later. Run the following from the `capstone` directory:
+Use Linux or WSL with Node 22.23.3 or later. Run the following from the `Greenroom Tours` directory:
 
 ```sh
 npm ci --ignore-scripts

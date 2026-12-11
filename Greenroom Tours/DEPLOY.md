@@ -7,7 +7,7 @@ This workspace is the USDC escrow used by the Capstone web experience. Deploy it
 Use Ubuntu or WSL with the course versions from [README.md](README.md). Run from the repository root:
 
 ```sh
-cd capstone
+cd "Greenroom Tours"
 npm ci --ignore-scripts
 npm run build:program
 npm test
