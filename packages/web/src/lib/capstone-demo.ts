@@ -1,0 +1,552 @@
+/**
+ * The capstone "Play" demo: one show, run end to end on Solana devnet with real transactions.
+ *
+ * The presenter's wallet approves one transaction that funds four temporary wallets made in the
+ * browser (band, venue and two fans). Those wallets then sign every step themselves: profiles,
+ * the proposal, acceptance, two sponsored ticket purchases (the fans hold no SOL), the sales
+ * target, scan-budget funding, a mutual cancellation, refunds and cleanup. At the end everything
+ * left in the temporary wallets goes back to the presenter. Steps that need the show date
+ * (door scans, confirmations, payouts) cannot run on devnet before then and are shown as locked.
+ *
+ * The temporary keys are kept in this browser's storage until their funds are returned, so a run
+ * that stops halfway can still be swept back.
+ */
+import {
+  Connection,
+  Keypair,
+  LAMPORTS_PER_SOL,
+  PublicKey,
+  SystemProgram,
+  Transaction,
+  TransactionInstruction,
+} from "@solana/web3.js";
+import { Buffer } from "buffer";
+import rawIdl from "@/idl/capstone.json";
+import { prepareCalendar, timeZoneForVenue } from "@/components/CapstoneCalendar";
+import {
+  actionFeeAccounts, ata, bn, buildShowAction, capstoneConfig, capstoneInstruction, capstonePurchase, capstoneShow,
+  capstoneTokenProgram, encodePartial, makeAtaInstruction, pda, showLifecycle, sponsorUrl, u32,
+  type CapstoneConfig, type CapstoneLifecycle, type CapstoneShow, type CapstoneShowRow, type CapstoneWallet,
+} from "./capstone-chain";
+import { RPC_URL } from "./config";
+
+export const DEMO_PRICE = 1_000_000n; // 1.00 USDC
+export const DEMO_CAPACITY = 5;
+export const DEMO_TARGET = Math.ceil(DEMO_CAPACITY * 0.6); // 3 tickets
+const FEE = 10_000n;
+const FUNDING = {
+  bandLamports: 40_000_000, // profiles, tour, show and vault storage, plus network fees
+  venueLamports: 20_000_000,
+  band: 100_000n, // six 0.01 USDC action fees, with room to spare
+  venue: 100_000n, // acceptance fee, the 0.05 USDC scan budget and its fee
+  fanA: 2n * DEMO_PRICE + FEE, // two tickets
+  fanB: DEMO_PRICE + FEE, // one ticket
+};
+export const DEMO_NEEDS = {
+  lamports: 100_000_000, // 0.1 SOL
+  usdc: FUNDING.band + FUNDING.venue + FUNDING.fanA + FUNDING.fanB + 30_000n, // 3.25 USDC
+};
+const STORE = "greenroom-capstone-demo";
+const USDC_DECIMALS = 6;
+
+export type DemoRole = "band" | "venue" | "fanA" | "fanB";
+export type DemoKeys = Record<DemoRole, Keypair>;
+export type DemoStepId =
+  | "fund" | "band" | "venue" | "tour" | "propose" | "accept" | "buyA" | "buyB"
+  | "target" | "scan" | "locked" | "cancel" | "refund" | "cleanup" | "return";
+export type DemoStatus = "waiting" | "running" | "done" | "locked" | "failed";
+export type DemoStep = {
+  id: DemoStepId; title: string; who: string; explain: string;
+  status: DemoStatus; detail?: string; signature?: string;
+};
+export type DemoSnapshot = {
+  show: string; state: CapstoneLifecycle; sold: number; capacity: number; target: number;
+  held: bigint; scanBudget: bigint; showDate: number; timeZone: string;
+};
+export type DemoReport = {
+  step(id: DemoStepId, patch: Partial<DemoStep>): void;
+  show(snapshot: DemoSnapshot): void;
+  wallets(addresses: Record<DemoRole, string>): void;
+};
+
+export const DEMO_PLAN: Omit<DemoStep, "status">[] = [
+  { id: "fund", title: "Fund the cast", who: "Your wallet",
+    explain: "You approve one transaction. It gives a temporary band, venue and two fans a little devnet SOL and USDC." },
+  { id: "band", title: "Band signs up", who: "Band", explain: "The band registers its profile on-chain." },
+  { id: "venue", title: "Venue signs up", who: "Venue",
+    explain: "A Berlin venue registers. Its coordinates set its time zone, Europe/Berlin." },
+  { id: "tour", title: "Band plans a tour", who: "Band", explain: "The tour sets the dates the band can be booked." },
+  { id: "propose", title: "Band proposes a show", who: "Band",
+    explain: "Five tickets at 1.00 USDC, about five months ahead. The program checks the booking cutoff in Berlin time." },
+  { id: "accept", title: "Venue accepts", who: "Venue", explain: "The terms are locked and ticket sales open." },
+  { id: "buyA", title: "Fan 1 buys two tickets", who: "Fan 1",
+    explain: "2.00 USDC goes into the show's escrow vault, plus the 0.01 USDC fee. Greenroom pays the network fee: the fan has no SOL." },
+  { id: "buyB", title: "Fan 2 buys one ticket", who: "Fan 2", explain: "Three of five tickets are now sold." },
+  { id: "target", title: "Sales target reached", who: "Band",
+    explain: "60% of capacity, rounded up, is three tickets. The show is confirmed, and the money stays in escrow." },
+  { id: "scan", title: "Venue funds door scans", who: "Venue",
+    explain: "The venue prepays 0.01 USDC per ticket of capacity for check-ins at the door." },
+  { id: "locked", title: "Show night and payouts", who: "Door staff, band and venue",
+    explain: "Check-ins, confirmations and payouts open on the show date, which devnet cannot reach yet. The recorded test suite covers them." },
+  { id: "cancel", title: "Band and venue cancel together", who: "Band + venue",
+    explain: "For the demo, both organizers sign one cancellation so every fan gets their money back." },
+  { id: "refund", title: "Fans are refunded", who: "Anyone",
+    explain: "Each purchase comes back from escrow, minus the fixed 0.01 USDC fee." },
+  { id: "cleanup", title: "Escrow closes", who: "Anyone",
+    explain: "Purchase records and the vault close. The unused scan budget returns to the venue." },
+  { id: "return", title: "Return what's left", who: "Temporary wallets",
+    explain: "All remaining SOL and USDC goes back to your wallet." },
+];
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const usdc = (value: bigint) => `${(Number(value) / 1e6).toFixed(2)} USDC`;
+const errors = new Map((rawIdl as { errors?: { code: number; msg?: string; name: string }[] }).errors?.map((e) => [e.code, e.msg || e.name]) ?? []);
+
+/** Public devnet allows about 100 requests per 10 seconds per address: space requests and back off on 429. */
+function throttledFetch(): typeof fetch {
+  let nextAt = 0;
+  return async (input, init) => {
+    for (let attempt = 0; ; attempt++) {
+      const now = Date.now();
+      const wait = Math.max(0, nextAt - now);
+      nextAt = Math.max(now, nextAt) + 120;
+      if (wait) await sleep(wait);
+      const response = await fetch(input, init);
+      if (response.status !== 429 || attempt >= 8) return response;
+      await sleep(500 * 2 ** Math.min(attempt, 4));
+    }
+  };
+}
+
+export function demoConnection(): Connection {
+  return new Connection(process.env.NEXT_PUBLIC_CAPSTONE_RPC_URL || RPC_URL, {
+    commitment: "confirmed", disableRetryOnRateLimit: true, fetch: throttledFetch(),
+  });
+}
+
+function message(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function describe(err: unknown): string {
+  const custom = (err as { InstructionError?: [number, { Custom?: number }] })?.InstructionError?.[1]?.Custom;
+  if (typeof custom === "number" && errors.has(custom)) return `The program refused this step: ${errors.get(custom)}.`;
+  return `The transaction failed: ${JSON.stringify(err)}`;
+}
+
+/** Preflight failures that a lagging RPC node causes. The transaction was not sent, so a fresh one is safe. */
+const lagging = (error: unknown) =>
+  /Blockhash not found|expired before confirmation|Attempt to debit an account|AccountNotFound|AccountNotInitialized|could not find account|0xbc4|refused this action/i
+    .test(message(error));
+
+function transferChecked(source: PublicKey, mint: PublicKey, destination: PublicKey, owner: PublicKey, amount: bigint) {
+  const data = Buffer.alloc(10);
+  data.writeUInt8(12, 0);
+  data.writeBigUInt64LE(amount, 1);
+  data.writeUInt8(USDC_DECIMALS, 9);
+  return new TransactionInstruction({
+    programId: capstoneTokenProgram, data,
+    keys: [
+      { pubkey: source, isSigner: false, isWritable: true },
+      { pubkey: mint, isSigner: false, isWritable: false },
+      { pubkey: destination, isSigner: false, isWritable: true },
+      { pubkey: owner, isSigner: true, isWritable: false },
+    ],
+  });
+}
+
+function closeTokenAccount(account: PublicKey, destination: PublicKey, owner: PublicKey) {
+  return new TransactionInstruction({
+    programId: capstoneTokenProgram, data: Buffer.from([9]),
+    keys: [
+      { pubkey: account, isSigner: false, isWritable: true },
+      { pubkey: destination, isSigner: false, isWritable: true },
+      { pubkey: owner, isSigner: true, isWritable: false },
+    ],
+  });
+}
+
+class Chain {
+  private lastSlot = 0;
+  constructor(readonly connection: Connection, readonly config: CapstoneConfig) {}
+
+  async patiently<T>(call: () => Promise<T>): Promise<T> {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await call();
+      } catch (error) {
+        if (!/Minimum context slot|fetch|network|ECONNRESET|socket|429|Too many requests/i.test(message(error)) || attempt >= 30) throw error;
+        await sleep(500);
+      }
+    }
+  }
+
+  blockhash() {
+    return this.patiently(() => this.connection.getLatestBlockhash({ commitment: "confirmed", minContextSlot: this.lastSlot }));
+  }
+
+  /** Resending identical bytes is harmless, so network errors retry the same transaction. */
+  submit(raw: Buffer | Uint8Array) {
+    return this.patiently(() => this.connection.sendRawTransaction(raw, {
+      preflightCommitment: "confirmed", minContextSlot: this.lastSlot, maxRetries: 3,
+    }));
+  }
+
+  async confirm(signature: string, lastValidBlockHeight: number): Promise<string> {
+    for (let poll = 0; ; poll++) {
+      const { value: [status] } = await this.patiently(() => this.connection.getSignatureStatuses([signature]));
+      if (status?.err) throw new Error(describe(status.err));
+      if (status?.confirmationStatus === "confirmed" || status?.confirmationStatus === "finalized") {
+        this.lastSlot = Math.max(this.lastSlot, status.slot);
+        return signature;
+      }
+      if (poll % 8 === 7 && await this.patiently(() => this.connection.getBlockHeight("confirmed")) > lastValidBlockHeight) {
+        throw new Error(`${signature} expired before confirmation`);
+      }
+      await sleep(700);
+    }
+  }
+
+  /** Signs with every keypair (the first pays the network fee) and waits for confirmation. */
+  async send(instructions: TransactionInstruction[], signers: Keypair[]): Promise<string> {
+    for (let attempt = 0; ; attempt++) {
+      const { blockhash, lastValidBlockHeight } = await this.blockhash();
+      const tx = new Transaction({ feePayer: signers[0].publicKey, blockhash, lastValidBlockHeight }).add(...instructions);
+      tx.sign(...signers);
+      try {
+        return await this.confirm(await this.submit(tx.serialize()), lastValidBlockHeight);
+      } catch (error) {
+        if (attempt >= 3 || !lagging(error)) throw error;
+        await sleep(1000);
+      }
+    }
+  }
+
+  /** Greenroom's processing wallet co-signs and pays the network fee through the site's relay. */
+  async sponsored(instruction: TransactionInstruction, signer: Keypair, landed: () => Promise<boolean>): Promise<string | undefined> {
+    if (!sponsorUrl) throw new Error("This build has no sponsor relay.");
+    for (let attempt = 0; ; attempt++) {
+      const { blockhash, lastValidBlockHeight } = await this.blockhash();
+      const tx = new Transaction({ feePayer: this.config.processor, blockhash, lastValidBlockHeight }).add(instruction);
+      tx.partialSign(signer);
+      try {
+        const response = await fetch(sponsorUrl, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ transaction: encodePartial(tx) }),
+        });
+        const outcome = await response.json().catch(() => ({})) as { signature?: string; error?: string };
+        if (!response.ok || !outcome.signature) throw new Error(outcome.error ?? "The sponsor relay is unavailable.");
+        return await this.confirm(outcome.signature, lastValidBlockHeight);
+      } catch (error) {
+        if (await landed()) return undefined;
+        if (attempt >= 3 || !lagging(error)) throw error;
+        await sleep(1500);
+      }
+    }
+  }
+
+  /** Reads the show until it reflects the last step (a lagging node can return an older copy). */
+  async show(address: PublicKey, ready: (show: CapstoneShow) => boolean): Promise<CapstoneShowRow> {
+    for (let attempt = 0; attempt < 40; attempt++) {
+      const account = await this.patiently(() => capstoneShow(address, this.connection));
+      if (account && ready(account)) return { publicKey: address, account };
+      await sleep(600);
+    }
+    throw new Error("The show account did not update in time. Devnet may be slow; try again.");
+  }
+
+  async tokenBalance(account: PublicKey): Promise<bigint> {
+    const info = await this.patiently(() => this.connection.getAccountInfo(account, { commitment: "confirmed", minContextSlot: this.lastSlot }));
+    return info && info.data.length >= 72 ? Buffer.from(info.data).readBigUInt64LE(64) : 0n;
+  }
+
+  lamports(owner: PublicKey) {
+    return this.patiently(() => this.connection.getBalance(owner, { commitment: "confirmed", minContextSlot: this.lastSlot }));
+  }
+}
+
+function snapshot(row: CapstoneShowRow): DemoSnapshot {
+  const { account } = row;
+  return {
+    show: row.publicKey.toBase58(), state: showLifecycle(account), sold: account.sold, capacity: account.capacity,
+    target: Math.ceil(account.capacity * 0.6), held: BigInt(account.outstanding.toString()),
+    scanBudget: BigInt(account.scan_remaining.toString()), showDate: account.show_date, timeZone: account.venue_time_zone,
+  };
+}
+
+function localTime(seconds: { toString(): string }, zone: string) {
+  return new Intl.DateTimeFormat("en-GB", { timeZone: zone, dateStyle: "medium", timeStyle: "short" })
+    .format(new Date(Number(seconds.toString()) * 1000));
+}
+
+function localDate(seconds: { toString(): string }, zone: string) {
+  return new Intl.DateTimeFormat("en-GB", { timeZone: zone, dateStyle: "long" }).format(new Date(Number(seconds.toString()) * 1000));
+}
+
+function dateIn(days: number): number {
+  const day = new Date(Date.now() + days * 86_400_000);
+  return day.getUTCFullYear() * 10000 + (day.getUTCMonth() + 1) * 100 + day.getUTCDate();
+}
+
+const roles: DemoRole[] = ["band", "venue", "fanA", "fanB"];
+
+function remember(presenter: PublicKey, keys: DemoKeys) {
+  const stored = { presenter: presenter.toBase58(), keys: Object.fromEntries(roles.map((role) => [role, Array.from(keys[role].secretKey)])) };
+  try { localStorage.setItem(STORE, JSON.stringify(stored)); } catch { /* storage may be unavailable */ }
+}
+
+function forget() {
+  try { localStorage.removeItem(STORE); } catch { /* storage may be unavailable */ }
+}
+
+/** Temporary wallets a previous run left funded for this presenter, if any. */
+export function leftoverKeys(presenter: PublicKey): DemoKeys | null {
+  try {
+    const stored = JSON.parse(localStorage.getItem(STORE) ?? "null") as { presenter?: string; keys?: Record<string, number[]> } | null;
+    if (!stored?.keys || stored.presenter !== presenter.toBase58()) return null;
+    return Object.fromEntries(roles.map((role) => [role, Keypair.fromSecretKey(Uint8Array.from(stored.keys![role]))])) as DemoKeys;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Moves every USDC and SOL balance of the temporary wallets back to the presenter and closes their token accounts.
+ * The band pays the network fee when it can; otherwise the presenter does, with one more approval.
+ */
+async function sweep(chain: Chain, presenter: CapstoneWallet, keys: DemoKeys): Promise<string | undefined> {
+  const { mint } = chain.config;
+  const home = ata(mint, presenter.publicKey);
+  const instructions: TransactionInstruction[] = [];
+  const signers = new Map<string, Keypair>();
+  const accounts = await chain.patiently(() => chain.connection.getMultipleAccountsInfo(roles.map((role) => ata(mint, keys[role].publicKey)), "confirmed"));
+  roles.forEach((role, index) => {
+    const info = accounts[index];
+    if (!info) return;
+    const owner = keys[role];
+    const amount = info.data.length >= 72 ? Buffer.from(info.data).readBigUInt64LE(64) : 0n;
+    if (amount > 0n) instructions.push(transferChecked(ata(mint, owner.publicKey), mint, home, owner.publicKey, amount));
+    instructions.push(closeTokenAccount(ata(mint, owner.publicKey), presenter.publicKey, owner.publicKey));
+    signers.set(owner.publicKey.toBase58(), owner);
+  });
+  const sol = await Promise.all(roles.map((role) => chain.lamports(keys[role].publicKey)));
+  const bandPays = sol[0] > 1_000_000;
+  roles.forEach((role, index) => {
+    if (index === 0 && bandPays) return; // the band's SOL moves last, minus the fee
+    if (sol[index] > 0) {
+      instructions.push(SystemProgram.transfer({ fromPubkey: keys[role].publicKey, toPubkey: presenter.publicKey, lamports: sol[index] }));
+      signers.set(keys[role].publicKey.toBase58(), keys[role]);
+    }
+  });
+  if (bandPays) signers.set(keys.band.publicKey.toBase58(), keys.band);
+  if (!instructions.length && !bandPays) return undefined;
+
+  const { blockhash, lastValidBlockHeight } = await chain.blockhash();
+  if (bandPays) {
+    const fee = 5000 * signers.size;
+    const tx = new Transaction({ feePayer: keys.band.publicKey, blockhash, lastValidBlockHeight }).add(
+      ...instructions,
+      SystemProgram.transfer({ fromPubkey: keys.band.publicKey, toPubkey: presenter.publicKey, lamports: sol[0] - fee }),
+    );
+    tx.sign(keys.band, ...[...signers.values()].filter((key) => !key.publicKey.equals(keys.band.publicKey)));
+    return chain.confirm(await chain.submit(tx.serialize()), lastValidBlockHeight);
+  }
+  const tx = new Transaction({ feePayer: presenter.publicKey, blockhash, lastValidBlockHeight }).add(...instructions);
+  if (signers.size) tx.partialSign(...signers.values());
+  const signed = await presenter.signTransaction(tx);
+  return chain.confirm(await chain.submit(signed.serialize()), lastValidBlockHeight);
+}
+
+/** Returns a stopped run's leftover funds to the presenter. */
+export async function returnLeftovers(presenter: CapstoneWallet, connection = demoConnection()): Promise<string | undefined> {
+  const keys = leftoverKeys(presenter.publicKey);
+  if (!keys) return undefined;
+  const config = await capstoneConfig(connection);
+  if (!config) throw new Error("The escrow program is not initialized on this network.");
+  const signature = await sweep(new Chain(connection, config), presenter, keys);
+  forget();
+  return signature;
+}
+
+/** Checks the presenter can fund a run. Returns a sentence to show, or null when the wallet is ready. */
+export async function fundingProblem(presenter: PublicKey, connection = demoConnection()): Promise<string | null> {
+  const config = await capstoneConfig(connection);
+  if (!config) return "The escrow program is not initialized on this network.";
+  const chain = new Chain(connection, config);
+  const [lamports, tokens] = await Promise.all([chain.lamports(presenter), chain.tokenBalance(ata(config.mint, presenter))]);
+  const missing: string[] = [];
+  if (lamports < DEMO_NEEDS.lamports) missing.push(`${(DEMO_NEEDS.lamports / LAMPORTS_PER_SOL).toFixed(2)} devnet SOL (it has ${(lamports / LAMPORTS_PER_SOL).toFixed(3)})`);
+  if (tokens < DEMO_NEEDS.usdc) missing.push(`${usdc(DEMO_NEEDS.usdc)} on devnet (it has ${usdc(tokens)})`);
+  return missing.length ? `This wallet needs at least ${missing.join(" and ")}.` : null;
+}
+
+/** Runs the whole show. Throws on the first failed step; leftover funds can then be returned with returnLeftovers. */
+export async function runDemo(presenter: CapstoneWallet, report: DemoReport, connection = demoConnection()): Promise<void> {
+  const config = await capstoneConfig(connection);
+  if (!config) throw new Error("The escrow program is not initialized on this network.");
+  const chain = new Chain(connection, config);
+  const { mint } = config;
+  const keys: DemoKeys = { band: Keypair.generate(), venue: Keypair.generate(), fanA: Keypair.generate(), fanB: Keypair.generate() };
+  const { band, venue, fanA, fanB } = keys;
+  report.wallets(Object.fromEntries(roles.map((role) => [role, keys[role].publicKey.toBase58()])) as Record<DemoRole, string>);
+
+  const step = async (id: DemoStepId, work: () => Promise<{ signature?: string; detail?: string } | void>) => {
+    report.step(id, { status: "running" });
+    try {
+      const result = await work();
+      report.step(id, { status: "done", ...(result ?? {}) });
+    } catch (error) {
+      report.step(id, { status: "failed", detail: message(error) });
+      throw error;
+    }
+  };
+
+  const system_program = SystemProgram.programId;
+  const bandProfile = pda("band", band.publicKey);
+  const venueProfile = pda("venue", venue.publicKey);
+  const tour = pda("tour", bandProfile, u32(0));
+  const lat_e6 = 52_520_000, lng_e6 = 13_405_000;
+  const timeZone = timeZoneForVenue(lat_e6, lng_e6);
+  const showDate = dateIn(150);
+  const calendar = prepareCalendar(showDate, timeZone, null);
+  const show = pda("show", tour, venueProfile, u32(showDate));
+  let row: CapstoneShowRow | undefined;
+  const refresh = async (ready: (show: CapstoneShow) => boolean) => {
+    row = await chain.show(show, ready);
+    report.show(snapshot(row));
+    return row;
+  };
+
+  await step("fund", async () => {
+    const problem = await fundingProblem(presenter.publicKey, connection);
+    if (problem) throw new Error(problem);
+    remember(presenter.publicKey, keys);
+    const source = ata(mint, presenter.publicKey);
+    const instructions = [
+      SystemProgram.transfer({ fromPubkey: presenter.publicKey, toPubkey: band.publicKey, lamports: FUNDING.bandLamports }),
+      SystemProgram.transfer({ fromPubkey: presenter.publicKey, toPubkey: venue.publicKey, lamports: FUNDING.venueLamports }),
+      ...roles.map((role) => makeAtaInstruction(presenter.publicKey, mint, keys[role].publicKey)),
+      ...roles.map((role) => transferChecked(source, mint, ata(mint, keys[role].publicKey), presenter.publicKey, FUNDING[role])),
+    ];
+    const { blockhash, lastValidBlockHeight } = await chain.blockhash();
+    const tx = new Transaction({ feePayer: presenter.publicKey, blockhash, lastValidBlockHeight }).add(...instructions);
+    let signed: Transaction;
+    try {
+      signed = await presenter.signTransaction(tx);
+    } catch (error) {
+      forget();
+      throw new Error(`The wallet did not approve the funding transaction. ${message(error)}`);
+    }
+    const signature = await chain.confirm(await chain.submit(signed.serialize()), lastValidBlockHeight);
+    const total = FUNDING.band + FUNDING.venue + FUNDING.fanA + FUNDING.fanB;
+    return { signature, detail: `0.06 SOL and ${usdc(total)} sent. The fans got USDC only, no SOL.` };
+  });
+
+  await step("band", async () => ({
+    signature: await chain.send([capstoneInstruction("register_band", { name: "Greenroom Demo Band", genre: "Indie" },
+      { authority: band.publicKey, band_profile: bandProfile, system_program })], [band]),
+    detail: "Greenroom Demo Band · Indie",
+  }));
+
+  await step("venue", async () => ({
+    signature: await chain.send([capstoneInstruction("register_venue", {
+      name: "Greenroom Demo Hall", city: "Berlin", lat_e6, lng_e6, capacity: 300, time_zone: timeZone,
+    }, { authority: venue.publicKey, venue_profile: venueProfile, system_program })], [venue]),
+    detail: `Greenroom Demo Hall · Berlin · ${timeZone}`,
+  }));
+
+  await step("tour", async () => ({
+    signature: await chain.send([capstoneInstruction("create_tour", {
+      tour_id: 0, name: "Demo tour", region: "Europe",
+      starts_at: bn(calendar.showStart - 30 * 86_400), ends_at: bn(calendar.showStart + 60 * 86_400),
+    }, { band_authority: band.publicKey, band_profile: bandProfile, tour, system_program })], [band]),
+  }));
+
+  await step("propose", async () => {
+    const signature = await chain.send([capstoneInstruction("propose_show", { terms: {
+      show_date: showDate, venue_time_zone: timeZone, online_minute: null, utc_offsets: calendar.utcOffsets,
+      price: bn(DEMO_PRICE), capacity: DEMO_CAPACITY, venue_bps: 3000, band_bps: 6000,
+    } }, {
+      band: band.publicKey, band_profile: bandProfile, venue_profile: venueProfile, tour, show,
+      ...actionFeeAccounts(config, band.publicKey), pair_cooldown: pda("cooldown", bandProfile, venueProfile),
+      mint, token_program: capstoneTokenProgram, vault: pda("vault", show), system_program,
+    })], [band]);
+    const current = await refresh((s) => showLifecycle(s) === "proposed");
+    return { signature, detail: `Show on ${localDate(current.account.show_start, timeZone)} · bookings close ${localTime(current.account.booking_cutoff, timeZone)} Berlin time` };
+  });
+
+  await step("accept", async () => {
+    const signature = await chain.send([buildShowAction(config, row!, venue.publicKey, "accept_show", { doorStaff: venue.publicKey })], [venue]);
+    await refresh((s) => showLifecycle(s) === "on_sale");
+    return { signature, detail: "On sale · split: band 60%, venue 30%, Greenroom 10%" };
+  });
+
+  const buy = async (fan: Keypair, quantity: number, soldAfter: number) => {
+    const signature = await chain.sponsored(
+      buildShowAction(config, row!, fan.publicKey, "buy_ticket", { quantity }), fan,
+      async () => ((await capstoneShow(show, connection))?.sold ?? 0) >= soldAfter,
+    );
+    const current = await refresh((s) => s.sold >= soldAfter);
+    const sol = await chain.lamports(fan.publicKey);
+    return {
+      signature,
+      detail: `Paid ${usdc(BigInt(quantity) * DEMO_PRICE + FEE)} · fan's SOL balance: ${sol / LAMPORTS_PER_SOL} · ${usdc(BigInt(current.account.outstanding.toString()))} in escrow`,
+    };
+  };
+  await step("buyA", () => buy(fanA, 2, 2));
+  await step("buyB", () => buy(fanB, 1, 3));
+
+  await step("target", async () => {
+    const signature = await chain.send([buildShowAction(config, row!, band.publicKey, "check_threshold")], [band]);
+    await refresh((s) => showLifecycle(s) === "sales_confirmed");
+    return { signature, detail: `${DEMO_TARGET} of ${DEMO_CAPACITY} sold · Sales target reached` };
+  });
+
+  await step("scan", async () => {
+    const signature = await chain.sponsored(
+      buildShowAction(config, row!, venue.publicKey, "fund_scan_budget"), venue,
+      async () => !!(await capstoneShow(show, connection))?.scan_budget_funded,
+    );
+    const current = await refresh((s) => s.scan_budget_funded);
+    return { signature, detail: `${usdc(BigInt(current.account.scan_remaining.toString()))} scan budget · Greenroom paid the network fee` };
+  });
+
+  report.step("locked", {
+    status: "locked",
+    detail: `Door scans open ${localTime(row!.account.show_start, timeZone)}; the outcome and payouts from ${localTime(row!.account.finalize_at, timeZone)} (Berlin time).`,
+  });
+
+  await step("cancel", async () => {
+    const signature = await chain.send([buildShowAction(config, row!, band.publicKey, "cancel_show")], [band, venue]);
+    await refresh((s) => showLifecycle(s) === "cancelled");
+    return { signature, detail: "Both signatures in one transaction · Cancelled" };
+  });
+
+  await step("refund", async () => {
+    const signature = await chain.send([fanA, fanB].map((fan) =>
+      buildShowAction(config, row!, band.publicKey, "refund_ticket", { buyer: fan.publicKey, purchaseIndex: 0 })), [band]);
+    await refresh((s) => s.outstanding.toString() === "0");
+    const [a, b] = await Promise.all([fanA, fanB].map((fan) => chain.tokenBalance(ata(mint, fan.publicKey))));
+    return { signature, detail: `Fan 1 got ${usdc(a)} back, fan 2 got ${usdc(b)} · 0.00 USDC left in escrow` };
+  });
+
+  await step("cleanup", async () => {
+    const purchases = await Promise.all([fanA, fanB].map(async (fan) => {
+      const purchase = await chain.patiently(() => capstonePurchase(show, fan.publicKey, connection));
+      return buildShowAction(config, row!, band.publicKey, "close_purchase", {
+        buyer: fan.publicKey, storagePayer: purchase?.storage_payer ?? config.processor,
+      });
+    }));
+    const signature = await chain.send([...purchases, buildShowAction(config, row!, band.publicKey, "close_vault")], [band]);
+    await refresh((s) => s.vault_closed);
+    return { signature, detail: "Vault and scan budget closed · storage deposits returned" };
+  });
+
+  await step("return", async () => {
+    const before = await chain.tokenBalance(ata(mint, presenter.publicKey));
+    const signature = await sweep(chain, presenter, keys);
+    forget();
+    const after = await chain.tokenBalance(ata(mint, presenter.publicKey));
+    return { signature, detail: `${usdc(after - before)} back in your wallet, plus the leftover SOL` };
+  });
+}
