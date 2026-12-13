@@ -33,7 +33,7 @@ const VENUE = "/venue";
 /** The venue demo: an app of its own, under one address. */
 const VENUE_DEMO = "/venue-demo";
 /** Pages that look the same for everyone, wallet or demo: no app menu. */
-const ALWAYS_PUBLIC = ["/privacy", "/impressum", "/faq", "/capstone"];
+const ALWAYS_PUBLIC = ["/privacy", "/impressum", "/faq", "/capstone", "/start"];
 
 type NavItem = { href: string; label: string; icon: ReactNode };
 
@@ -98,6 +98,7 @@ const TITLES: Record<string, string> = {
   "/setup": "Set up",
   "/show": "Show",
   "/capstone": "USDC show escrow",
+  "/start": "Start here",
 };
 
 function NavIcon({ children }: { children: ReactNode }) {
@@ -231,7 +232,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 </a>
               ) : (
                 // with a wallet, "Your dashboard" needs the room on a phone; the page's foot has the sign-up
-                <Link href="/#join" className={`btn primary small ${session.wallet ? "hide-phone" : ""}`}>
+                <Link href="/#join" className={`btn primary small ${session.wallet || path === "/start" || path.startsWith("/capstone") ? "hide-phone" : ""}`}>
                   Get updates
                 </Link>
               )

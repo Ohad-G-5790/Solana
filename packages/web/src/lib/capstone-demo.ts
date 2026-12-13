@@ -23,6 +23,7 @@ import {
 import { Buffer } from "buffer";
 import rawIdl from "@/idl/capstone.json";
 import { prepareCalendar, timeZoneForVenue } from "@/components/CapstoneCalendar";
+import { tempWallets } from "./temp-wallets";
 import {
   actionFeeAccounts, ata, bn, buildShowAction, capstoneConfig, capstoneInstruction, capstonePurchase, capstoneShow,
   capstoneTokenProgram, encodePartial, makeAtaInstruction, pda, showLifecycle, sponsorUrl, u32,
@@ -102,10 +103,10 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const usdc = (value: bigint) => `${(Number(value) / 1e6).toFixed(2)} USDC`;
 const errors = new Map((rawIdl as { errors?: { code: number; msg?: string; name: string }[] }).errors?.map((e) => [e.code, e.msg || e.name]) ?? []);
 
-const PUBLIC_RPC = process.env.NEXT_PUBLIC_CAPSTONE_RPC_URL || RPC_URL;
+export const PUBLIC_RPC = process.env.NEXT_PUBLIC_CAPSTONE_RPC_URL || RPC_URL;
 // The site's RPC relay (lib/capstone-rpc.ts): the Worker at greenroomtours.com, or the Next.js route in a
 // Node build. A static build under a base path (GitHub Pages) has none and reads the public endpoint.
-const RELAY_PATH = process.env.NEXT_PUBLIC_STATIC === "1" && BASE_PATH ? "" : `${BASE_PATH}/api/capstone/rpc`;
+export const RELAY_PATH = process.env.NEXT_PUBLIC_STATIC === "1" && BASE_PATH ? "" : `${BASE_PATH}/api/capstone/rpc`;
 
 /**
  * Spaces requests and backs off on 429 (public devnet allows about 100 requests per 10 seconds per address).
@@ -169,7 +170,7 @@ const lagging = (error: unknown) =>
   /Blockhash not found|expired before confirmation|Attempt to debit an account|AccountNotFound|AccountNotInitialized|could not find account|0xbc4|refused this action/i
     .test(message(error));
 
-function transferChecked(source: PublicKey, mint: PublicKey, destination: PublicKey, owner: PublicKey, amount: bigint) {
+export function transferChecked(source: PublicKey, mint: PublicKey, destination: PublicKey, owner: PublicKey, amount: bigint) {
   const data = Buffer.alloc(10);
   data.writeUInt8(12, 0);
   data.writeBigUInt64LE(amount, 1);
@@ -185,7 +186,7 @@ function transferChecked(source: PublicKey, mint: PublicKey, destination: Public
   });
 }
 
-function closeTokenAccount(account: PublicKey, destination: PublicKey, owner: PublicKey) {
+export function closeTokenAccount(account: PublicKey, destination: PublicKey, owner: PublicKey) {
   return new TransactionInstruction({
     programId: capstoneTokenProgram, data: Buffer.from([9]),
     keys: [
@@ -320,25 +321,10 @@ function dateIn(days: number): number {
 
 const roles: DemoRole[] = ["band", "venue", "fanA", "fanB"];
 
-function remember(presenter: PublicKey, keys: DemoKeys) {
-  const stored = { presenter: presenter.toBase58(), keys: Object.fromEntries(roles.map((role) => [role, Array.from(keys[role].secretKey)])) };
-  try { localStorage.setItem(STORE, JSON.stringify(stored)); } catch { /* storage may be unavailable */ }
-}
+const stopped = tempWallets<{ presenter: string; keys: Record<DemoRole, number[]> }>(STORE);
 
-function forget() {
-  try { localStorage.removeItem(STORE); } catch { /* storage may be unavailable */ }
-}
-
-/** Temporary wallets a previous run left funded for this presenter, if any. */
-export function leftoverKeys(presenter: PublicKey): DemoKeys | null {
-  try {
-    const stored = JSON.parse(localStorage.getItem(STORE) ?? "null") as { presenter?: string; keys?: Record<string, number[]> } | null;
-    if (!stored?.keys || stored.presenter !== presenter.toBase58()) return null;
-    return Object.fromEntries(roles.map((role) => [role, Keypair.fromSecretKey(Uint8Array.from(stored.keys![role]))])) as DemoKeys;
-  } catch {
-    return null;
-  }
-}
+/** Previous runs left temporary wallets funded for this presenter. */
+export const hasLeftovers = async (presenter: PublicKey) => (await stopped.of(presenter.toBase58())).length > 0;
 
 /**
  * Moves every USDC and SOL balance of the temporary wallets back to the presenter and closes their token accounts.
@@ -387,15 +373,26 @@ async function sweep(chain: Chain, presenter: CapstoneWallet, keys: DemoKeys): P
   return chain.confirm(await chain.submit(signed.serialize()), lastValidBlockHeight);
 }
 
-/** Returns a stopped run's leftover funds to the presenter. */
-export async function returnLeftovers(presenter: CapstoneWallet, connection = demoConnection()): Promise<string | undefined> {
-  const keys = leftoverKeys(presenter.publicKey);
-  if (!keys) return undefined;
+/** Returns the leftover funds of every stopped run to the presenter. `waiting`: an empty one may still receive its money. */
+export async function returnLeftovers(presenter: CapstoneWallet, connection = demoConnection()): Promise<{ signature?: string; waiting: boolean }> {
+  const runs = await stopped.of(presenter.publicKey.toBase58());
+  if (!runs.length) return { waiting: false };
   const config = await readConfig(connection);
   if (!config) throw new Error("The escrow program is not initialized on this network.");
-  const signature = await sweep(new Chain(connection, config), presenter, keys);
-  forget();
-  return signature;
+  let signature: string | undefined, waiting = false;
+  for (const [run, saved] of runs) {
+    const wallets = Object.fromEntries(roles.map((role) => [role, Keypair.fromSecretKey(Uint8Array.from(saved.keys[role]))])) as DemoKeys;
+    const release = stopped.hold(run); // so nobody returns it twice
+    try {
+      const returned = await sweep(new Chain(connection, config), presenter, wallets);
+      if (returned || !stopped.mayStillArrive(saved)) stopped.drop(run);
+      else waiting = true;
+      signature = returned ?? signature;
+    } finally {
+      await release();
+    }
+  }
+  return { signature, waiting };
 }
 
 /** Checks the presenter can fund a run. Returns a sentence to show, or null when the wallet is ready. */
@@ -412,12 +409,21 @@ export async function fundingProblem(presenter: PublicKey, connection = demoConn
 
 /** Runs the whole show. Throws on the first failed step; leftover funds can then be returned with returnLeftovers. */
 export async function runDemo(presenter: CapstoneWallet, report: DemoReport, connection = demoConnection()): Promise<void> {
+  const keys: DemoKeys = { band: Keypair.generate(), venue: Keypair.generate(), fanA: Keypair.generate(), fanB: Keypair.generate() };
+  const release = stopped.hold(keys.band.publicKey.toBase58());
+  try {
+    await playShow(presenter, report, connection, keys);
+  } finally {
+    await release();
+  }
+}
+
+async function playShow(presenter: CapstoneWallet, report: DemoReport, connection: Connection, keys: DemoKeys): Promise<void> {
   const config = await readConfig(connection);
   if (!config) throw new Error("The escrow program is not initialized on this network.");
   const chain = new Chain(connection, config);
   const { mint } = config;
-  const keys: DemoKeys = { band: Keypair.generate(), venue: Keypair.generate(), fanA: Keypair.generate(), fanB: Keypair.generate() };
-  const { band, venue, fanA, fanB } = keys;
+  const { band, venue, fanA, fanB } = keys, run = band.publicKey.toBase58();
   report.wallets(Object.fromEntries(roles.map((role) => [role, keys[role].publicKey.toBase58()])) as Record<DemoRole, string>);
 
   const step = async (id: DemoStepId, work: () => Promise<{ signature?: string; detail?: string } | void>) => {
@@ -450,7 +456,7 @@ export async function runDemo(presenter: CapstoneWallet, report: DemoReport, con
   await step("fund", async () => {
     const problem = await fundingProblem(presenter.publicKey, connection);
     if (problem) throw new Error(problem);
-    remember(presenter.publicKey, keys);
+    stopped.keep(run, { presenter: presenter.publicKey.toBase58(), keys: Object.fromEntries(roles.map((role) => [role, Array.from(keys[role].secretKey)])) as Record<DemoRole, number[]> });
     const source = ata(mint, presenter.publicKey);
     const instructions = [
       SystemProgram.transfer({ fromPubkey: presenter.publicKey, toPubkey: band.publicKey, lamports: FUNDING.bandLamports }),
@@ -464,7 +470,7 @@ export async function runDemo(presenter: CapstoneWallet, report: DemoReport, con
     try {
       signed = await presenter.signTransaction(tx);
     } catch (error) {
-      forget();
+      stopped.drop(run);
       throw new Error(`The wallet did not approve the funding transaction. ${message(error)}`);
     }
     const signature = await chain.confirm(await chain.submit(signed.serialize()), lastValidBlockHeight);
@@ -575,7 +581,7 @@ export async function runDemo(presenter: CapstoneWallet, report: DemoReport, con
   await step("return", async () => {
     const before = await chain.tokenBalance(ata(mint, presenter.publicKey));
     const signature = await sweep(chain, presenter, keys);
-    forget();
+    stopped.drop(run);
     const after = await chain.tokenBalance(ata(mint, presenter.publicKey));
     return { signature, detail: `${usdc(after - before)} back in your wallet, plus the leftover SOL` };
   });

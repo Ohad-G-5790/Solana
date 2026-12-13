@@ -19,6 +19,25 @@ Turbin3 Builders capstone. One concert, two signed parties (band and venue) and 
 
 Frontend: [greenroomtours.com/capstone](https://greenroomtours.com/capstone). It connects a wallet, reads every show from the program and sends 18 of the 20 instructions. `initialize_escrow` ran once from the deployment script, and `rename_band` is tested but has no button. The sponsor relay runs in the same Cloudflare Worker (`packages/web/src/worker.ts`). The program is built for SBPF v3 with platform tools v1.57, because devnet accepts only SBPF v3. [DEPLOY.md](DEPLOY.md) covers deployment and initialization.
 
+## Play it yourself
+
+[greenroomtours.com/capstone/demo](https://greenroomtours.com/capstone/demo) has two demos. Both send real devnet transactions, and each needs one approval in your wallet:
+- **One show, start to finish** runs on the program above, with two fans and five tickets.
+- **Simulate a whole tour** sends an invented band through Europe. Pick 8 dates, 20 dates or 2 months (36 shows, 16 countries, about 330 transactions in 4 minutes). Some shows miss their sales target: the program refunds every fan, and you choose where the van goes instead. At the end you can download a log of every transaction with its fee, slot, instructions and Explorer link.
+
+No wallet? Press "Watch a recorded tour". New to wallets? [greenroomtours.com/start](https://greenroomtours.com/start) takes about five minutes, and the page links to the free USDC and SOL faucets.
+
+The tour runs on a separate copy of the program, [`69kLrcyf35o7bCpMxTQXLUVA3DrNWjBrFiYGNVcrkDM2`](https://explorer.solana.com/address/69kLrcyf35o7bCpMxTQXLUVA3DrNWjBrFiYGNVcrkDM2?cluster=devnet), so the escrow above keeps its rules. The copy is this source plus [simulation/simulation.patch](simulation/simulation.patch), which changes four things:
+
+| | Escrow | Simulation copy |
+| --- | --- | --- |
+| Fee per action | 0.01 USDC | 0.0001 USDC |
+| Sales target | 60% | 50 to 60%, set per show |
+| Clock | Solana's clock | The band can bring a show's next cutoff to now (`fast_forward`) |
+| Who pays the SOL for purchases and scans | Only Greenroom's processing wallet | Any signer, so the tour's own temporary wallets can |
+
+`npm run build:simulation` applies the patch and builds the copy, and `npm run test:simulation` checks the changed rules against it in LiteSVM (Linux or WSL).
+
 ## Tests
 
 ### Passing on devnet

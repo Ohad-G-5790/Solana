@@ -1,0 +1,16 @@
+{
+  "name": "Turbin3 Backstage Pass",
+  "symbol": "T3PASS",
+  "description": "A thank-you from Greenroom to Turbin3, for teaching us to build on Solana. One of a kind: minted at the end of a simulated tour on devnet. Made by Greenroom, not an official Turbin3 item.",
+  "image": "https://greenroomtours.com/turbin3-pass.png",
+  "external_url": "https://greenroomtours.com/capstone/demo",
+  "properties": {
+    "category": "image",
+    "files": [
+      {
+        "uri": "https://greenroomtours.com/turbin3-pass.png",
+        "type": "image/png"
+      }
+    ]
+  }
+}

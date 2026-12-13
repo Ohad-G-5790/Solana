@@ -8,8 +8,8 @@ export const bn = value => new BN(value.toString());
 export const u32 = value => { const data = Buffer.alloc(4); data.writeUInt32LE(value); return data; };
 export const pda = (sim, ...seeds) => PublicKey.findProgramAddressSync(seeds.map(seed => typeof seed === "string" ? Buffer.from(seed) : seed instanceof PublicKey ? seed.toBuffer() : seed), sim.programId)[0];
 
-export async function fixture({ venueCapacity = 100 } = {}) {
-  const sim = new GreenroomSimulation();
+export async function fixture({ venueCapacity = 100, program } = {}) {
+  const sim = new GreenroomSimulation(program);
   const band = Keypair.generate(), venue = Keypair.generate(), processor = Keypair.generate(), greenroom = Keypair.generate(), door = Keypair.generate(), stranger = Keypair.generate();
   for (const wallet of [band, venue, processor, greenroom, door, stranger]) sim.fund(wallet);
   const mint = Keypair.generate();

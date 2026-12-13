@@ -1,0 +1,209 @@
+diff --git a/programs/greenroom/src/escrow.rs b/programs/greenroom/src/escrow.rs
+index cad1ecb..27ea031 100644
+--- a/programs/greenroom/src/escrow.rs
++++ b/programs/greenroom/src/escrow.rs
+@@ -39,6 +39,7 @@ pub struct ShowTerms {
+     pub capacity: u32,
+     pub band_bps: u16,
+     pub venue_bps: u16,
++    pub target_bps: u16,
+ }
+ 
+ #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, InitSpace)]
+@@ -87,9 +88,17 @@ pub struct EscrowShow {
+     pub vault_closed: bool,
+     pub lifecycle: Lifecycle,
+     pub bump: u8,
++    pub target_bps: u16,
+ }
+ 
+ impl EscrowShow {
++    fn sales_target(&self) -> Result<u32> {
++        Ok(
++            policy::simulated_sales_target(self.capacity, self.target_bps)
++                .ok_or(EscrowError::Terms)?,
++        )
++    }
++
+     fn seeds<'a>(&'a self, date: &'a [u8; 4], bump: &'a [u8; 1]) -> [&'a [u8]; 5] {
+         [
+             b"show",
+@@ -285,6 +294,10 @@ pub fn propose(ctx: Context<ProposeEscrow>, terms: ShowTerms) -> Result<()> {
+             && u32::from(terms.band_bps) + u32::from(terms.venue_bps) == 9000,
+         EscrowError::Terms
+     );
++    require!(
++        policy::simulated_sales_target(terms.capacity, terms.target_bps).is_some(),
++        EscrowError::Terms
++    );
+     let band = a.band.key();
+     let venue = a.venue_profile.authority;
+     require!(
+@@ -331,6 +344,7 @@ pub fn propose(ctx: Context<ProposeEscrow>, terms: ShowTerms) -> Result<()> {
+         vault_closed: false,
+         lifecycle: Lifecycle::Proposed,
+         bump: ctx.bumps.show,
++        target_bps: terms.target_bps,
+     });
+     Ok(())
+ }
+@@ -446,7 +460,8 @@ pub fn expire(ctx: Context<ProposalVault>) -> Result<()> {
+ #[derive(Accounts)]
+ pub struct BuyEscrow<'info> {
+     pub buyer: Signer<'info>,
+-    #[account(mut, address = fee.config.processor)]
++    /// Simulation: any signer, so the viewer's temporary wallets pay the SOL costs.
++    #[account(mut)]
+     pub processor: Signer<'info>,
+     #[account(mut)]
+     pub show: Account<'info, EscrowShow>,
+@@ -540,7 +555,7 @@ pub struct ProcessEscrow<'info> {
+ pub fn threshold(ctx: Context<ProcessEscrow>) -> Result<()> {
+     let a = ctx.accounts;
+     require!(a.show.lifecycle == Lifecycle::OnSale, EscrowError::State);
+-    let enough = a.show.sold >= policy::minimum_sales(a.show.capacity);
++    let enough = a.show.sold >= a.show.sales_target()?;
+     require!(
+         enough || Clock::get()?.unix_timestamp >= a.show.target_cutoff,
+         EscrowError::Time
+@@ -642,7 +657,8 @@ pub fn finalize(ctx: Context<ProcessEscrow>) -> Result<()> {
+ #[derive(Accounts)]
+ pub struct FundScanBudget<'info> {
+     pub venue: Signer<'info>,
+-    #[account(mut, address = fee.config.processor)]
++    /// Simulation: any signer, so the viewer's temporary wallets pay the SOL costs.
++    #[account(mut)]
+     pub processor: Signer<'info>,
+     #[account(mut, has_one = venue)]
+     pub show: Account<'info, EscrowShow>,
+@@ -687,7 +703,8 @@ pub fn fund_scan(ctx: Context<FundScanBudget>) -> Result<()> {
+ #[derive(Accounts)]
+ pub struct CheckIn<'info> {
+     pub door_staff: Signer<'info>,
+-    #[account(mut, address = config.processor)]
++    /// Simulation: any signer, so the viewer's temporary wallets pay the SOL costs.
++    #[account(mut)]
+     pub processor: Signer<'info>,
+     #[account(mut, has_one = door_staff)]
+     pub show: Account<'info, EscrowShow>,
+@@ -937,3 +954,46 @@ pub fn reclaim_purchase(ctx: Context<CloseEscrowPurchase>) -> Result<()> {
+     );
+     a.fee.charge()
+ }
++
++/// Simulation only. Devnet's clock cannot be moved, so the band can bring a show's next cutoff to
++/// the present. Every other rule then runs unchanged against the real on-chain clock.
++#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq)]
++pub enum Milestone {
++    SalesDeadline,
++    ShowDay,
++    ShowOver,
++    Outcome,
++}
++
++#[derive(Accounts)]
++pub struct FastForward<'info> {
++    pub band: Signer<'info>,
++    #[account(mut, has_one = band)]
++    pub show: Account<'info, EscrowShow>,
++}
++
++pub fn fast_forward(ctx: Context<FastForward>, to: Milestone) -> Result<()> {
++    let show = &mut ctx.accounts.show;
++    let now = Clock::get()?.unix_timestamp;
++    require!(
++        matches!(
++            show.lifecycle,
++            Lifecycle::OnSale | Lifecycle::SalesConfirmed
++        ),
++        EscrowError::State
++    );
++    show.target_cutoff = show.target_cutoff.min(now);
++    if to == Milestone::SalesDeadline {
++        return Ok(());
++    }
++    show.show_start = show.show_start.min(now);
++    show.online_close = show.online_close.min(now);
++    if to == Milestone::ShowDay {
++        return Ok(());
++    }
++    show.show_end = show.show_end.min(now);
++    if to == Milestone::Outcome {
++        show.finalize_at = show.finalize_at.min(now);
++    }
++    Ok(())
++}
+diff --git a/programs/greenroom/src/lib.rs b/programs/greenroom/src/lib.rs
+index 89adba3..02f8306 100644
+--- a/programs/greenroom/src/lib.rs
++++ b/programs/greenroom/src/lib.rs
+@@ -14,7 +14,7 @@ use error::EscrowError;
+ pub use escrow::*;
+ pub use instructions::*;
+ 
+-declare_id!("GWbtjdfjKuSt22xNEiXg91F3gTey4UTMzTKeo3JLnytp");
++declare_id!("69kLrcyf35o7bCpMxTQXLUVA3DrNWjBrFiYGNVcrkDM2");
+ 
+ #[program]
+ pub mod greenroom {
+@@ -121,4 +121,8 @@ pub mod greenroom {
+     pub fn fund_scan_budget(ctx: Context<FundScanBudget>) -> Result<()> {
+         escrow::fund_scan(ctx)
+     }
++    /// Simulation only: brings a show's next cutoff to the present.
++    pub fn fast_forward(ctx: Context<FastForward>, to: Milestone) -> Result<()> {
++        escrow::fast_forward(ctx, to)
++    }
+ }
+diff --git a/programs/greenroom/src/spec_policy.rs b/programs/greenroom/src/spec_policy.rs
+index 1599233..4e8bbf5 100644
+--- a/programs/greenroom/src/spec_policy.rs
++++ b/programs/greenroom/src/spec_policy.rs
+@@ -1,6 +1,7 @@
+ //! Arithmetic shared by the capstone escrow handlers. All amounts are USDC base units.
+ 
+-pub const ACTION_FEE: u64 = 10_000;
++/// Simulation: 0.0001 USDC, so a whole tour fits in 10 devnet USDC.
++pub const ACTION_FEE: u64 = 100;
+ pub const PROPOSAL_TTL: i64 = 7 * 86_400;
+ pub const DECLINE_COOLDOWN: i64 = 14 * 86_400;
+ pub const MAX_BUYER_TICKETS: u16 = 10;
+@@ -9,6 +10,13 @@ pub fn minimum_sales(capacity: u32) -> u32 {
+     (u64::from(capacity) * 60).div_ceil(100) as u32
+ }
+ 
++/// Simulation: each show sets its own target, between 50% and 60% of capacity.
++pub fn simulated_sales_target(capacity: u32, target_bps: u16) -> Option<u32> {
++    (5_000..=6_000)
++        .contains(&target_bps)
++        .then(|| (u64::from(capacity) * u64::from(target_bps)).div_ceil(10_000) as u32)
++}
++
+ pub fn proposal_expiry(submitted_at: i64, booking_cutoff: i64) -> Option<i64> {
+     Some(submitted_at.checked_add(PROPOSAL_TTL)?.min(booking_cutoff))
+ }
+@@ -69,7 +77,7 @@ mod tests {
+ 
+     #[test]
+     fn refunds_and_settlement_conserve_principal() {
+-        assert_eq!(refund(25_000_000), Some((24_990_000, 10_000)));
++        assert_eq!(refund(25_000_000), Some((24_999_900, 100)));
+         assert_eq!(refund(ACTION_FEE), None);
+         assert_eq!(
+             split(100_000_000, 3000),
+@@ -82,6 +90,15 @@ mod tests {
+         let (band, venue, greenroom) = split(u64::MAX, 8999).unwrap();
+         assert_eq!(band + venue + greenroom, u64::MAX);
+     }
++
++    #[test]
++    fn simulated_targets_stay_between_half_and_sixty_percent() {
++        assert_eq!(simulated_sales_target(150, 5_000), Some(75));
++        assert_eq!(simulated_sales_target(150, 5_667), Some(86));
++        assert_eq!(simulated_sales_target(150, 6_000), Some(90));
++        assert_eq!(simulated_sales_target(150, 4_999), None);
++        assert_eq!(simulated_sales_target(150, 6_001), None);
++    }
+ }
+ 
+ pub const DAY: i64 = 86_400;

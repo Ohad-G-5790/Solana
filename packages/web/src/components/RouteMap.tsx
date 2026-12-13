@@ -12,7 +12,7 @@ type Country = { name: string; rings: [number, number][][] };
 let bordersPromise: Promise<Country[]> | null = null;
 
 /** Country outlines (public/borders.json), fetched once after the first paint. */
-function useBorders(): Country[] {
+export function useBorders(): Country[] {
   const [countries, setCountries] = useState<Country[]>([]);
   useEffect(() => {
     let alive = true;

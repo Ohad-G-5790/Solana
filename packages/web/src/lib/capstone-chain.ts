@@ -125,7 +125,14 @@ export async function capstoneShows(connection = capstoneConnection): Promise<Ca
   })).sort((a, b) => a.account.show_date - b.account.show_date);
 }
 
-export function capstoneInstruction(name: string, args: Record<string, unknown>, accounts: Accounts): TransactionInstruction {
+export const capstoneInstruction = (name: string, args: Record<string, unknown>, accounts: Accounts) =>
+  programInstruction({ idl, coder: instructionCoder, programId: capstoneProgramId }, name, args, accounts);
+
+/** Builds an instruction from an IDL: accounts by path, or by name where the path is not given. */
+export function programInstruction(
+  { idl, coder, programId }: { idl: Idl; coder: BorshInstructionCoder; programId: PublicKey },
+  name: string, args: Record<string, unknown>, accounts: Accounts,
+): TransactionInstruction {
   const definition = idl.instructions.find((candidate) => candidate.name === name);
   if (!definition) throw new Error(`Unknown escrow action: ${name}.`);
   const keys: AccountMeta[] = [];
@@ -138,13 +145,13 @@ export function capstoneInstruction(name: string, args: Record<string, unknown>,
       }
       const account = Object.hasOwn(accounts, path) ? accounts[path] : accounts[path.replace(/^proposal\./, "")] ?? accounts[entry.name];
       const optionalOmitted = entry.optional && (account === null || account === undefined);
-      const pubkey = optionalOmitted ? capstoneProgramId : account ?? (entry.address ? new PublicKey(entry.address) : null);
+      const pubkey = optionalOmitted ? programId : account ?? (entry.address ? new PublicKey(entry.address) : null);
       if (!pubkey) throw new Error(`Missing account ${path} for ${name}.`);
       keys.push({ pubkey, isSigner: !optionalOmitted && !!entry.signer, isWritable: !optionalOmitted && !!entry.writable });
     }
   }
   visit(definition.accounts as InstructionAccounts[]);
-  return new TransactionInstruction({ programId: capstoneProgramId, keys, data: instructionCoder.encode(name, args) });
+  return new TransactionInstruction({ programId, keys, data: coder.encode(name, args) });
 }
 
 export function actionFeeAccounts(config: CapstoneConfig, payer: PublicKey): Accounts {

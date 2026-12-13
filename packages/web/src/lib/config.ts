@@ -37,6 +37,11 @@ export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
  */
 export const PLATFORM_WALLET = process.env.NEXT_PUBLIC_PLATFORM_WALLET ?? "VWmCwdcsueHfRemR2jKfxCvBTfzzr1R7aQpZrkN112a";
 
+/** Free devnet money: Circle's faucet gives 20 test USDC per request, Solana's gives test SOL. */
+export const USDC_FAUCET = "https://faucet.circle.com/";
+/** Solana's faucet opens with the address filled in. */
+export const solFaucet = (address?: string) => `https://faucet.solana.com/${address ? `?walletAddress=${address}&amount=1` : ""}`;
+
 export function explorerUrl(kind: "address" | "tx", value: string): string {
   const base = `https://explorer.solana.com/${kind}/${value}`;
   if (CLUSTER === "localnet") return `${base}?cluster=custom&customUrl=${encodeURIComponent(RPC_URL)}`;

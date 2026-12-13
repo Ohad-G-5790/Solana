@@ -6,6 +6,8 @@
   "license": "MIT",
   "scripts": {
     "build:program": "node scripts/build-program.mjs",
+    "build:simulation": "node scripts/build-simulation.mjs",
+    "test:simulation": "node --test tests/simulation/*.test.mjs",
     "test:program": "node --test tests/*.test.mjs",
     "test:validator": "node scripts/validator-smoke.mjs",
     "test:devnet": "node --test --test-reporter=spec tests/devnet/escrow.devnet.mjs",
