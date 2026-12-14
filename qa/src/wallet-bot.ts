@@ -27,6 +27,7 @@ import type { newPage as NewPage } from "./ui-bot.ts";
 const OTHER = "Vote111111111111111111111111111111111111111";
 const IPHONE_SAFARI =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1";
+const ANDROID_CHROME = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
 
 export interface Ctx {
   browser: Browser;
@@ -334,6 +335,64 @@ export const SCENARIOS: Scenario[] = [
     },
   },
   {
+    id: "h2-new-account",
+    title: "switching to an account in Phantom that never approved this site: the page asks Phantom for it once and says so, and uses it after the approval; a refusal leaves a usable button",
+    async run({ browser, url, shot, newPage, address: ADDRESS }) {
+      const page = await newPage(browser, { band: true, delay: 0 });
+      await withPhantom(page, { address: ADDRESS, delay: 300 });
+      await page.goto(url("/capstone/demo/"), { waitUntil: "domcontentloaded" });
+      const button = page.locator(".public-main .wallet-adapter-button-trigger").first();
+      await pick(page, button);
+      const reads = (address: string) => page.waitForFunction((a) => document.querySelector(".public-main .wallet-adapter-button-trigger")?.textContent?.startsWith(a), short4(address), { timeout: 6000 }).then(yes, no);
+      const first = await reads(ADDRESS);
+      await phantomSet(page, { delay: 2500 });
+      await phantomSwitch(page, OTHER, false);
+      const told = await page.locator(".wallet-notice", { hasText: "This Phantom account is new here" }).waitFor({ timeout: 4000 }).then(yes, no);
+      await shot(page, "h2-asked");
+      const followed = await reads(OTHER);
+      const asked = (await phantomLog(page)).filter((c) => c === "connect").length;
+      await phantomSet(page, { mode: "reject", delay: 200 });
+      await phantomSwitch(page, ADDRESS, false);
+      const refused = await page.locator(".wallet-notice.bad").waitFor({ timeout: 5000 }).then(yes, no);
+      await page.waitForTimeout(1500);
+      const afterNo = (await phantomLog(page)).filter((c) => c === "connect").length;
+      await phantomSet(page, { mode: "approve" });
+      await pick(page, button);
+      const again = await reads(ADDRESS);
+      await page.close();
+      if (!first) return "the first account did not connect";
+      if (!told) return "the page does not say that the new account has to approve";
+      if (!followed) return "after the approval the page does not use the new account";
+      if (asked !== 2) return `Phantom was asked ${asked} times instead of twice`;
+      if (!refused) return "a refusal in Phantom is not explained";
+      if (afterNo !== 3) return `after a refusal Phantom is asked again (${afterNo - 2} times)`;
+      if (!again) return "after a refusal the button does not connect any more";
+      return null;
+    },
+  },
+  {
+    id: "h3-same-wallet-again",
+    title: "Change wallet, then the same wallet: it connects with the account Phantom is on now (a wallet that never reported the switch)",
+    async run({ browser, url, newPage, address: ADDRESS }) {
+      const page = await newPage(browser, { band: true, delay: 0 });
+      await withPhantom(page, { address: ADDRESS, delay: 200 });
+      await page.goto(url("/capstone/demo/"), { waitUntil: "domcontentloaded" });
+      const button = page.locator(".public-main .wallet-adapter-button-trigger").first();
+      const reads = (address: string) => page.waitForFunction((a) => document.querySelector(".public-main .wallet-adapter-button-trigger")?.textContent?.startsWith(a), short4(address), { timeout: 6000 }).then(yes, no);
+      await pick(page, button);
+      const first = await reads(ADDRESS);
+      await phantomSet(page, { address: OTHER });
+      await button.click();
+      await page.locator(".wallet-adapter-dropdown-list").getByText("Change wallet").click();
+      await page.locator(".wallet-adapter-modal-list").getByRole("button", { name: /^Phantom/ }).first().click();
+      const followed = await reads(OTHER);
+      await page.close();
+      if (!first) return "the first account did not connect";
+      if (!followed) return "picking Phantom again keeps the old account";
+      return null;
+    },
+  },
+  {
     id: "i-phone",
     title: "phone width (390 px): the wallet list fits, Phantom connects, the waiting note fits",
     async run({ browser, url, shot, newPage, address: ADDRESS }) {
@@ -348,6 +407,8 @@ export const SCENARIOS: Scenario[] = [
       const item = page.locator(".wallet-adapter-modal-list").getByRole("button", { name: /^Phantom/ }).first();
       const itemBox = await item.boundingBox();
       const close = await page.locator(".wallet-adapter-modal-button-close").isVisible();
+      const shown: string[] = [];
+      for (const name of ["Phantom", "Solflare", "Backpack", "OKX Wallet", "Jupiter"]) if (await modal.getByRole("button", { name: new RegExp(`^${name}`) }).isVisible()) shown.push(name);
       await shot(page, "i-phone-modal");
       await item.click();
       await page.waitForTimeout(1500);
@@ -360,6 +421,7 @@ export const SCENARIOS: Scenario[] = [
       if (!box || box.x < 0 || box.x + box.width > 390) return `the wallet list does not fit a phone (${JSON.stringify(box)})`;
       if (!itemBox || itemBox.height < 40) return `the Phantom entry is not a comfortable tap target (${JSON.stringify(itemBox)})`;
       if (!close) return "the wallet list has no visible close button on a phone";
+      if (shown.length !== 5) return `with Phantom installed, the wallet list shows only ${shown.join(", ")}`;
       if (over > 1) return `the page scrolls sideways while connecting (+${over}px)`;
       if (notes.some(([l, r]) => l < 0 || r > 390)) return `a note does not fit the phone (${JSON.stringify(notes)})`;
       if (!landed) return "connecting on a phone does not open the dashboard";
@@ -369,31 +431,59 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     id: "i2-ios-deeplink",
-    title: "iPhone Safari (no extensions): Phantom is offered and opens this page in Phantom's in-app browser (phantom.app/ul/browse)",
+    title: "iPhone Safari (no extensions): Phantom is offered and opens this page in Phantom's in-app browser (phantom.com/ul/browse), Backpack in Backpack's",
     async run({ browser, url }) {
       const page = await browser.newPage({ viewport: { width: 390, height: 844 }, userAgent: IPHONE_SAFARI, isMobile: true, hasTouch: true });
       await page.route(/api\.devnet\.solana\.com|api\.coingecko\.com/, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: '{"jsonrpc":"2.0","id":1,"result":null}' }));
       let opened = "";
-      await page.route(/phantom\.app/, (r) => {
+      await page.route(/phantom\.com|backpack\.app/, (r) => {
         opened = r.request().url();
-        return r.fulfill({ status: 200, contentType: "text/html", body: "<p>Phantom</p>" });
+        return r.fulfill({ status: 200, contentType: "text/html", body: "<p>A wallet</p>" });
       });
       await page.goto(url("/"), { waitUntil: "domcontentloaded" });
       const start = page.url();
       await cardButton(page).click();
       const list = page.locator(".wallet-adapter-modal-wrapper");
       await list.waitFor({ timeout: 5000 });
-      // not installed wallets may sit under "More options"
-      const more = list.getByRole("button", { name: /more options/i });
-      if (await more.isVisible().catch(() => false)) await more.click();
       const phantom = list.getByRole("button", { name: /^Phantom/ }).first();
       const offered = await phantom.isVisible().catch(() => false);
       if (offered) await phantom.click();
-      await page.waitForURL(/phantom\.app/, { timeout: 8000 }).catch(() => undefined);
+      await page.waitForURL(/phantom\.com/, { timeout: 8000 }).catch(() => undefined);
+      const phantomLink = opened;
+      opened = "";
+      await page.goto(url("/"), { waitUntil: "domcontentloaded" });
+      await cardButton(page).click();
+      await list.getByRole("button", { name: /^Backpack/ }).first().click();
+      await page.waitForURL(/backpack\.app/, { timeout: 8000 }).catch(() => undefined);
       await page.close();
       if (!offered) return "Phantom is not in the wallet list on iPhone Safari";
-      const want = `https://phantom.app/ul/browse/${encodeURIComponent(start)}`;
-      if (!opened.startsWith(want)) return `Phantom was not opened with this page (${opened || "nothing opened"})`;
+      if (!phantomLink.startsWith(`https://phantom.com/ul/browse/${encodeURIComponent(start)}?ref=`)) return `Phantom was not opened with this page (${phantomLink || "nothing opened"})`;
+      if (!opened.startsWith(`https://backpack.app/ul/v1/browse/${encodeURIComponent(start)}?ref=`)) return `Backpack was not opened with this page (${opened || "nothing opened"})`;
+      return null;
+    },
+  },
+  {
+    id: "i3-android",
+    title: "Android Chrome: the phone's own wallet entry has a plain name, and Phantom opens this page in Phantom's app",
+    async run({ browser, url }) {
+      const page = await browser.newPage({ viewport: { width: 412, height: 915 }, userAgent: ANDROID_CHROME, isMobile: true, hasTouch: true });
+      await page.route(/api\.devnet\.solana\.com|api\.coingecko\.com/, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: '{"jsonrpc":"2.0","id":1,"result":null}' }));
+      let opened = "";
+      await page.route(/phantom\.com/, (r) => {
+        opened = r.request().url();
+        return r.fulfill({ status: 200, contentType: "text/html", body: "<p>A wallet</p>" });
+      });
+      await page.goto(url("/"), { waitUntil: "domcontentloaded" });
+      const start = page.url();
+      await cardButton(page).click();
+      const list = page.locator(".wallet-adapter-modal-list");
+      await list.waitFor({ timeout: 5000 });
+      const rows = (await list.getByRole("button").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
+      await list.getByRole("button", { name: /^Phantom/ }).click();
+      await page.waitForURL(/phantom\.com/, { timeout: 8000 }).catch(() => undefined);
+      await page.close();
+      if (!rows.includes("Wallet app on this phone")) return `the phone's own wallet entry is missing or has another name (${rows.join(", ")})`;
+      if (!opened.startsWith(`https://phantom.com/ul/browse/${encodeURIComponent(start)}?ref=`)) return `Phantom was not opened with this page (${opened || "nothing opened"})`;
       return null;
     },
   },

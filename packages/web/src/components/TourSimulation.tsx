@@ -1,6 +1,7 @@
 "use client";
 
 import { useAnchorWallet } from "@solana/wallet-adapter-react";
+import { PublicKey } from "@solana/web3.js";
 import Link from "next/link";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { BASE_PATH, explorerUrl } from "@/lib/config";
@@ -13,6 +14,7 @@ import {
   ACTS, CHOICE_MS, dayText, driveText, emptySim, onRoute, reduce, SIM_BAND, SIM_CAPACITY, usdcText,
   type ActId, type Choice, type RecordedRun, type SimEvent, type SimState, type SimStop, type StopState,
 } from "@/lib/tour-sim";
+import { noWindow } from "@/lib/wallets";
 import { ChargeWallet } from "./ChargeWallet";
 import { Encore, LogButtons } from "./TourEncore";
 import { TourMap } from "./TourMap";
@@ -25,7 +27,7 @@ const PROGRAM = "69kLrcyf35o7bCpMxTQXLUVA3DrNWjBrFiYGNVcrkDM2";
 
 const lent = ({ budget }: Tour) => `${budget.usdc / 1e6} test USDC and ${budget.lamports / 1e9} test SOL`;
 const storyOf = (tour: Tour): Record<ActId, string> => ({
-  fund: `Approve one transaction in your wallet. It lends the band ${lent(tour)}, and most of it comes back.`,
+  fund: `Approve one transaction in your wallet. It lends the band ${lent(tour)}, and most of it comes back. No window? ${noWindow("your wallet")}`,
   book: `${tour.route.length} clubs say yes. Each booking is an agreement on Solana: the price, the split and the tickets it has to sell.`,
   sell: `Fifteen fan wallets buy for themselves and their friends, ${tour.price / 1e6} USDC a ticket. The money waits in escrow, where nobody can touch it.`,
   deadline: "Two months before each show, the program checks the target. Enough tickets and the show is on. Too few and it's cancelled.",
@@ -86,16 +88,28 @@ export function TourSimulation({ invite }: { invite: boolean }) {
   const stage = useRef<HTMLDivElement | null>(null);
   const section = useRef<HTMLElement | null>(null);
 
+  const address = wallet?.publicKey.toBase58();
+  const latest = useRef(address); // an answer about the account the visitor has switched away from says nothing
   const check = useCallback(async () => {
-    if (!wallet) return setFunds(null);
-    setLeftovers(await hasLeftovers(wallet.publicKey));
+    if (!address) return;
+    const key = new PublicKey(address);
+    const left = await hasLeftovers(key);
+    if (latest.current !== address) return;
+    setLeftovers(left);
     try {
-      setFunds(await simFunds(wallet.publicKey));
+      const held = await simFunds(key);
+      if (latest.current === address) setFunds(held);
     } catch (error) {
-      setProblem(`Couldn't read this wallet's devnet balances. ${reason(error)}`);
+      if (latest.current === address) setProblem(`Couldn't read this wallet's devnet balances. ${reason(error)}`);
     }
-  }, [wallet]);
-  useEffect(() => { void check(); }, [check]);
+  }, [address]);
+  useEffect(() => {
+    latest.current = address;
+    setProblem(null);
+    setFunds(null);
+    setLeftovers(false);
+    void check();
+  }, [address, check]);
   useEffect(() => () => replay.current?.abort(), []);
 
   // part one just finished: show what comes next
@@ -244,15 +258,15 @@ export function TourSimulation({ invite }: { invite: boolean }) {
             {recorded && running
               ? <button type="button" className="btn outline" onClick={stopReplay}>Stop the recording</button>
               : <button type="button" className="btn outline" disabled={running} onClick={() => void watch()}>Watch a recorded tour</button>}
-            {leftovers && !running && !problem && <button type="button" className="btn primary" disabled={returning} onClick={() => void recover()}>Return leftover funds</button>}
+            {wallet && leftovers && !running && !problem && <button type="button" className="btn primary" disabled={returning} onClick={() => void recover()}>Return leftover funds</button>}
           </div>
-          {leftovers && !running && !returning && !problem && <p className={styles.waiting}>A stopped tour may still hold test money of yours. It is safe: press “Return leftover funds”.</p>}
+          {wallet && leftovers && !running && !returning && !problem && <p className={styles.waiting}>A stopped tour may still hold test money of yours. It is safe: press “Return leftover funds”.</p>}
           <p className={styles.needs}>
             {wallet && funds && !ready
               ? <>Your wallet has {(funds.sol / 1e9).toFixed(2)} SOL and {usdcText(funds.usdc)} on devnet. This tour borrows {lent(tour)}. <Link href="/start?role=play">Get free test money</Link></>
               : <>It borrows {lent(tour)}. About 90% of it comes back. <Link href="/start?role=play">New here? Set up in 5 minutes</Link></>}
           </p>
-          {!running && <ChargeWallet address={wallet?.publicKey.toBase58()} low={!!wallet && !!funds && !ready} usdc={!funds ? "unknown" : funds.usdc < tour.budget.usdc ? "missing" : "enough"} onReturn={check} />}
+          {!running && <ChargeWallet address={address} low={!!wallet && !!funds && !ready} usdc={!funds ? "unknown" : funds.usdc < tour.budget.usdc ? "missing" : "enough"} onReturn={check} />}
         </div>
       </div>
       <aside className={styles.rules} aria-label="Simulation rules">

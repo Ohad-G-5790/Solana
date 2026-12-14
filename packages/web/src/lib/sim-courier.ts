@@ -5,7 +5,9 @@
 import { utils } from "@anchor-lang/core";
 import { ComputeBudgetProgram, Connection, Transaction, type Keypair, type PublicKey, type TransactionInstruction } from "@solana/web3.js";
 import { Buffer } from "buffer";
-import { PUBLIC_RPC, RELAY_PATH } from "./capstone-demo";
+import { PUBLIC_RPC } from "./capstone-demo";
+import { RELAY_PATH } from "./config";
+import { fetchWithin } from "./fetch-within";
 
 export const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -17,25 +19,26 @@ type Turn = "nextSend" | "nextRead";
 const TRY_FOR_MS = 45_000;
 
 /**
- * Spreads requests over the site's relay and the public endpoint. In ten seconds, public devnet takes 20
+ * Asks Helius through the site's relay, and the public endpoint whenever the relay has no room: a whole tour is more
+ * than a free RPC plan takes. In ten seconds, public devnet takes 20
  * transactions and 10 status checks (its x-ratelimit headers say so); free RPC plans take about one transaction a
  * second. An endpoint that answers "too many requests" is left alone for as long as it asks, because knocking
  * again only makes it wait longer.
  */
 function lanesFetch(relay: string): typeof fetch {
   let lanes: Lane[] = [{ url: PUBLIC_RPC, gap: 200, statusGap: 1_100, sendGap: 600, nextRead: 0, nextSend: 0, failures: 0 }];
-  if (relay) lanes.push({ url: relay, gap: 200, statusGap: 1_100, sendGap: 1_250, nextRead: 0, nextSend: 0, failures: 0 });
-  // first come, first served: whoever is next takes the first endpoint that is free
+  if (relay) lanes.unshift({ url: relay, gap: 200, statusGap: 1_100, sendGap: 1_250, nextRead: 0, nextSend: 0, failures: 0 });
+  // first come, first served: whoever is next takes the first endpoint in the list that is free
   const line: Record<Turn, Promise<unknown>> = { nextSend: Promise.resolve(), nextRead: Promise.resolve() };
   const claim = (turn: Turn, gapOf: (lane: Lane) => number): Promise<Lane> => {
     const mine = line[turn].then(async () => {
       for (;;) {
-        const lane = lanes.reduce((best, other) => (other[turn] < best[turn] ? other : best)), wait = lane[turn] - Date.now();
-        if (wait <= 0) {
-          lane[turn] = Date.now() + gapOf(lane);
+        const now = Date.now(), lane = lanes.find((one) => one[turn] <= now);
+        if (lane) {
+          lane[turn] = now + gapOf(lane);
           return lane;
         }
-        await sleep(Math.min(wait, 200));
+        await sleep(Math.min(...lanes.map((one) => one[turn] - now), 200));
       }
     });
     line[turn] = mine;
@@ -49,7 +52,7 @@ function lanesFetch(relay: string): typeof fetch {
       const lane = await claim(turn, gapOf);
       let response: Response | null = null;
       try {
-        response = await fetch(lane.url, init);
+        response = await fetchWithin(lane.url, init, 12_000);
       } catch (error) {
         if (attempt >= 12 || Date.now() - began > TRY_FOR_MS) throw error;
       }

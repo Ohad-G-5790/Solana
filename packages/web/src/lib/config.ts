@@ -28,6 +28,11 @@ export const SALES_SEC = 40 * 60;
 export const SIGNUP_URL = process.env.NEXT_PUBLIC_SIGNUP_URL ?? "https://script.google.com/macros/s/AKfycbzA2vwWOATCPKEMqpTcOjjEcKwOm6aiWfSRMFGj7r7VIoSqpueM6YbcHJ_hPVHnkFlF/exec";
 export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 /**
+ * The site's RPC relay (lib/capstone-rpc.ts): the Worker at greenroomtours.com, or the Next.js route in a Node
+ * build. A static build under a base path (GitHub Pages) has none and reads the public endpoint.
+ */
+export const RELAY_PATH = process.env.NEXT_PUBLIC_STATIC === "1" && BASE_PATH ? "" : `${BASE_PATH}/api/capstone/rpc`;
+/**
  * Where the 10% platform fee of every booked show goes (a payee paid at
  * settlement): Greenroom's wallet, the one the owner gave. A build can point
  * it elsewhere with NEXT_PUBLIC_PLATFORM_WALLET (repository variable

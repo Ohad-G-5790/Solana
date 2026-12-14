@@ -33,7 +33,7 @@ const VENUE = "/venue";
 /** The venue demo: an app of its own, under one address. */
 const VENUE_DEMO = "/venue-demo";
 /** Pages that look the same for everyone, wallet or demo: no app menu. */
-const ALWAYS_PUBLIC = ["/privacy", "/impressum", "/faq", "/capstone", "/start"];
+const ALWAYS_PUBLIC = ["/privacy", "/impressum", "/faq", "/capstone", "/capstone/demo", "/start"];
 
 type NavItem = { href: string; label: string; icon: ReactNode };
 

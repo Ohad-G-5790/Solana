@@ -119,7 +119,13 @@ export const PHANTOM_SCRIPT = `(function (cfg) {
   window.__phantomMock = {
     set: function (next) { Object.assign(state, next); if ("trusted" in next || "address" in next) persist(); },
     answer: function (how) { if (pending) pending[how === "reject" ? "reject" : "approve"](); },
-    switchTo: function (address) { state.address = address; persist(); if (accounts.length) { accounts = [account(address)]; emit(); } },
+    // an account that approved this site arrives by itself; for any other Phantom says "no account" (accountChanged: null) until the page asks and the person approves
+    switchTo: function (address, met) {
+      state.address = address;
+      if (met === false) { state.trusted = false; persist(); if (accounts.length) { accounts = []; emit(); } return; }
+      persist();
+      if (accounts.length) { accounts = [account(address)]; emit(); }
+    },
     log: function () { try { return JSON.parse(sessionStorage.getItem(KEY + ".log") || "[]"); } catch (e) { return []; } }
   };
   function register() {
@@ -161,9 +167,12 @@ export async function phantomAnswer(page: Page, how: "approve" | "reject"): Prom
   await page.evaluate((h) => (window as unknown as { __phantomMock: { answer: (h: string) => void } }).__phantomMock.answer(h), how);
 }
 
-/** The person switches to another account inside Phantom (standard:events "change"). */
-export async function phantomSwitch(page: Page, address: string): Promise<void> {
-  await page.evaluate((a) => (window as unknown as { __phantomMock: { switchTo: (a: string) => void } }).__phantomMock.switchTo(a), address);
+/** The person switches to another account inside Phantom (standard:events "change"). `met`: that account approved this site before. */
+export async function phantomSwitch(page: Page, address: string, met = true): Promise<void> {
+  await page.evaluate(
+    ([a, m]) => (window as unknown as { __phantomMock: { switchTo: (a: string, m: boolean) => void } }).__phantomMock.switchTo(a, m),
+    [address, met] as const,
+  );
 }
 
 /**

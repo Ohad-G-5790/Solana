@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { noWindow, walletLabel } from "@/lib/wallets";
 import { useBandSession } from "./BandSession";
 
 /** A wallet that answers at once needs no note: it shows once the wallet has taken a moment. */
@@ -35,15 +36,22 @@ export function WalletNotice() {
     );
   // the band pages say "Reconnecting" themselves while they wait
   if (!connectWait || !late || (connectWait.how === "silent" && reconnecting)) return null;
-  const name = connectWait.wallet === "Mobile Wallet Adapter" ? "your wallet" : connectWait.wallet;
-  // an extension's window can open behind the browser; a phone shows the wallet's own screen
-  const extension = window.matchMedia("(pointer: fine)").matches;
+  const name = walletLabel(connectWait.wallet);
   return (
     <div className="wallet-notice" role="status" aria-live="polite">
       <p>
-        {connectWait.how === "asked" ? (
+        {connectWait.how !== "silent" ? (
           <>
-            <b>Approve in {name}.</b> Unlock it if it asks, then approve Greenroom.{extension ? ` No window? Open ${name} from your browser's toolbar.` : ""}
+            {connectWait.how === "switched" ? (
+              <>
+                <b>This {name} account is new here.</b> Approve Greenroom in {name} to use it.
+              </>
+            ) : (
+              <>
+                <b>Approve in {name}.</b> Unlock it if it asks, then approve Greenroom.
+              </>
+            )}
+            {" "}No window? {noWindow(name)}
           </>
         ) : (
           <>

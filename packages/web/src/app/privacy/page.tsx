@@ -67,14 +67,10 @@ export default function PrivacyPage() {
       <h2>Wallets and the blockchain</h2>
       <p>
         You can use the site without a wallet. If you connect one (for example Phantom, Solflare, Backpack, OKX Wallet or Jupiter), the page reads your <b>public wallet address</b> to show your band
-        or venue. To show tours, the page reads public data from the Solana devnet through a public RPC node (api.devnet.solana.com), which sees your IP address like
-        any website. Anything you sign is recorded on the public Solana blockchain, where it is visible to everyone and cannot be changed or deleted, by us or anyone
+        or venue. To show tours and send what you sign, the page talks to the Solana devnet through our own site, which passes the request on to <b>Helius</b> (helius.dev)
+        without your IP address. When that way is missing or busy, and for live updates during the whole-tour demo, your browser asks a public RPC node
+        (api.devnet.solana.com), which sees your IP address like any website. Anything you sign is recorded on the public Solana blockchain, where it is visible to everyone and cannot be changed or deleted, by us or anyone
         else. This demo runs on devnet with play money only.
-      </p>
-      <p>
-        If you press <b>Send me 20 USDC</b>, our server sends test money to your wallet. So that everyone gets some, it remembers your <b>wallet address</b>, the
-        time, the transfer&apos;s number and a scrambled form (a salted hash) of your <b>IP address</b> for one day, then deletes them. Legal basis: our legitimate interest in sharing the test money fairly
-        (Art. 6(1)(f) GDPR).
       </p>
 
       <h2>Your rights</h2>

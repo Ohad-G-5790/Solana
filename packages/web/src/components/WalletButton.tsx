@@ -3,10 +3,8 @@
 import { useWallet } from "@solana/wallet-adapter-react";
 import { BaseWalletMultiButton } from "@solana/wallet-adapter-react-ui";
 import { useEffect, useMemo, useState } from "react";
+import { walletLabel } from "@/lib/wallets";
 import { useBandSession } from "./BandSession";
-
-/** Android's Mobile Wallet Adapter opens whichever wallet app the phone has: "your wallet", not its own name. */
-const walletLabel = (name: string | undefined) => (!name || name === "Mobile Wallet Adapter" ? "your wallet" : name);
 
 /**
  * The wallet button: Connect (the caller's words) → the wallet list → "Approve in Phantom…" while the wallet's

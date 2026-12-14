@@ -1,11 +1,11 @@
 "use client";
 
 import { AnchorProvider, Program, type Idl, type IdlAccounts, type Wallet } from "@anchor-lang/core";
-import { Connection, PublicKey, SystemProgram, type Transaction, type VersionedTransaction } from "@solana/web3.js";
+import { PublicKey, SystemProgram, type Transaction, type VersionedTransaction } from "@solana/web3.js";
 import type { Greenroom } from "@/idl/greenroom";
 import idl from "@/idl/greenroom.json";
 import { PROGRAM_ID, RPC_URL } from "./config";
-import { politeFetch } from "./rpc";
+import { SiteConnection } from "./site-connection";
 
 export type ShowAccount = IdlAccounts<Greenroom>["show"];
 export type BandAccount = IdlAccounts<Greenroom>["bandProfile"];
@@ -15,7 +15,7 @@ export type TourAccount = IdlAccounts<Greenroom>["tour"];
 export type ShowStateName = "proposed" | "onSale" | "confirmed" | "cancelled" | "settled";
 
 export const programId = new PublicKey(PROGRAM_ID);
-export const connection = new Connection(RPC_URL, { commitment: "confirmed", fetch: politeFetch, disableRetryOnRateLimit: true });
+export const connection = new SiteConnection(RPC_URL);
 
 export function stateName(state: ShowAccount["state"]): ShowStateName {
   return Object.keys(state)[0] as ShowStateName;

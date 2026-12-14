@@ -6,12 +6,16 @@ import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { BandAccount, VenueAccount } from "@/lib/greenroom";
 import { takeConnectIntent } from "@/lib/connect-intent";
+import { usePickAgain } from "@/lib/pick-again";
 import { getRun, isStaticMode } from "@/lib/run";
 
-/** A wallet asked to connect: by the visitor ("asked": its window is open, or it is locked), or by itself on page load ("silent"). */
+/**
+ * A wallet asked to connect: by the visitor ("asked": its window is open, or it is locked), because they switched to
+ * an account in it that this site has not met ("switched"), or by itself on page load ("silent").
+ */
 export interface ConnectWait {
   wallet: string;
-  how: "asked" | "silent";
+  how: "asked" | "switched" | "silent";
 }
 
 /**
@@ -125,6 +129,15 @@ export function BandSessionProvider({ children }: { children: ReactNode }) {
     if (publicKey || needsTap) stopRestoring();
   }, [publicKey, needsTap, stopRestoring]);
 
+  // The visitor switches to another account inside the wallet. One that has approved this site before arrives by
+  // itself. For any other, Phantom and Solflare only say "no account", and wallet-adapter then lets the wallet go: ask
+  // the wallet for the account it is on now, as Phantom's own guide says to, instead of leaving the visitor disconnected.
+  const switching = useRef(false);
+  const followAccount = usePickAgain(useCallback(() => {
+    switching.current = true;
+    picked.current = true;
+  }, []));
+
   // What the wallet is doing: reconnecting by itself, or waiting for the visitor to unlock it and approve.
   // Nothing here cancels a wallet the visitor asked: only their Cancel does.
   const attempt = useRef<ConnectWait | null>(null);
@@ -133,8 +146,10 @@ export function BandSessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (connecting && chosenName) {
       if (attempt.current?.wallet === chosenName) return;
-      attempt.current = { wallet: chosenName, how: restoringNow.current && !picked.current && chosenName === remembered.current ? "silent" : "asked" };
-      if (attempt.current.how === "asked") setConnectError(null);
+      const silent = restoringNow.current && !picked.current && chosenName === remembered.current;
+      attempt.current = { wallet: chosenName, how: silent ? "silent" : switching.current ? "switched" : "asked" };
+      switching.current = false;
+      if (!silent) setConnectError(null);
       setConnectWait(attempt.current);
     } else if (attempt.current) {
       if (attempt.current.how === "silent") stopRestoring();
@@ -148,6 +163,12 @@ export function BandSessionProvider({ children }: { children: ReactNode }) {
     const adapter = chosen?.adapter;
     if (!adapter) return;
     const onError = (e: WalletError) => {
+      // Only the wallet's own doing: a visitor's Disconnect raises no error. And only an installed wallet: the web
+      // wallet that Solflare opens without its extension says the same when the visitor closes its window.
+      if (e.name === "WalletDisconnectedError") {
+        if ("standard" in adapter) followAccount(adapter.name);
+        return;
+      }
       if (!CONNECT_ERRORS.has(e.name)) return;
       const silent = attempt.current ? attempt.current.how === "silent" : restoringNow.current && !picked.current && adapter.name === remembered.current;
       if (silent) return;
@@ -158,7 +179,7 @@ export function BandSessionProvider({ children }: { children: ReactNode }) {
     return () => {
       adapter.off("error", onError);
     };
-  }, [chosen?.adapter]);
+  }, [chosen?.adapter, followAccount]);
   useEffect(() => {
     if (publicKey) setConnectError(null);
   }, [publicKey]);
