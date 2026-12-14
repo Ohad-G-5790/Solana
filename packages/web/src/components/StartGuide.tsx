@@ -10,7 +10,7 @@ import { glide } from "@/lib/motion";
 import { pollVisible } from "@/lib/poll";
 import { useBandSession } from "./BandSession";
 import { RegisterBand, RegisterVenue } from "./Connect";
-import { useFaucet, type Gift } from "./useFaucet";
+import { useFaucet } from "./useFaucet";
 import { WalletButton } from "./WalletButton";
 import { explorerUrl, solFaucet, USDC_FAUCET } from "@/lib/config";
 import styles from "./StartGuide.module.css";
@@ -233,14 +233,14 @@ export function StartGuide() {
   const [watch, setWatch] = useState(false);
   const { money, state: moneyState, check } = usePlayMoney(wallet, watch);
   // our own faucet sends the USDC from here; when it has none, or says no, the step goes through Circle's page
-  const { available, amount: giftSize, gift, send } = useFaucet(wallet ?? undefined, check);
-  const own = gift.phase === "refused" ? gift.again : available || gift.phase === "sent";
+  const faucet = useFaucet(wallet ?? undefined, !money || money.usdc < DEMO_USDC, check);
+  const own = !!faucet.ours || !faucet.circle;
   const demoMoney = !!money && money.sol >= DEMO_SOL && money.usdc >= DEMO_USDC;
   const profileMoney = !!money && money.sol >= PROFILE_SOL;
   // a band or venue can make its profile now and get the rest of the demo money later
   const canGoOn = role !== "play" && !mine && profileMoney && !demoMoney;
   // the one green button of the money step: the address first, then the faucet whose money is still missing
-  const press = canGoOn ? "go on" : own ? (gift.phase === "sent" || (money && money.usdc >= DEMO_USDC) ? "SOL" : "USDC") : !hasAddress && !profileMoney ? "copy" : money && money.sol >= DEMO_SOL ? "USDC" : "SOL";
+  const press = canGoOn ? "go on" : own ? (faucet.ours && !(money && money.usdc >= DEMO_USDC) ? "USDC" : "SOL") : !hasAddress && !profileMoney ? "copy" : money && money.sol >= DEMO_SOL ? "USDC" : "SOL";
 
   const steps: StepId[] = role === "play" ? ["role", "wallet", "devnet", "connect", "money"] : ["role", "wallet", "devnet", "connect", "money", "profile"];
   const done: Record<StepId, boolean> = {
@@ -297,6 +297,21 @@ export function StartGuide() {
     // the button just used went away with its step: the keyboard goes on at the next one
     if (byButton || document.activeElement === document.body) target?.querySelector<HTMLElement>("[data-focus]")?.focus({ preventScroll: true });
   }, [count, open, total, next]);
+  // the faucet's answer is read out, and the keyboard stays at the money even when the pressed button is gone
+  const faucets = useRef<HTMLDivElement>(null);
+  const pressed = useRef(false);
+  function askForUsdc() {
+    if (faucet.sending) return;
+    pressed.current = true;
+    faucet.send();
+  }
+  const answer = faucet.gift.phase === "idle" ? "" : faucet.text;
+  useEffect(() => {
+    if (answer) setSaid(answer);
+    if (faucet.sending || !pressed.current) return;
+    pressed.current = false;
+    if (document.activeElement === document.body || faucets.current?.contains(document.activeElement)) faucets.current?.focus({ preventScroll: true });
+  }, [answer, faucet.sending]);
   const show = (id: StepId | null) => {
     asked.current = true;
     setPicked(id);
@@ -493,7 +508,7 @@ export function StartGuide() {
             {copied === "no" ? <span className="small warn">Your browser said no. Select the address above and copy it by hand.</span> : null}
           </div>
         )}
-        <div className={styles.faucets}>
+        <div ref={faucets} className={styles.faucets} tabIndex={-1} role="group" aria-label="Play money">
           {own ? (
             <Faucet
               have={money?.usdc}
@@ -501,9 +516,30 @@ export function StartGuide() {
               unit="USDC"
               label="1. Get USDC"
               limit="One gift per wallet a day."
-              button={<GiftButton gift={gift} size={giftSize} first={press === "USDC"} onSend={send} />}
+              button={
+                faucet.ours ? (
+                  <button type="button" className={`btn ${press === "USDC" ? "primary" : "outline"} ${styles.big}`} aria-disabled={faucet.sending} onClick={askForUsdc}>
+                    {faucet.sending ? "Sending…" : faucet.ours === "again" ? "Try again" : `Send me ${faucet.amount} USDC`}
+                  </button>
+                ) : null
+              }
             >
-              <GiftLine gift={gift} size={giftSize} />
+              {faucet.text}{" "}
+              {faucet.signature ? (
+                <a href={explorerUrl("tx", faucet.signature)} target="_blank" rel="noreferrer">
+                  See the transfer ↗
+                </a>
+              ) : null}
+              {faucet.circle ? (
+                <>
+                  {" "}
+                  Or use{" "}
+                  <a href={USDC_FAUCET} target="_blank" rel="noreferrer" onClick={() => void copy()}>
+                    Circle&apos;s faucet ↗
+                  </a>
+                  : pick <b>Solana Devnet</b> and paste your address. {copied === "yes" ? "Copied ✓" : copied === "no" ? <span className={styles.byHand}>{wallet}</span> : "We copy it for you."}
+                </>
+              ) : null}
             </Faucet>
           ) : null}
           <Faucet have={money?.sol} need={DEMO_SOL} unit="SOL" href={solFaucet(wallet ?? undefined)} label="2. Get SOL" limit="You can ask twice every 8 hours." first={press === "SOL"}>
@@ -511,7 +547,7 @@ export function StartGuide() {
           </Faucet>
           {own ? null : (
             <Faucet have={money?.usdc} need={DEMO_USDC} unit="USDC" href={USDC_FAUCET} label="3. Get USDC" limit="You can ask once every 2 hours." first={press === "USDC"}>
-              {gift.phase === "refused" ? <>{gift.error} Use Circle&apos;s faucet instead. </> : null}
+              {faucet.text ? <>{faucet.text} Use Circle&apos;s faucet now. </> : null}
               Set the network to <b>Solana Devnet</b>. Paste your address. Press <b>Send 20 USDC</b>.
             </Faucet>
           )}
@@ -687,7 +723,7 @@ export function StartGuide() {
           ) : null}
         </Problem>
         <Problem q="The faucet says limit reached">
-          <p>SOL: sign in with GitHub on the faucet page to get more, or wait 8 hours. USDC: wait 2 hours. Sitting with other people? Ask one of them to send you some.</p>
+          <p>SOL: sign in with GitHub on the faucet page to get more, or wait 8 hours. USDC: our button works once a day, Circle&apos;s faucet every 2 hours. Sitting with other people? Ask one of them to send you some.</p>
         </Problem>
         <Problem q="I'm on a phone">
           <p>
@@ -731,7 +767,7 @@ function Faucet(props: { have: number | undefined; need: number; unit: string; h
       {ok ? null : (
         <>
           <p>{children}</p>
-          {button ?? (
+          {button !== undefined ? button : (
             <a className={`btn ${first ? "primary" : "outline"} ${styles.big}`} href={href} target="_blank" rel="noreferrer">
               {unit} faucet ↗
             </a>
@@ -740,39 +776,6 @@ function Faucet(props: { have: number | undefined; need: number; unit: string; h
         </>
       )}
     </div>
-  );
-}
-
-/** What our own faucet is doing for this wallet. */
-function GiftLine({ gift, size }: { gift: Gift; size: number }) {
-  return (
-    <span role="status">
-      {gift.phase === "sending" ? (
-        "Sending. This takes a few seconds."
-      ) : gift.phase === "refused" ? (
-        gift.error
-      ) : gift.phase === "sent" ? (
-        <>
-          {gift.pending ? "It is on its way. Devnet is slow right now." : "Sent."}{" "}
-          <a href={explorerUrl("tx", gift.signature)} target="_blank" rel="noreferrer">
-            See the transfer ↗
-          </a>
-        </>
-      ) : (
-        <>
-          Press the button. We send <b>{size} USDC</b> to your wallet.
-        </>
-      )}
-    </span>
-  );
-}
-
-function GiftButton({ gift, size, first, onSend }: { gift: Gift; size: number; first: boolean; onSend: () => void }) {
-  if (gift.phase === "sent") return null;
-  return (
-    <button type="button" className={`btn ${first ? "primary" : "outline"} ${styles.big}`} disabled={gift.phase === "sending"} onClick={onSend}>
-      {gift.phase === "sending" ? "Sending…" : gift.phase === "refused" ? "Try again" : `Send me ${size} USDC`}
-    </button>
   );
 }
 

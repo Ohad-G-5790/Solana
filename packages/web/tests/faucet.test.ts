@@ -3,6 +3,8 @@ import { test, type TestContext } from "node:test";
 import { utils } from "@anchor-lang/core";
 import { Connection, Keypair, PublicKey, SendTransactionError, Transaction } from "@solana/web3.js";
 import { faucetRoute, giveUsdc, networkOf, sweepLedger, type FaucetEnv, type Ledger } from "../src/lib/faucet";
+import { offer, type Gift } from "../src/lib/gift";
+import worker, { Faucet } from "../src/worker";
 
 const origin = "https://greenroom.example.com";
 const DAY = 24 * 60 * 60 * 1000;
@@ -20,7 +22,7 @@ function memory() {
 
 /** A devnet that only knows what the faucet asks it. */
 function devnet(t: TestContext, options: { visitor?: number; refuse?: boolean; lose?: boolean; fails?: boolean } = {}) {
-  const chain = { usdc: 100, sol: 1, visitor: options.visitor ?? 0, height: 100, lose: !!options.lose, down: false };
+  const chain = { usdc: 100, sol: 1, visitor: options.visitor ?? 0, height: 100, lose: !!options.lose, down: false, hang: null as Promise<void> | null };
   const sent = new Map<string, Transaction>();
   const calls: string[] = [];
   const account = (lamports: number, data = Buffer.alloc(0)) => ({ lamports, data, owner: PublicKey.default, executable: false });
@@ -36,6 +38,7 @@ function devnet(t: TestContext, options: { visitor?: number; refuse?: boolean; l
       calls.push(name);
       await new Promise((resolve) => setImmediate(resolve)); // a real node takes a moment, and others get their turn
       if (chain.down) throw TypeError("fetch failed");
+      if (name === "getLatestBlockhash") await chain.hang;
       return work(...args);
     };
     // some of these are set in web3.js's constructor: the empty setter keeps ours
@@ -186,6 +189,68 @@ test("the ledger keeps no IP address and forgets everything after a day", async 
   assert.ok(next && next > Date.now() + DAY - 60_000);
   assert.equal(await sweepLedger(ledger, Date.now() + DAY + 1), null);
   assert.deepEqual([...book.keys()], ["salt"]);
+});
+
+test("a click that hung for minutes is not paid when a later one has taken its place", async (t) => {
+  const { chain, sent } = devnet(t);
+  t.mock.timers.enable({ apis: ["Date"], now: 1_800_000_000_000 });
+  const { ledger, book } = memory();
+  const wallet = visitor();
+  let answerNow = () => {};
+  chain.hang = new Promise((resolve) => { answerNow = resolve; });
+  const slow = giveUsdc(env(), ledger, wallet, "1.1.1.1");
+  for (let i = 0; i < 20; i++) await new Promise((resolve) => setImmediate(resolve));
+  t.mock.timers.setTime(1_800_000_000_000 + 3 * 60_000);
+  const later = giveUsdc(env(), ledger, wallet, "1.1.1.1");
+  for (let i = 0; i < 20; i++) await new Promise((resolve) => setImmediate(resolve));
+  answerNow();
+  const answers = await Promise.all([slow, later]);
+  assert.deepEqual(answers.map((a) => a.status), [409, 200]);
+  assert.equal(sent.size, 1);
+  assert.equal((book.get([...book.keys()].find((key) => /^net:[0-9a-f]/.test(key))!) as number[]).length, 1);
+});
+
+test("forty gifts a day for everybody together", async (t) => {
+  const { sent } = devnet(t);
+  const { ledger } = memory();
+  const answers = await Promise.all(Array.from({ length: 45 }, (_, i) => giveUsdc(env(), ledger, visitor(), `10.0.0.${i}`)));
+  assert.equal(answers.filter((a) => a.status === 200).length, 40);
+  assert.equal(sent.size, 40);
+});
+
+test("the Worker: the clean-up is planned before anything is stored, and without a ledger the faucet is off", async (t) => {
+  const { sent } = devnet(t);
+  const { ledger, book } = memory();
+  let alarm: number | null = null;
+  const storage = { ...ledger, getAlarm: async () => alarm, setAlarm: async (at: number) => { assert.equal(book.size, 0); alarm = at; } };
+  const object = new Faucet({ storage }, env() as never);
+  const namespace = { idFromName: (name: string) => name, get: () => object };
+  const site = { ...env(), ASSETS: { fetch: async () => new Response("page") } };
+  const ask = (use: object, init?: RequestInit) => worker.fetch(new Request(`${origin}/api/faucet`, init), { ...site, ...use } as never);
+  const post = { method: "POST", headers: { origin }, body: JSON.stringify({ wallet: visitor() }) };
+  assert.deepEqual(await (await ask({})).json(), { available: false, amount: 0 });
+  assert.equal((await ask({}, post)).status, 503);
+  assert.deepEqual(await (await ask({ FAUCET: namespace })).json(), { available: true, amount: 20 });
+  assert.equal((await ask({ FAUCET: namespace }, post)).status, 200);
+  assert.equal(sent.size, 1);
+  assert.ok(alarm! > Date.now() + DAY - 60_000);
+  assert.equal((await ask({ FAUCET: namespace }, post)).status, 429);
+});
+
+test("the pages: whoever lacks USDC always has a way to get it", () => {
+  const sent = (patch: object): Gift => ({ phase: "sent", amount: 20, signature: "s", pending: false, old: true, ...patch });
+  const refused = (code: string): Gift => ({ phase: "refused", code, error: "No." });
+  const on = { available: true, amount: 20, missing: true }, off = { available: false, amount: 0, missing: true };
+  assert.equal(offer({ phase: "idle" }, on).ours, "send");
+  assert.deepEqual(offer({ phase: "idle" }, off), { text: "", circle: true });
+  for (const gift of [{ phase: "idle" } as Gift, sent({}), sent({ pending: true }), ...["off", "empty", "wallet", "enough", "today", "network", "wait", "failed"].map(refused)]) {
+    for (const site of [on, off]) assert.ok(offer(gift, site).ours || offer(gift, site).circle, JSON.stringify([gift, site]));
+  }
+  // money that just left has a moment to arrive, and a wallet that has it is left alone
+  for (const gift of [sent({ old: false }), sent({ old: false, pending: true })]) assert.deepEqual(Object.keys(offer(gift, on)), ["text"]);
+  for (const gift of [sent({}), sent({ pending: true }), refused("enough")]) assert.deepEqual(Object.keys(offer(gift, { ...on, missing: false })), ["text"]);
+  assert.equal(offer(sent({}), on).ours, undefined); // one gift a day
+  assert.equal(offer(sent({ pending: true }), on).ours, "again");
 });
 
 test("networks: one IPv4 address, or one IPv6 /64", () => {

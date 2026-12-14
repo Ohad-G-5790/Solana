@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { explorerUrl, solFaucet, USDC_FAUCET } from "@/lib/config";
 import { useFaucet } from "./useFaucet";
 import styles from "./ChargeWallet.module.css";
@@ -11,15 +11,17 @@ const LOOK_AGAIN_MS = [0, 5_000, 15_000, 30_000];
 /**
  * Free devnet money for the demos. Greenroom's own faucet sends the test USDC with one click. When it is off,
  * empty or says no, Circle's page is the way: it takes no address in its link, so the button copies it on the way
- * out. Solana's page opens with the address filled in. `onReturn` reads the new balance.
+ * out. Solana's page opens with the address filled in. `onReturn` reads the new balance; `low` and `lowUsdc` say
+ * that the wallet lacks something for this demo, and whether USDC is part of it.
  */
-export function ChargeWallet({ address, low = false, onReturn }: { address?: string; low?: boolean; onReturn?: () => void }) {
+export function ChargeWallet({ address, low = false, lowUsdc = false, onReturn }: { address?: string; low?: boolean; lowUsdc?: boolean; onReturn?: () => void }) {
   const [copied, setCopied] = useState<"yes" | "no" | null>(null);
+  // the demo page shows this box twice: only the one in use is read out
+  const [inUse, setInUse] = useState(false);
   const away = useRef(false);
-  const { available, amount, gift, send } = useFaucet(address, onReturn);
-  const said = gift.phase === "refused" ? gift : null;
-  const ours = !!address && (said ? said.again : available && gift.phase !== "sent");
-  const circle = said ? said.circle : !available || !address;
+  const line = useRef<HTMLParagraphElement>(null);
+  const pressed = useRef(false);
+  const { available, amount, gift, text, ours, circle, signature, sending, send } = useFaucet(address, lowUsdc, onReturn);
   useEffect(() => {
     if (!onReturn) return;
     let timers: ReturnType<typeof setTimeout>[] = [];
@@ -37,29 +39,50 @@ export function ChargeWallet({ address, low = false, onReturn }: { address?: str
       document.removeEventListener("visibilitychange", back);
     };
   }, [onReturn]);
+  // the pressed button may be gone with the answer: the keyboard goes on from the answer
+  useEffect(() => {
+    if (sending || !pressed.current) return;
+    pressed.current = false;
+    if (document.activeElement === document.body || line.current?.parentElement?.contains(document.activeElement)) line.current?.focus({ preventScroll: true });
+  }, [sending]);
 
   const leave = () => { away.current = true; };
   function copyAndLeave() {
     leave();
     if (address) navigator.clipboard.writeText(address).then(() => setCopied("yes"), () => setCopied("no"));
   }
+  function ask() {
+    if (sending) return;
+    pressed.current = true;
+    setCopied(null);
+    send();
+  }
 
-  return <div className={`${styles.charge} ${low ? styles.low : ""}`} role="group" aria-label="Charge your wallet">
-    <p role="status">
-      {gift.phase === "sending" ? <><strong>Sending {amount} USDC to your wallet.</strong> This takes a few seconds.</>
-        : gift.phase === "sent" ? <><strong>{gift.amount} USDC {gift.pending ? "is on its way to your wallet." : "is in your wallet."}</strong>{gift.pending && " Devnet is slow right now. Give it a minute."} <a href={explorerUrl("tx", gift.signature)} target="_blank" rel="noreferrer">See the transfer ↗</a></>
-          : copied === "yes" ? <><strong>Your address is copied.</strong> On Circle&apos;s page: pick <b>Solana Devnet</b>, paste, press <b>Send 20 USDC</b>. Then come back here.</>
-            : copied === "no" ? <><strong>Copy your address by hand:</strong> <code>{address}</code>. On Circle&apos;s page pick <b>Solana Devnet</b> and paste it.</>
-              : said ? <><strong>{said.error}</strong>{said.circle && <> Circle&apos;s faucet also gives 20 USDC: pick <b>Solana Devnet</b> there and paste your address. We copy it for you.</>}</>
-                : available ? <><strong>Charge your wallet</strong> with free test money. {address ? `Press the button and we send you ${amount} USDC${amount >= 18 ? ", enough for any tour" : ""}.` : `Connect it, and we send you ${amount} USDC with one click.`}</>
-                  : <><strong>Charge your wallet</strong> with free test money. On Circle&apos;s page pick <b>Solana Devnet</b>{address ? " and paste your address. We copy it for you." : "."} You get 20 USDC, enough for any tour.</>}
-    </p>
+  function words(): ReactNode {
+    if (copied === "yes") return <><strong>Your address is copied.</strong> On Circle&apos;s page: pick <b>Solana Devnet</b>, paste, press <b>Send 20 USDC</b>. Then come back here.</>;
+    if (copied === "no") return <><strong>Copy your address by hand:</strong> <code>{address}</code>. On Circle&apos;s page pick <b>Solana Devnet</b> and paste it.</>;
+    const title = <><strong>Charge your wallet</strong> with free test money.</>;
+    if (!address && available) return <>{title} Connect it, and we send you {amount} USDC with one click.</>;
+    if (gift.phase === "idle" && !ours) return <>{title} On Circle&apos;s page pick <b>Solana Devnet</b>{address ? " and paste your address. We copy it for you." : "."} You get 20 USDC, enough for any tour.</>;
+    if (gift.phase === "idle") return <>{title} {text}</>;
+    return <>
+      <strong>{text}</strong>
+      {signature && <> <a href={explorerUrl("tx", signature)} target="_blank" rel="noreferrer">See the transfer ↗</a></>}
+      {circle && <> Circle&apos;s faucet {ours ? "also gives" : "gives you"} 20 USDC: pick <b>Solana Devnet</b> there and paste your address. We copy it for you.</>}
+    </>;
+  }
+
+  const main = address && ours ? "ours" : circle || !address ? "circle" : "sol";
+  const look = (button: typeof main) => `btn ${low && main === button ? "primary" : "outline"} small`;
+  return <div className={`${styles.charge} ${low ? styles.low : ""}`} role="group" aria-label="Charge your wallet"
+    onFocus={() => setInUse(true)} onBlur={(event) => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setInUse(false); }}>
+    <p ref={line} tabIndex={-1} aria-live={inUse ? "polite" : "off"}>{words()}</p>
     <div className={styles.buttons}>
-      {ours && <button type="button" className={`btn ${low ? "primary" : "outline"} small`} disabled={gift.phase === "sending"} onClick={send}>
-        {gift.phase === "sending" ? "Sending…" : said ? "Try again" : `Send me ${amount} USDC`}
+      {address && ours && <button type="button" className={look("ours")} aria-disabled={sending} onClick={ask}>
+        {sending ? "Sending…" : ours === "again" ? "Try again" : `Send me ${amount} USDC`}
       </button>}
-      {circle && <a className={`btn ${low && !ours ? "primary" : "outline"} small`} href={USDC_FAUCET} target="_blank" rel="noreferrer" onClick={copyAndLeave}>{address ? "Copy address, get USDC ↗" : "Get test USDC ↗"}</a>}
-      <a className={`btn ${low && !ours && !circle ? "primary" : "outline"} small`} href={solFaucet(address)} target="_blank" rel="noreferrer" onClick={leave}>Get test SOL ↗</a>
+      {(circle || !address) && <a className={look("circle")} href={USDC_FAUCET} target="_blank" rel="noreferrer" onClick={copyAndLeave}>{address ? "Copy address, get USDC ↗" : "Get test USDC ↗"}</a>}
+      <a className={look("sol")} href={solFaucet(address)} target="_blank" rel="noreferrer" onClick={leave}>Get test SOL ↗</a>
     </div>
   </div>;
 }

@@ -164,7 +164,7 @@ export function CapstoneDemo() {
         {leftovers && phase !== "running" && <button type="button" className="btn primary" disabled={returning} onClick={() => void sweep()}>Return leftover funds</button>}
       </div>
     </section>
-    <ChargeWallet address={wallet?.publicKey.toBase58()} low={!!wallet && !!problem && phase !== "running"} onReturn={phase === "running" ? undefined : check} />
+    <ChargeWallet address={wallet?.publicKey.toBase58()} low={!!wallet && !!problem && phase !== "running"} lowUsdc={!!problem?.includes("USDC") /* fundingProblem names what is missing */} onReturn={phase === "running" ? undefined : check} />
 
     {notice && <section className={`${styles.notice} ${notice.error ? styles.noticeError : ""}`} role={notice.error ? "alert" : "status"}>
       <p>{notice.text}</p>

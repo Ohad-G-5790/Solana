@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { BASE_PATH } from "@/lib/config";
+import { offer, type Gift } from "@/lib/gift";
 
 /**
  * The page's side of Greenroom's own faucet (lib/faucet.ts). One store for the whole page, because the demo page
@@ -9,18 +10,20 @@ import { BASE_PATH } from "@/lib/config";
  * page offers Circle's faucet, as before.
  */
 const FAUCET_PATH = process.env.NEXT_PUBLIC_STATIC === "1" && BASE_PATH ? "" : `${BASE_PATH}/api/faucet`;
+const ANSWER_MS = 60_000; // the server answers within half a minute, even when devnet is slow
+/** When to read the balance again after an answer. Money that is still on its way is looked for longer. */
+const LOOK_MS = [0, 4_000, 12_000, 30_000];
+const LOOK_LONGER_MS = [...LOOK_MS, 45_000, 60_000, 75_000];
+const OLD_MS = 14_000;
+const OLD_PENDING_MS = 77_000;
 
-export type Gift =
-  | { phase: "idle" | "sending" }
-  | { phase: "sent"; amount: number; signature: string; pending: boolean }
-  /** `again`: pressing the button once more can help. `circle`: Circle's faucet is the way out. */
-  | { phase: "refused"; error: string; again: boolean; circle: boolean };
-type State = { available: boolean; amount: number; gifts: Record<string, Gift> };
+type State = { available: boolean; amount: number; gifts: Record<string, Gift & { turn?: number }> };
 
 const OFF: State = { available: false, amount: 0, gifts: {} };
-const IDLE: Gift = { phase: "idle" };
+const IDLE: Gift & { turn?: number } = { phase: "idle" };
 let state = OFF;
 let asked = false;
+let turns = 0;
 const listeners = new Set<() => void>();
 
 function set(patch: Partial<State>) {
@@ -44,34 +47,41 @@ async function look() {
 
 async function send(wallet: string) {
   if (state.gifts[wallet]?.phase === "sending") return;
-  const tell = (gift: Gift) => set({ gifts: { ...state.gifts, [wallet]: gift } });
+  const turn = ++turns;
+  const tell = (gift: Gift) => set({ gifts: { ...state.gifts, [wallet]: { ...gift, turn } } });
   tell({ phase: "sending" });
   try {
-    const answer = await fetch(FAUCET_PATH, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ wallet }) });
+    const answer = await fetch(FAUCET_PATH, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ wallet }), signal: AbortSignal.timeout(ANSWER_MS),
+    });
     const body = (await answer.json()) as { signature?: string; amount?: number; pending?: boolean; error?: string; code?: string };
-    if (answer.ok && body.signature) {
-      return tell({ phase: "sent", amount: body.amount ?? state.amount, signature: body.signature, pending: !!body.pending });
-    }
-    const again = !body.code || body.code === "failed" || body.code === "wait";
-    tell({ phase: "refused", error: body.error ?? "Our faucet did not answer.", again, circle: body.code !== "wait" && body.code !== "enough" });
+    if (!answer.ok || !body.signature) return tell({ phase: "refused", code: body.code ?? "failed", error: body.error ?? "Our faucet did not answer." });
+    const sent: Gift = { phase: "sent", amount: body.amount ?? state.amount, signature: body.signature, pending: !!body.pending, old: false };
+    tell(sent);
+    setTimeout(() => { if (state.gifts[wallet]?.turn === turn) tell({ ...sent, old: true }); }, sent.pending ? OLD_PENDING_MS : OLD_MS);
   } catch {
-    tell({ phase: "refused", error: "Our faucet did not answer. Check your connection.", again: true, circle: true });
+    tell({ phase: "refused", code: "failed", error: "Our faucet did not answer." });
   }
 }
 
-/** The money shows up in the wallet's balance a moment after the transfer is confirmed; later when devnet is slow. */
-const ARRIVES_MS = [0, 4_000, 12_000, 30_000];
-
-/** Whether the faucet has money, what happened to this wallet's gift, and the button's action. `onSent` reads the balance again. */
-export function useFaucet(wallet: string | undefined, onSent?: () => void) {
+/**
+ * The faucet for one wallet: what to say, which buttons to show, and the button's action. `missing` says that the
+ * wallet lacks USDC for this page; `onAnswer` reads its balance again.
+ */
+export function useFaucet(wallet: string | undefined, missing: boolean, onAnswer?: () => void) {
   const now = useSyncExternalStore(subscribe, () => state, () => OFF);
   useEffect(() => void look(), []);
   const gift = (wallet && now.gifts[wallet]) || IDLE;
-  const signature = gift.phase === "sent" ? gift.signature : null;
+  const answered = gift.phase === "sent" || gift.phase === "refused" ? gift.turn : undefined;
+  const pending = gift.phase === "sent" ? gift.pending : gift.phase === "refused" && (gift.code === "wait" || gift.code === "failed");
   useEffect(() => {
-    if (!signature || !onSent) return;
-    const timers = ARRIVES_MS.map((ms) => setTimeout(onSent, ms));
+    if (!answered || !onAnswer) return;
+    const timers = (pending ? LOOK_LONGER_MS : LOOK_MS).map((ms) => setTimeout(onAnswer, ms));
     return () => timers.forEach(clearTimeout);
-  }, [signature, onSent]);
-  return { available: now.available, amount: now.amount, gift, send: () => { if (wallet) void send(wallet); } };
+  }, [answered, pending, onAnswer]);
+  return {
+    available: now.available, amount: now.amount, gift, ...offer(gift, { available: now.available, amount: now.amount, missing }),
+    signature: gift.phase === "sent" ? gift.signature : undefined, sending: gift.phase === "sending",
+    send: () => { if (wallet) void send(wallet); },
+  };
 }

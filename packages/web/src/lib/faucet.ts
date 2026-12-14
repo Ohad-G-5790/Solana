@@ -5,8 +5,8 @@
  * faucet (scripts/faucet-wallet.mjs). Its key is the Worker secret FAUCET_KEYPAIR and never reaches the browser.
  * The mint is fixed to Circle's devnet USDC, which exists on no other cluster.
  *
- * What keeps it from being emptied: one gift per wallet a day, a few per network a day, and nothing for a wallet
- * that already has enough. The ledger of who got what lives in one Durable Object on Cloudflare (`Faucet` in
+ * What keeps it from being emptied: one gift per wallet a day, a few per network and forty for everybody together,
+ * and nothing for a wallet that already has enough. The ledger of who got what lives in one Durable Object on Cloudflare (`Faucet` in
  * src/worker.ts), and in memory in the Next.js route for local development. Runtime-neutral, like the two relays.
  */
 import { Buffer } from "buffer";
@@ -38,14 +38,18 @@ export type FaucetAnswer =
 const MINT = new PublicKey("4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU");
 const TOKEN_PROGRAM = new PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
 const ATA_PROGRAM = new PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");
-const DAY = 24 * 60 * 60 * 1000;
+export const DAY = 24 * 60 * 60 * 1000;
 const PER_NETWORK = 5;
+const PER_DAY = 40;
+const EVERYBODY = "net:everybody";
 const ENOUGH = 18_000_000n; // the dearest tour borrows 18 USDC
 const MIN_LAMPORTS = 5_000_000; // opening a new visitor's USDC account takes up to 0.002 SOL, the network fee next to nothing
 const WAIT_MS = 30_000;
 const POLL_MS = 1_500;
+const CALL_MS = 10_000; // a node that says nothing for this long will not answer
+const LATE_BLOCKS = 30; // nodes disagree a little about the block height: only call a transfer expired well after its last block
 const STATUS_FRESH_MS = 20_000;
-const STUCK_MS = 2 * 60_000; // a gift that never got as far as a signature, because the server stopped
+const STUCK_MS = 2 * 60_000; // a gift that never got as far as a signature because the server stopped; a running one takes 30 seconds at most
 
 /** One gift. Written down before the money leaves, so a second click cannot send it twice. */
 type Gift = { at: number; net: string; signature?: string; until?: number; landed?: boolean };
@@ -81,7 +85,9 @@ function setup(env: FaucetEnv): Setup | null {
     if (!Array.isArray(secret) || secret.length !== 64 || !(amount > 0 && amount <= 100)) return null;
     return {
       wallet: Keypair.fromSecretKey(Uint8Array.from(secret)),
-      connection: new Connection(env.CAPSTONE_SPONSOR_RPC_URL, { commitment: "confirmed", disableRetryOnRateLimit: true }),
+      connection: new Connection(env.CAPSTONE_SPONSOR_RPC_URL, {
+        commitment: "confirmed", disableRetryOnRateLimit: true, fetch: (url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(CALL_MS) }),
+      }),
       amount: BigInt(Math.round(amount * 1e6)),
     };
   } catch {
@@ -141,16 +147,20 @@ function inTurn<T>(work: () => Promise<T>): Promise<T> {
   return mine;
 }
 
+const same = (a: Gift | undefined, b: Gift) => a?.at === b.at && a.signature === b.signature;
+
 /** Takes a gift back out of the ledger: nothing was sent, so the visitor may ask again. */
 function release(ledger: Ledger, key: string, gift: Gift) {
   return inTurn(async () => {
-    if ((await ledger.get<Gift>(key))?.at !== gift.at) return;
+    if (!same(await ledger.get<Gift>(key), gift)) return;
     await ledger.delete(key);
-    const times = [...((await ledger.get<number[]>(gift.net)) ?? [])];
-    const index = times.indexOf(gift.at);
-    if (index >= 0) times.splice(index, 1);
-    if (times.length) await ledger.put(gift.net, times);
-    else await ledger.delete(gift.net);
+    for (const name of [gift.net, EVERYBODY]) {
+      const times = [...((await ledger.get<number[]>(name)) ?? [])];
+      const index = times.indexOf(gift.at);
+      if (index >= 0) times.splice(index, 1);
+      if (times.length) await ledger.put(name, times);
+      else await ledger.delete(name);
+    }
   });
 }
 
@@ -180,12 +190,14 @@ export async function giveUsdc(env: FaucetEnv, ledger: Ledger, address: unknown,
       if (Date.now() - open.at < STUCK_MS) return onItsWay;
     } else {
       try {
+        // the height first: a transfer that is missing after its last block has passed can no longer arrive
+        const height = await connection.getBlockHeight("confirmed");
         const { value: [status] } = await connection.getSignatureStatuses([open.signature], { searchTransactionHistory: true });
         if (status && !status.err) {
           await ledger.put<Gift>(key, { ...open, landed: true });
           return today;
         }
-        if (!status && await connection.getBlockHeight("confirmed") <= (open.until ?? 0)) return onItsWay;
+        if (!status && height <= (open.until ?? 0) + LATE_BLOCKS) return onItsWay;
       } catch {
         return onItsWay; // not knowing is no reason to pay twice
       }
@@ -193,13 +205,16 @@ export async function giveUsdc(env: FaucetEnv, ledger: Ledger, address: unknown,
     await release(ledger, key, open);
   }
 
-  const gift: Gift = { at: Date.now(), net: await inTurn(() => networkKey(ledger, ip)) };
+  let gift: Gift = { at: Date.now(), net: await inTurn(() => networkKey(ledger, ip)) };
   const refused = await inTurn(async () => {
     const before = await ledger.get<Gift>(key);
     if (before && gift.at - before.at < DAY) return before.landed ? today : onItsWay;
-    const times = ((await ledger.get<number[]>(gift.net)) ?? []).filter((time) => gift.at - time < DAY);
-    if (times.length >= PER_NETWORK) return no(429, "network", `${PER_NETWORK} wallets on your network already got USDC today.`);
-    await ledger.put(gift.net, [...times, gift.at]);
+    const recent = async (name: string) => ((await ledger.get<number[]>(name)) ?? []).filter((time) => gift.at - time < DAY);
+    const [here, everybody] = [await recent(gift.net), await recent(EVERYBODY)];
+    if (here.length >= PER_NETWORK) return no(429, "network", `${PER_NETWORK} wallets on your network already got USDC today.`);
+    if (everybody.length >= PER_DAY) return no(429, "network", "Our faucet has given away all it can today.");
+    await ledger.put(gift.net, [...here, gift.at]);
+    await ledger.put(EVERYBODY, [...everybody, gift.at]);
     await ledger.put(key, gift);
     return null;
   });
@@ -211,7 +226,7 @@ export async function giveUsdc(env: FaucetEnv, ledger: Ledger, address: unknown,
 
   const from = tokenAccount(wallet.publicKey);
   const to = tokenAccount(visitor);
-  let raw: Buffer;
+  let raw: Buffer, signature: string;
   try {
     const [lamports, ours, theirs] = await connection.getMultipleAccountsInfo([wallet.publicKey, from, to]);
     const has = balanceOf(theirs);
@@ -227,13 +242,19 @@ export async function giveUsdc(env: FaucetEnv, ledger: Ledger, address: unknown,
     );
     tx.sign(wallet);
     raw = tx.serialize();
-    gift.signature = base58(tx.signature!);
-    gift.until = lastValidBlockHeight;
+    signature = base58(tx.signature!);
+    // Only the gift that is still in the ledger may be paid: if this one was slow, a later click has taken its place.
+    const signed: Gift = { ...gift, signature, until: lastValidBlockHeight };
+    const mine = await inTurn(async () => {
+      if (!same(await ledger.get<Gift>(key), gift)) return false;
+      await ledger.put(key, signed);
+      return true;
+    });
+    if (!mine) return onItsWay;
+    gift = signed;
   } catch {
     return giveUp(SILENT);
   }
-  const signature = gift.signature;
-  await ledger.put(key, gift);
 
   const stopAt = Date.now() + WAIT_MS;
   for (let round = 0; Date.now() < stopAt; round++) {
@@ -290,19 +311,22 @@ function transfer(from: PublicKey, to: PublicKey, owner: PublicKey, amount: bigi
 }
 
 type Stock = "full" | "empty" | "silent";
-let known: { wallet: string; at: number; stock: Stock } | null = null;
+let known: { wallet: string; at: number; stock: Promise<Stock> } | null = null;
 
-/** Whether there is money for one more gift. Read from the chain at most every 20 seconds, so asking again costs nothing. */
-async function stock({ wallet, connection, amount }: Setup): Promise<Stock> {
-  const address = wallet.publicKey.toBase58();
-  if (known?.wallet === address && Date.now() - known.at < STATUS_FRESH_MS) return known.stock;
-  let now: Stock = "silent";
+async function count({ wallet, connection, amount }: Setup): Promise<Stock> {
   try {
     const [lamports, ours] = await connection.getMultipleAccountsInfo([wallet.publicKey, tokenAccount(wallet.publicKey)]);
-    now = balanceOf(ours) >= amount && (lamports?.lamports ?? 0) >= MIN_LAMPORTS ? "full" : "empty";
-  } catch { /* devnet did not answer: the page offers Circle's faucet */ }
-  known = { wallet: address, at: Date.now(), stock: now };
-  return now;
+    return balanceOf(ours) >= amount && (lamports?.lamports ?? 0) >= MIN_LAMPORTS ? "full" : "empty";
+  } catch {
+    return "silent"; // devnet did not answer: the page offers Circle's faucet
+  }
+}
+
+/** Whether there is money for one more gift. One read of the chain serves everybody who asks within 20 seconds. */
+function stock(faucet: Setup): Promise<Stock> {
+  const wallet = faucet.wallet.publicKey.toBase58();
+  if (known?.wallet !== wallet || Date.now() - known.at >= STATUS_FRESH_MS) known = { wallet, at: Date.now(), stock: count(faucet) };
+  return known.stock;
 }
 
 /** A request body with one short address in it, or null. */
@@ -328,13 +352,18 @@ async function askedFor(request: Request): Promise<string | null> {
   }
 }
 
-/** The /api/faucet route: GET says whether there is money, POST {"wallet": "..."} sends it. `give` runs where the ledger lives. */
-export async function faucetRoute(request: Request, env: FaucetEnv, give: (wallet: string, ip: string) => Promise<FaucetAnswer>): Promise<Response> {
+/**
+ * The /api/faucet route: GET says whether there is money, POST {"wallet": "..."} sends it. `give` runs where the
+ * ledger lives; without a ledger (a branch preview) it is null and the faucet is off.
+ */
+export async function faucetRoute(
+  request: Request, env: FaucetEnv, give: ((wallet: string, ip: string) => Promise<FaucetAnswer>) | null,
+): Promise<Response> {
   const cors = headers(request, env);
+  const faucet = give && setup(env);
   if (request.method === "OPTIONS") return new Response(null, { status: cors ? 204 : 403, headers: cors ?? undefined });
   if (request.method === "GET") {
     if (request.headers.has("origin") && !cors) return Response.json({ available: false, amount: 0 }, { status: 403 });
-    const faucet = setup(env);
     const body = faucet ? { available: (await stock(faucet)) === "full", amount: Number(faucet.amount) / 1e6 } : { available: false, amount: 0 };
     return Response.json(body, { headers: cors ?? { "Cache-Control": "no-store" } });
   }
@@ -343,10 +372,9 @@ export async function faucetRoute(request: Request, env: FaucetEnv, give: (walle
   const wallet = await askedFor(request);
   let answer: FaucetAnswer;
   try {
-    const faucet = setup(env);
     const left = wallet !== null && faucet ? await stock(faucet) : null;
     if (wallet === null) answer = NOT_A_WALLET;
-    else if (!left) answer = OFF;
+    else if (!give || !left) answer = OFF;
     else if (left === "empty") answer = EMPTY;
     else if (left === "silent") answer = SILENT;
     else answer = await give(wallet, request.headers.get("cf-connecting-ip") ?? "local");

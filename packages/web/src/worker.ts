@@ -10,7 +10,7 @@
  */
 import { rpcRelay } from "./lib/capstone-rpc";
 import { sponsorOptions, sponsorStatus, sponsorSubmit } from "./lib/capstone-sponsor";
-import { faucetRoute, giveUsdc, sweepLedger, type FaucetAnswer, type FaucetEnv, type Ledger } from "./lib/faucet";
+import { DAY, faucetRoute, giveUsdc, sweepLedger, type FaucetAnswer, type FaucetEnv, type Ledger } from "./lib/faucet";
 
 type Namespace = { idFromName(name: string): unknown; get(id: unknown): { fetch(request: Request): Promise<Response> } };
 type Env = FaucetEnv & { ASSETS: { fetch(request: Request): Promise<Response> }; FAUCET?: Namespace };
@@ -31,9 +31,9 @@ export class Faucet {
 
   async fetch(request: Request): Promise<Response> {
     const { wallet, ip } = (await request.json()) as { wallet: string; ip: string };
-    const answer = await giveUsdc(this.env, this.state.storage, wallet, ip);
-    if ((await this.state.storage.getAlarm()) === null) await this.alarm();
-    return Response.json(answer);
+    // before anything is written down, so that it is deleted even if this machine stops half-way
+    if ((await this.state.storage.getAlarm()) === null) await this.state.storage.setAlarm(Date.now() + DAY);
+    return Response.json(await giveUsdc(this.env, this.state.storage, wallet, ip));
   }
 
   async alarm() {
@@ -42,9 +42,8 @@ export class Faucet {
   }
 }
 
-async function give(env: Env, wallet: string, ip: string): Promise<FaucetAnswer> {
-  if (!env.FAUCET) throw Error("No ledger"); // a branch preview: no faucet there
-  const ledger = env.FAUCET.get(env.FAUCET.idFromName("greenroom"));
+async function give(namespace: Namespace, wallet: string, ip: string): Promise<FaucetAnswer> {
+  const ledger = namespace.get(namespace.idFromName("greenroom"));
   const response = await ledger.fetch(new Request("https://faucet.internal/", { method: "POST", body: JSON.stringify({ wallet, ip }) }));
   return (await response.json()) as FaucetAnswer;
 }
@@ -53,7 +52,10 @@ const worker = {
   async fetch(request: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(request.url);
     if (pathname === RPC_ROUTE || pathname === `${RPC_ROUTE}/`) return rpcRelay(request, env);
-    if (pathname === FAUCET_ROUTE || pathname === `${FAUCET_ROUTE}/`) return faucetRoute(request, env, (wallet, ip) => give(env, wallet, ip));
+    if (pathname === FAUCET_ROUTE || pathname === `${FAUCET_ROUTE}/`) {
+      const { FAUCET: ledger } = env; // a branch preview has none, and no faucet
+      return faucetRoute(request, env, ledger ? (wallet, ip) => give(ledger, wallet, ip) : null);
+    }
     if (pathname === ROUTE || pathname === `${ROUTE}/`) {
       if (request.method === "OPTIONS") return sponsorOptions(request, env);
       if (request.method === "GET") return sponsorStatus(request, env);
