@@ -27,6 +27,7 @@ import type { newPage as NewPage } from "./ui-bot.ts";
 const OTHER = "Vote111111111111111111111111111111111111111";
 const IPHONE_SAFARI =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1";
+const ANDROID_CHROME = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
 
 export interface Ctx {
   browser: Browser;
@@ -400,6 +401,31 @@ export const SCENARIOS: Scenario[] = [
       if (!offered) return "Phantom is not in the wallet list on iPhone Safari";
       if (!phantomLink.startsWith(`https://phantom.com/ul/browse/${encodeURIComponent(start)}?ref=`)) return `Phantom was not opened with this page (${phantomLink || "nothing opened"})`;
       if (!opened.startsWith(`https://backpack.app/ul/v1/browse/${encodeURIComponent(start)}?ref=`)) return `Backpack was not opened with this page (${opened || "nothing opened"})`;
+      return null;
+    },
+  },
+  {
+    id: "i3-android",
+    title: "Android Chrome: the phone's own wallet entry has a plain name, and Phantom opens this page in Phantom's app",
+    async run({ browser, url }) {
+      const page = await browser.newPage({ viewport: { width: 412, height: 915 }, userAgent: ANDROID_CHROME, isMobile: true, hasTouch: true });
+      await page.route(/api\.devnet\.solana\.com|api\.coingecko\.com/, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: '{"jsonrpc":"2.0","id":1,"result":null}' }));
+      let opened = "";
+      await page.route(/phantom\.com/, (r) => {
+        opened = r.request().url();
+        return r.fulfill({ status: 200, contentType: "text/html", body: "<p>A wallet</p>" });
+      });
+      await page.goto(url("/"), { waitUntil: "domcontentloaded" });
+      const start = page.url();
+      await cardButton(page).click();
+      const list = page.locator(".wallet-adapter-modal-list");
+      await list.waitFor({ timeout: 5000 });
+      const rows = (await list.getByRole("button").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
+      await list.getByRole("button", { name: /^Phantom/ }).click();
+      await page.waitForURL(/phantom\.com/, { timeout: 8000 }).catch(() => undefined);
+      await page.close();
+      if (!rows.includes("Wallet app on this phone")) return `the phone's own wallet entry is missing or has another name (${rows.join(", ")})`;
+      if (!opened.startsWith(`https://phantom.com/ul/browse/${encodeURIComponent(start)}?ref=`)) return `Phantom was not opened with this page (${opened || "nothing opened"})`;
       return null;
     },
   },

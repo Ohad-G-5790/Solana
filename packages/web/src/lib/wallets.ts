@@ -45,7 +45,8 @@ const APPS: Record<string, string> = {
 export function inWalletApp(wallet: string, page: string): string | null {
   return APPS[wallet] ? `${APPS[wallet]}${encodeURIComponent(page)}?ref=${encodeURIComponent(new URL(page).origin)}` : null;
 }
-export const onPhone = () => /iphone|ipad|ipod|android/i.test(navigator.userAgent);
+/** A phone or a tablet; an iPad says it is a Macintosh, but no Mac has a touch screen. */
+export const onPhone = () => /iphone|ipad|ipod|android/i.test(navigator.userAgent) || (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
 /** The names must be the ones these wallets register under, or a visitor with the wallet installed sees it twice. */
 export function standardWalletsToInstall(): BaseWalletAdapter[] {

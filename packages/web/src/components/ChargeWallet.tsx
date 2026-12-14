@@ -51,6 +51,14 @@ export function ChargeWallet({ address, low = false, usdc = "unknown", connect =
     if (document.activeElement === document.body || line.current?.parentElement?.contains(document.activeElement)) line.current?.focus({ preventScroll: true });
   }, [sending]);
 
+  // connected from this box: its button is gone, and the keyboard goes on from here too
+  const connecting = useRef(false);
+  useEffect(() => {
+    if (!address || !connecting.current) return;
+    connecting.current = false;
+    if (document.activeElement === document.body) line.current?.focus({ preventScroll: true });
+  }, [address]);
+
   const leave = () => { away.current = true; };
   function copyAndLeave() {
     leave();
@@ -81,7 +89,7 @@ export function ChargeWallet({ address, low = false, usdc = "unknown", connect =
   return <div className={`${styles.charge} ${low ? styles.low : ""}`} role="group" aria-label="Charge your wallet"
     onFocus={() => setInUse(true)} onBlur={(event) => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setInUse(false); }}>
     <p ref={line} tabIndex={-1} aria-live={inUse ? "polite" : "off"}>{words()}</p>
-    {!address && available ? connect && <WalletButton /> : <div className={styles.buttons}>
+    {!address && available ? connect && <div onClickCapture={() => { connecting.current = true; }}><WalletButton /></div> : <div className={styles.buttons}>
       {address && ours && <button type="button" className={look("ours")} aria-disabled={sending} onClick={ask}>
         {sending ? "Sending…" : ours === "again" ? "Try again" : `Charge with ${amount} USDC on DevNet`}
       </button>}
