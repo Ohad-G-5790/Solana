@@ -55,7 +55,7 @@ export function headers(request: Request, env: SponsorEnv) {
   } : null;
 }
 
-const programAddress = (env: SponsorEnv) => env.NEXT_PUBLIC_CAPSTONE_PROGRAM_ID || idl.address;
+export const programAddress = (env: SponsorEnv) => env.NEXT_PUBLIC_CAPSTONE_PROGRAM_ID || idl.address;
 
 export function sponsorOptions(request: Request, env: SponsorEnv) {
   const cors = headers(request, env);

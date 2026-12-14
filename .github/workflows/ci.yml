@@ -19,7 +19,7 @@ jobs:
       - run: npm run typecheck -w @greenroom/sdk -w @greenroom/world -w @greenroom/agents -w @greenroom/qa -w @greenroom/web
       - run: npm test -w @greenroom/world
       - run: npm test -w @greenroom/agents
-      - run: npm exec --workspace @greenroom/web -- tsx --test tests/capstone-contract.test.ts tests/demo-funding.test.ts tests/faucet.test.ts
+      - run: npm exec --workspace @greenroom/web -- tsx --test tests/capstone-contract.test.ts tests/demo-funding.test.ts tests/helius-first.test.ts tests/faucet.test.ts
       - run: npm run lint -w @greenroom/web
       - run: npm run build -w @greenroom/web
 

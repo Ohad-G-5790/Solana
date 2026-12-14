@@ -1,21 +1,22 @@
 /**
- * A Solana JSON-RPC relay for the capstone demo page (/capstone/demo).
+ * A Solana JSON-RPC relay for the site's pages: how they reach Helius.
  *
  * The public devnet endpoint rate-limits by IP address, and a shared network (a venue's Wi-Fi, a
- * demo laptop that just ran the test suite) can be refused outright. The demo page therefore calls
+ * demo laptop that just ran the test suite) can be refused outright. The pages therefore call
  * Solana through the site itself, which forwards to the keyed devnet RPC the sponsor relay already
  * uses (CAPSTONE_SPONSOR_RPC_URL). The key never reaches the browser.
  *
  * Only the site's own pages may call it (the sponsor relay's origin rule), and only the methods the
- * demo uses are forwarded. Runtime-neutral (Fetch API only): it runs in the Cloudflare Worker and in
+ * pages use are forwarded; whole-program reads only for Greenroom's own programs. Runtime-neutral (Fetch API only): it runs in the Cloudflare Worker and in
  * the Next.js route for local development.
  */
-import { headers, type SponsorEnv } from "./capstone-sponsor";
+import { headers, programAddress, type SponsorEnv } from "./capstone-sponsor";
+import { PROGRAM_ID } from "./config";
 
 const METHODS = new Set([
   "getAccountInfo", "getMultipleAccounts", "getBalance", "getTokenAccountBalance", "getLatestBlockhash",
   "getBlockHeight", "getSignatureStatuses", "sendTransaction", "simulateTransaction",
-  "getMinimumBalanceForRentExemption", "getSlot", "getVersion", "getGenesisHash",
+  "getMinimumBalanceForRentExemption", "getSlot", "getVersion", "getGenesisHash", "getBlockTime", "getSignaturesForAddress", "getTransaction", "getProgramAccounts",
 ]);
 const MAX_BODY = 16_384;
 const MAX_BATCH = 20;
@@ -24,7 +25,7 @@ const PER_MINUTE = 900; // per Worker isolate: a demo run makes about 250 reques
 let windowEnds = Date.now() + 60_000;
 let used = 0;
 
-type Call = { jsonrpc?: unknown; method?: unknown };
+type Call = { jsonrpc?: unknown; method?: unknown; params?: unknown };
 
 async function readBody(request: Request): Promise<string> {
   const reader = request.body?.getReader();
@@ -52,6 +53,7 @@ export async function rpcRelay(request: Request, env: SponsorEnv): Promise<Respo
   const upstream = env.CAPSTONE_SPONSOR_RPC_URL;
   if (!upstream) return reply("No devnet RPC is configured.", 503);
 
+  const own: unknown[] = [PROGRAM_ID, programAddress(env)];
   let body: string;
   try {
     body = await readBody(request);
@@ -62,6 +64,7 @@ export async function rpcRelay(request: Request, env: SponsorEnv): Promise<Respo
       if (!call || call.jsonrpc !== "2.0" || typeof call.method !== "string" || !METHODS.has(call.method)) {
         throw Error("Method not allowed");
       }
+      if (call.method === "getProgramAccounts" && !(Array.isArray(call.params) && own.includes(call.params[0]))) throw Error("Program not allowed");
     }
   } catch {
     return reply("Not an allowed Solana RPC request.", 400);

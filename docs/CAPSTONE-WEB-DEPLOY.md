@@ -39,7 +39,7 @@ The live deployment needs no separate Node server. The Worker that serves the st
 | Setting | Where | Value |
 | --- | --- | --- |
 | `CAPSTONE_SPONSOR_KEYPAIR` | Worker secret: `npx wrangler secret put CAPSTONE_SPONSOR_KEYPAIR` | JSON array of the processing wallet's 64 bytes |
-| `CAPSTONE_SPONSOR_RPC_URL` | Worker secret: `npx wrangler secret put CAPSTONE_SPONSOR_RPC_URL` | Devnet RPC URL with its API key (for example Helius). The public `api.devnet.solana.com` answers Workers with "Your IP or provider is blocked from this endpoint". |
+| `CAPSTONE_SPONSOR_RPC_URL` | Worker secret: `npx wrangler secret put CAPSTONE_SPONSOR_RPC_URL` | Devnet RPC URL with its API key (for example Helius). The public `api.devnet.solana.com` answers Workers with "Your IP or provider is blocked from this endpoint". Every page reads and sends through it first (`/api/capstone/rpc`); the public endpoint is the backup. |
 | `CAPSTONE_SPONSOR_ORIGIN`, `CAPSTONE_SPONSOR_MAX_PER_HOUR` | `vars` in `wrangler.jsonc` | `https://greenroomtours.com`, 250 |
 
 The relay always accepts its own origin, so branch previews work with the same secret.

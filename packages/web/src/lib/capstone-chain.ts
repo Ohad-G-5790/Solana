@@ -12,13 +12,17 @@ import {
 import { Buffer } from "buffer";
 import rawIdl from "@/idl/capstone.json";
 import { BASE_PATH, RPC_URL } from "./config";
+import { SiteConnection } from "./site-connection";
 
 const idl = rawIdl as Idl;
 const accountCoder = new BorshAccountsCoder(idl);
 const instructionCoder = new BorshInstructionCoder(idl);
 
 export const capstoneProgramId = new PublicKey(process.env.NEXT_PUBLIC_CAPSTONE_PROGRAM_ID || idl.address);
-export const capstoneConnection = new Connection(process.env.NEXT_PUBLIC_CAPSTONE_RPC_URL || RPC_URL, "confirmed");
+/** A build that names its own RPC for the escrow (a local validator, say) reads only that one. */
+export const capstoneConnection: Connection = process.env.NEXT_PUBLIC_CAPSTONE_RPC_URL
+  ? new Connection(process.env.NEXT_PUBLIC_CAPSTONE_RPC_URL, "confirmed")
+  : new SiteConnection(RPC_URL);
 export const capstoneTokenProgram = new PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
 const associatedTokenProgram = new PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");
 // A Node build serves the relay itself. A static build at a domain root is the Cloudflare
