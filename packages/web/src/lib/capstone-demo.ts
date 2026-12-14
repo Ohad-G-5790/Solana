@@ -11,6 +11,7 @@
  * The temporary keys are kept in this browser's storage until their funds are returned, so a run
  * that stops halfway can still be swept back.
  */
+import { utils } from "@anchor-lang/core";
 import {
   Connection,
   Keypair,
@@ -30,7 +31,7 @@ import {
   capstoneTokenProgram, encodePartial, makeAtaInstruction, pda, showLifecycle, sponsorUrl, u32,
   type CapstoneConfig, type CapstoneLifecycle, type CapstoneShow, type CapstoneShowRow, type CapstoneWallet,
 } from "./capstone-chain";
-import { BASE_PATH, RPC_URL } from "./config";
+import { RELAY_PATH, RPC_URL } from "./config";
 
 export const DEMO_PRICE = 1_000_000n; // 1.00 USDC
 export const DEMO_CAPACITY = 5;
@@ -69,6 +70,8 @@ export type DemoReport = {
   step(id: DemoStepId, patch: Partial<DemoStep>): void;
   show(snapshot: DemoSnapshot): void;
   wallets(addresses: Record<DemoRole, string>): void;
+  /** The wallet is asked to approve ("again": the first approval came too late to count); null once it answered. */
+  approve(ask: "first" | "again" | null): void;
 };
 
 export const DEMO_PLAN: Omit<DemoStep, "status">[] = [
@@ -105,54 +108,76 @@ const usdc = (value: bigint) => `${(Number(value) / 1e6).toFixed(2)} USDC`;
 const errors = new Map((rawIdl as { errors?: { code: number; msg?: string; name: string }[] }).errors?.map((e) => [e.code, e.msg || e.name]) ?? []);
 
 export const PUBLIC_RPC = process.env.NEXT_PUBLIC_CAPSTONE_RPC_URL || RPC_URL;
-// The site's RPC relay (lib/capstone-rpc.ts): the Worker at greenroomtours.com, or the Next.js route in a
-// Node build. A static build under a base path (GitHub Pages) has none and reads the public endpoint.
-export const RELAY_PATH = process.env.NEXT_PUBLIC_STATIC === "1" && BASE_PATH ? "" : `${BASE_PATH}/api/capstone/rpc`;
+
+const GAP_MS = 90; // public devnet allows about 100 requests per 10 seconds per address
+/** Nobody answered for this long: whoever asked says so, instead of leaving the visitor in front of a still page. */
+const PATIENCE_MS = 20_000;
+const BUSY = "Solana devnet is busy right now. Wait a minute, then try again.";
+const isBusy = (error: unknown) => /429|Too many requests|rate limit/i.test(message(error));
 
 /**
- * Spaces requests and backs off on 429 (public devnet allows about 100 requests per 10 seconds per address).
- * When the site's relay is missing or not configured, every request goes to the public endpoint instead.
+ * Two ways to devnet: the site's relay, and the public endpoint while the relay is missing or busy. One that says
+ * "too many requests" is left alone for as long as it asks, because knocking again only makes it wait longer.
  */
-function throttledFetch(relay: string): typeof fetch {
-  let nextAt = 0;
-  let direct = !relay;
-  return async (input, init) => {
-    for (let attempt = 0; ; attempt++) {
-      const now = Date.now();
-      const wait = Math.max(0, nextAt - now);
-      nextAt = Math.max(now, nextAt) + 120;
-      if (wait) await sleep(wait);
-      const response = await fetch(direct ? PUBLIC_RPC : input, init);
-      if (!direct && [403, 404, 405, 503].includes(response.status)) {
-        direct = true;
+function twoWayFetch(relay: string): typeof fetch {
+  let ways = [relay, PUBLIC_RPC].filter(Boolean).map((url) => ({ url, nextAt: 0, restUntil: 0 }));
+  return async (_input, init) => {
+    const began = Date.now();
+    let response: Response | null = null, problem: unknown;
+    for (;;) {
+      const now = Date.now(), way = ways.find(({ restUntil }) => restUntil <= now);
+      const wait = way ? 0 : Math.min(...ways.map(({ restUntil }) => restUntil)) - now;
+      if (now + wait - began > PATIENCE_MS) {
+        if (response) return response;
+        throw problem;
+      }
+      if (!way) {
+        await sleep(wait);
         continue;
       }
-      if (response.status !== 429 || attempt >= 8) return response;
-      await sleep(500 * 2 ** Math.min(attempt, 4));
+      const start = Math.max(now, way.nextAt);
+      way.nextAt = start + GAP_MS;
+      if (start > now) await sleep(start - now);
+      try {
+        response = await fetch(way.url, init);
+      } catch (error) {
+        problem = error;
+        way.restUntil = Date.now() + 2_000;
+        continue;
+      }
+      if (way.url === relay && [403, 404, 405, 503].includes(response.status)) {
+        ways = ways.filter((other) => other !== way); // this build has no relay
+        continue;
+      }
+      if (response.status !== 429 && response.status < 500) return response;
+      way.restUntil = Date.now() + (Number(response.headers.get("retry-after")) || 3) * 1_000;
     }
   };
 }
 
+let shared: Connection | null = null;
+/** One for the whole page, so that it remembers which way is busy. */
 export function demoConnection(): Connection {
+  if (shared) return shared;
   const relay = RELAY_PATH && typeof window !== "undefined" ? new URL(RELAY_PATH, window.location.origin).href : "";
-  return new Connection(relay || PUBLIC_RPC, {
-    commitment: "confirmed", disableRetryOnRateLimit: true, fetch: throttledFetch(relay),
+  const connection = new Connection(relay || PUBLIC_RPC, {
+    commitment: "confirmed", disableRetryOnRateLimit: true, fetch: twoWayFetch(relay),
   });
+  if (typeof window !== "undefined") shared = connection;
+  return connection;
 }
 
-/** Reads the escrow config, waiting out a rate limit. */
-async function readConfig(connection: Connection) {
-  for (let attempt = 0; ; attempt++) {
-    try {
-      return await capstoneConfig(connection);
-    } catch (error) {
-      if (!/429|Too many requests|rate limit/i.test(message(error)) || attempt >= 4) {
-        throw new Error(/429|rate limit/i.test(message(error))
-          ? "Solana devnet is rate-limiting this connection. Wait a minute, then reload the page."
-          : message(error));
-      }
-      await sleep(3000);
-    }
+const configs = new WeakMap<Connection, CapstoneConfig>();
+/** The escrow config. It never changes, so it is read once: Play must get to the wallet's window quickly. */
+async function readConfig(connection: Connection): Promise<CapstoneConfig | null> {
+  const known = configs.get(connection);
+  if (known) return known;
+  try {
+    const config = await capstoneConfig(connection);
+    if (config) configs.set(connection, config);
+    return config;
+  } catch (error) {
+    throw new Error(isBusy(error) ? BUSY : message(error));
   }
 }
 
@@ -203,11 +228,12 @@ class Chain {
   constructor(readonly connection: Connection, readonly config: CapstoneConfig) {}
 
   async patiently<T>(call: () => Promise<T>): Promise<T> {
-    for (let attempt = 0; ; attempt++) {
+    for (let attempt = 0, began = Date.now(); ; attempt++) {
       try {
         return await call();
       } catch (error) {
-        if (!/Minimum context slot|fetch|network|ECONNRESET|socket|429|Too many requests/i.test(message(error)) || attempt >= 30) throw error;
+        if (!/Minimum context slot|fetch|network|ECONNRESET|socket|429|Too many requests/i.test(message(error))) throw error;
+        if (attempt >= 30 || Date.now() - began > 45_000) throw isBusy(error) ? new Error(BUSY) : error;
         await sleep(500);
       }
     }
@@ -218,10 +244,31 @@ class Chain {
   }
 
   /** Resending identical bytes is harmless, so network errors retry the same transaction. */
-  submit(raw: Buffer | Uint8Array) {
-    return this.patiently(() => this.connection.sendRawTransaction(raw, {
-      preflightCommitment: "confirmed", minContextSlot: this.lastSlot, maxRetries: 3,
-    }));
+  async submit(raw: Buffer | Uint8Array): Promise<string> {
+    try {
+      return await this.patiently(() => this.connection.sendRawTransaction(raw, {
+        preflightCommitment: "confirmed", minContextSlot: this.lastSlot, maxRetries: 3,
+      }));
+    } catch (error) {
+      // an earlier try landed although its answer got lost: its signature is the first one in the bytes
+      if (/already been processed/i.test(message(error))) return utils.bytes.bs58.encode(raw.subarray(1, 65));
+      throw error;
+    }
+  }
+
+  /** Sends what the wallet signed. Null: the approval came too late, nothing was sent, and the wallet can be asked again. */
+  async land(raw: Buffer | Uint8Array, lastValidBlockHeight: number): Promise<string | null> {
+    for (;;) {
+      try {
+        return await this.confirm(await this.submit(raw), lastValidBlockHeight);
+      } catch (error) {
+        if (/expired before confirmation/i.test(message(error))) return null;
+        if (!/Blockhash not found/i.test(message(error))) throw error;
+        // too old, or too new for the node that was asked
+        if (await this.patiently(() => this.connection.getBlockHeight("confirmed")) > lastValidBlockHeight) return null;
+        await sleep(1000);
+      }
+    }
   }
 
   async confirm(signature: string, lastValidBlockHeight: number): Promise<string> {
@@ -455,8 +502,10 @@ async function playShow(presenter: CapstoneWallet, report: DemoReport, connectio
   };
 
   await step("fund", async () => {
-    const { problem } = await fundingProblem(presenter.publicKey, connection);
+    let latest: Awaited<ReturnType<Chain["blockhash"]>> | null;
+    const [{ problem }, first] = await Promise.all([fundingProblem(presenter.publicKey, connection), chain.blockhash()]);
     if (problem) throw new Error(problem);
+    latest = first;
     stopped.keep(run, { presenter: presenter.publicKey.toBase58(), keys: Object.fromEntries(roles.map((role) => [role, Array.from(keys[role].secretKey)])) as Record<DemoRole, number[]> });
     const source = ata(mint, presenter.publicKey);
     const instructions = [
@@ -465,16 +514,29 @@ async function playShow(presenter: CapstoneWallet, report: DemoReport, connectio
       ...roles.map((role) => makeAtaInstruction(presenter.publicKey, mint, keys[role].publicKey)),
       ...roles.map((role) => transferChecked(source, mint, ata(mint, keys[role].publicKey), presenter.publicKey, FUNDING[role])),
     ];
-    const { blockhash, lastValidBlockHeight } = await chain.blockhash();
-    const tx = new Transaction({ feePayer: presenter.publicKey, blockhash, lastValidBlockHeight }).add(...instructions);
-    let signed: Transaction;
-    try {
-      signed = await presenter.signTransaction(tx);
-    } catch (error) {
-      stopped.drop(run);
-      throw new Error(`The wallet did not approve the funding transaction. ${message(error)}`);
+    let signature: string | null = null;
+    for (let asked = 0; !signature; asked++) {
+      const { blockhash, lastValidBlockHeight } = latest ?? await chain.blockhash();
+      latest = null;
+      const tx = new Transaction({ feePayer: presenter.publicKey, blockhash, lastValidBlockHeight }).add(...instructions);
+      let signed: Transaction;
+      report.approve(asked ? "again" : "first");
+      try {
+        signed = await presenter.signTransaction(tx);
+      } catch (error) {
+        stopped.drop(run);
+        throw new Error(/reject|declin|denied|cancel|closed/i.test(message(error))
+          ? "You closed the wallet's window, so nothing was sent. Press Play to try again."
+          : `The wallet did not approve the transaction. ${message(error)}`);
+      } finally {
+        report.approve(null);
+      }
+      signature = await chain.land(signed.serialize(), lastValidBlockHeight);
+      if (!signature && asked >= 2) {
+        stopped.drop(run);
+        throw new Error("The approval reached devnet too late, so nothing was sent. Press Play and approve within a minute.");
+      }
     }
-    const signature = await chain.confirm(await chain.submit(signed.serialize()), lastValidBlockHeight);
     const total = FUNDING.band + FUNDING.venue + FUNDING.fanA + FUNDING.fanB;
     return { signature, detail: `0.06 SOL and ${usdc(total)} sent. The fans got USDC only, no SOL.` };
   });

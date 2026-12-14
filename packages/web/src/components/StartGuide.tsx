@@ -764,7 +764,7 @@ function Faucet(props: { have: number | undefined; need: number; unit: string; h
           <p>{children}</p>
           {button !== undefined ? button : (
             <a className={`btn ${first ? "primary" : "outline"} ${styles.big}`} href={href} target="_blank" rel="noreferrer">
-              {unit} faucet ↗
+              Get {unit} on DevNet ↗
             </a>
           )}
           <p className={styles.quiet}>{limit}</p>

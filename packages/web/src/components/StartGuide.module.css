@@ -84,8 +84,9 @@
 .body h3 { font-size:17px; }
 .address { display:grid; gap:10px; }
 .address code { padding:12px 14px; border-radius:10px; background:var(--bg); box-shadow:inset 0 0 0 1px var(--border); font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; overflow-wrap:anywhere; user-select:all; }
-.faucets { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; align-items:start; }
+.faucets { display:grid; gap:12px; }
 .faucet { display:grid; gap:10px; padding:16px; border-radius:12px; background:var(--surface-mid); font-size:15px; }
+.faucet .big { justify-self:stretch; width:100%; min-height:60px; border-radius:12px; font-size:18px; }
 .byHand { overflow-wrap:anywhere; user-select:all; }
 .faucets:focus { outline:none; }
 .faucet [aria-disabled=true] { opacity:.5; cursor:not-allowed; }

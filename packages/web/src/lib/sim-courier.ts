@@ -5,7 +5,8 @@
 import { utils } from "@anchor-lang/core";
 import { ComputeBudgetProgram, Connection, Transaction, type Keypair, type PublicKey, type TransactionInstruction } from "@solana/web3.js";
 import { Buffer } from "buffer";
-import { PUBLIC_RPC, RELAY_PATH } from "./capstone-demo";
+import { PUBLIC_RPC } from "./capstone-demo";
+import { RELAY_PATH } from "./config";
 
 export const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export const message = (error: unknown) => (error instanceof Error ? error.message : String(error));

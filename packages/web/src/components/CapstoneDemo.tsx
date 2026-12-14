@@ -1,6 +1,7 @@
 "use client";
 
-import { useAnchorWallet } from "@solana/wallet-adapter-react";
+import { useAnchorWallet, useWallet } from "@solana/wallet-adapter-react";
+import { PublicKey } from "@solana/web3.js";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Usdc } from "@/lib/gift";
@@ -47,34 +48,63 @@ export function CapstoneDemo() {
   const [cast, setCast] = useState<Record<DemoRole, string> | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [holds, setHolds] = useState<Usdc>("unknown"); // whether the wallet's USDC is enough
-  const [checking, setChecking] = useState(false);
+  const [unread, setUnread] = useState(false); // devnet did not say what the wallet holds
+  const [approve, setApprove] = useState<"first" | "again" | null>(null);
   const [leftovers, setLeftovers] = useState(false);
   const [returning, setReturning] = useState(false);
   const [notice, setNotice] = useState<{ text: string; error?: boolean; signature?: string } | null>(null);
   const [started, setStarted] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   const running = useRef<HTMLLIElement | null>(null);
+  const address = wallet?.publicKey.toBase58();
+  const walletName = useWallet().wallet?.adapter.name ?? "your wallet";
+  const account = useRef(address); // the last one connected: a run on the page belongs to it
+  const latest = useRef(address); // an answer about the account the visitor has switched away from says nothing
 
   const check = useCallback(async () => {
-    if (!wallet) return;
-    setChecking(true);
-    setLeftovers(await hasLeftovers(wallet.publicKey));
+    if (!address) return;
+    const key = new PublicKey(address);
+    const left = await hasLeftovers(key);
+    if (latest.current !== address) return;
+    setLeftovers(left);
     try {
-      const funds = await fundingProblem(wallet.publicKey);
+      const funds = await fundingProblem(key);
+      if (latest.current !== address) return;
       setProblem(funds.problem);
       setHolds(funds.usdc);
-    } catch (error) {
-      setProblem(`Couldn't read this wallet's devnet balances. ${reason(error)}`);
-    } finally {
-      setChecking(false);
+      setUnread(false);
+    } catch {
+      if (latest.current === address) setUnread(true);
     }
-  }, [wallet]);
+  }, [address]);
 
   useEffect(() => {
+    if (!address || account.current === address) return;
+    if (account.current && phase !== "running") {
+      setPhase("idle");
+      setSteps(fresh());
+      setShow(null);
+      setCast(null);
+      setNotice(null);
+    }
+    account.current = address;
+  }, [address, phase]);
+
+  useEffect(() => {
+    latest.current = address;
     setProblem(null);
     setHolds("unknown");
-    if (wallet) void check();
-  }, [wallet, check]);
+    setUnread(false);
+    setLeftovers(false);
+    void check();
+  }, [address, check]);
+
+  // devnet did not answer: the page asks again by itself
+  useEffect(() => {
+    if (!unread) return;
+    const timer = setInterval(() => void check(), 10_000);
+    return () => clearInterval(timer);
+  }, [unread, check]);
 
   useEffect(() => {
     if (phase !== "running") return;
@@ -101,6 +131,7 @@ export function CapstoneDemo() {
         step: (id, patch) => setSteps((current) => current.map((step) => (step.id === id ? { ...step, ...patch } : step))),
         show: setShow,
         wallets: setCast,
+        approve: setApprove,
       });
       setPhase("done");
     } catch (error) {
@@ -148,28 +179,33 @@ export function CapstoneDemo() {
       </div>
     </header>
 
-    <section className={`card ${styles.control}`} aria-labelledby="play-heading">
+    <section className={`card ${styles.control} ${approve ? styles.approve : ""}`} aria-labelledby="play-heading">
       <div>
-        <h2 id="play-heading">{phase === "running" ? "Running on devnet" : phase === "done" ? "Show complete" : "Play the demo"}</h2>
+        <h2 id="play-heading">{approve ? `Approve in ${walletName}` : phase === "running" ? "Running on devnet" : phase === "done" ? "Show complete" : "Play the demo"}</h2>
         {phase === "idle" && <p className="muted">
           You approve one transaction: it funds the cast with {(DEMO_NEEDS.lamports / 1e9).toFixed(2)} SOL at most and {usdc(DEMO_NEEDS.usdc)} from your devnet wallet.
           The rest runs by itself, and what&apos;s left comes back at the end.
         </p>}
-        {phase === "running" && <p className="muted">{transactions} transactions confirmed · {clock(elapsed)}</p>}
+        {approve && <p role="status">
+          {approve === "again" && <><strong>That took a little too long, and nothing was sent. Please approve once more.</strong><br /></>}
+          {walletName}&apos;s window asks you to approve one transaction. <strong>No window?</strong> Click the {walletName} icon at the top right of your browser.
+        </p>}
+        {phase === "running" && !approve && <p className="muted">{transactions} transactions confirmed · {clock(elapsed)}</p>}
         {phase === "done" && <p className="muted">{transactions} devnet transactions in {clock(elapsed)}. The fans never held any SOL.</p>}
         {phase === "failed" && <p className="muted">The run stopped after {transactions} transactions.</p>}
-        {wallet && problem && phase !== "running" && <p className={styles.warning} role="status">{problem} <Link className={styles.link} href="/start?role=play">Get free test money</Link></p>}
+        {wallet && unread && phase !== "running" && <p className={styles.warning} role="status">Devnet is not answering right now. This page keeps trying by itself.</p>}
+        {wallet && problem && !unread && phase !== "running" && <p className={styles.warning} role="status">{problem} <Link className={styles.link} href="/start?role=play">Get free test money</Link></p>}
         {!wallet && <p className="muted small">Connect a wallet set to devnet to start. <Link className={styles.link} href="/start?role=play">New here? Set up in 5 minutes</Link></p>}
       </div>
       <div className={styles.controlActions}>
         <button type="button" className={`btn ${leftovers && phase !== "running" ? "outline" : "primary"} ${styles.play}`} onClick={() => void play()}
-          disabled={!wallet || checking || !!problem || returning || phase === "running"}>
-          {phase === "running" ? "Running…" : phase === "idle" ? "▶ Play" : "▶ Play again"}
+          disabled={!wallet || holds === "unknown" || !!problem || returning || phase === "running"}>
+          {approve ? "Waiting for you…" : phase === "running" ? "Running…" : wallet && holds === "unknown" && !problem ? "Reading your wallet…" : phase === "idle" ? "▶ Play" : "▶ Play again"}
         </button>
         {wallet && leftovers && phase !== "running" && <button type="button" className="btn primary" disabled={returning} onClick={() => void sweep()}>Return leftover funds</button>}
       </div>
     </section>
-    <ChargeWallet connect address={wallet?.publicKey.toBase58()} low={!!wallet && !!problem && phase !== "running"} usdc={holds} onReturn={phase === "running" ? undefined : check} />
+    <ChargeWallet address={address} low={!!wallet && !!problem && phase !== "running"} usdc={holds} onReturn={phase === "running" ? undefined : check} />
 
     {notice && <section className={`${styles.notice} ${notice.error ? styles.noticeError : ""}`} role={notice.error ? "alert" : "status"}>
       <p>{notice.text}</p>

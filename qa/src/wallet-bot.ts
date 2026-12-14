@@ -335,6 +335,64 @@ export const SCENARIOS: Scenario[] = [
     },
   },
   {
+    id: "h2-new-account",
+    title: "switching to an account in Phantom that never approved this site: the page asks Phantom for it once and says so, and uses it after the approval; a refusal leaves a usable button",
+    async run({ browser, url, shot, newPage, address: ADDRESS }) {
+      const page = await newPage(browser, { band: true, delay: 0 });
+      await withPhantom(page, { address: ADDRESS, delay: 300 });
+      await page.goto(url("/capstone/demo/"), { waitUntil: "domcontentloaded" });
+      const button = page.locator(".public-main .wallet-adapter-button-trigger").first();
+      await pick(page, button);
+      const reads = (address: string) => page.waitForFunction((a) => document.querySelector(".public-main .wallet-adapter-button-trigger")?.textContent?.startsWith(a), short4(address), { timeout: 6000 }).then(yes, no);
+      const first = await reads(ADDRESS);
+      await phantomSet(page, { delay: 2500 });
+      await phantomSwitch(page, OTHER, false);
+      const told = await page.locator(".wallet-notice", { hasText: "You switched accounts in Phantom" }).waitFor({ timeout: 4000 }).then(yes, no);
+      await shot(page, "h2-asked");
+      const followed = await reads(OTHER);
+      const asked = (await phantomLog(page)).filter((c) => c === "connect").length;
+      await phantomSet(page, { mode: "reject", delay: 200 });
+      await phantomSwitch(page, ADDRESS, false);
+      const refused = await page.locator(".wallet-notice.bad").waitFor({ timeout: 5000 }).then(yes, no);
+      await page.waitForTimeout(1500);
+      const afterNo = (await phantomLog(page)).filter((c) => c === "connect").length;
+      await phantomSet(page, { mode: "approve" });
+      await pick(page, button);
+      const again = await reads(ADDRESS);
+      await page.close();
+      if (!first) return "the first account did not connect";
+      if (!told) return "the page does not say that the new account has to approve";
+      if (!followed) return "after the approval the page does not use the new account";
+      if (asked !== 2) return `Phantom was asked ${asked} times instead of twice`;
+      if (!refused) return "a refusal in Phantom is not explained";
+      if (afterNo !== 3) return `after a refusal Phantom is asked again (${afterNo - 2} times)`;
+      if (!again) return "after a refusal the button does not connect any more";
+      return null;
+    },
+  },
+  {
+    id: "h3-same-wallet-again",
+    title: "Change wallet, then the same wallet: it connects with the account Phantom is on now (a wallet that never reported the switch)",
+    async run({ browser, url, newPage, address: ADDRESS }) {
+      const page = await newPage(browser, { band: true, delay: 0 });
+      await withPhantom(page, { address: ADDRESS, delay: 200 });
+      await page.goto(url("/capstone/demo/"), { waitUntil: "domcontentloaded" });
+      const button = page.locator(".public-main .wallet-adapter-button-trigger").first();
+      const reads = (address: string) => page.waitForFunction((a) => document.querySelector(".public-main .wallet-adapter-button-trigger")?.textContent?.startsWith(a), short4(address), { timeout: 6000 }).then(yes, no);
+      await pick(page, button);
+      const first = await reads(ADDRESS);
+      await phantomSet(page, { address: OTHER });
+      await button.click();
+      await page.locator(".wallet-adapter-dropdown-list").getByText("Change wallet").click();
+      await page.locator(".wallet-adapter-modal-list").getByRole("button", { name: /^Phantom/ }).first().click();
+      const followed = await reads(OTHER);
+      await page.close();
+      if (!first) return "the first account did not connect";
+      if (!followed) return "picking Phantom again keeps the old account";
+      return null;
+    },
+  },
+  {
     id: "i-phone",
     title: "phone width (390 px): the wallet list fits, Phantom connects, the waiting note fits",
     async run({ browser, url, shot, newPage, address: ADDRESS }) {

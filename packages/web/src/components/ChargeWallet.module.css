@@ -1,9 +1,28 @@
-.charge { display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; padding:12px 14px; border-radius:10px; border:1px solid var(--border); background:var(--surface-mid); }
-.charge p { flex:1 1 260px; margin:0; color:var(--text-soft); font-size:13px; line-height:1.5; }
-.charge strong, .charge b { color:var(--text); }
+.charge { display:grid; gap:10px; padding:14px; border-radius:12px; border:1px solid var(--border); background:var(--surface-mid); }
+.charge p { margin:0 2px 2px; color:var(--text-soft); font-size:14px; line-height:1.5; }
+.charge p strong, .charge p b { color:var(--text); }
 .charge p a { color:var(--accent); text-decoration:underline; text-underline-offset:2px; }
 .charge p:focus { outline:none; }
-.buttons [aria-disabled=true] { opacity:.5; cursor:not-allowed; }
 .charge code { overflow-wrap:anywhere; user-select:all; }
 .low { border-color:var(--warning); }
-.buttons { display:flex; flex-wrap:wrap; gap:8px; }
+
+/* one kind of money, one line across the whole box */
+.line { display:grid; grid-template-columns:44px minmax(0,1fr); column-gap:14px; align-content:center; width:100%; min-height:72px; padding:12px 16px; border:1.5px solid var(--border-light); border-radius:12px; background:var(--surface); color:var(--text); font-family:var(--font); text-align:left; cursor:pointer; transition:border-color .2s, background .2s; }
+.line::before { grid-row:1 / 3; align-self:center; display:grid; place-items:center; width:44px; height:44px; border-radius:50%; color:#fff; font-size:22px; font-weight:700; line-height:1; }
+.line b { align-self:end; font-family:var(--font-display); font-size:19px; line-height:1.25; }
+.line span { align-self:start; color:var(--text-muted); font-size:14px; line-height:1.4; }
+.line:hover { border-color:var(--accent); background:var(--card-alt); }
+.line, .line:hover, .line:hover * { text-decoration:none; }
+.line.done { border-color:var(--accent-border); background:none; cursor:default; }
+.line.done b { grid-row:1 / 3; align-self:center; color:var(--accent); }
+.usdc::before { content:"$"; background:#2775ca; }
+.sol::before { content:""; background:#7a3ff2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20' fill='%23fff'%3E%3Cpath d='M4.5 0H24l-4.5 5H0zM0 7.5h19.5l4.5 5H4.5zM4.5 15H24l-4.5 5H0z'/%3E%3C/svg%3E") center / 22px auto no-repeat; }
+.line.main { border-color:var(--accent); background:var(--accent); color:var(--on-accent); }
+.line.main span { color:var(--on-accent); }
+.line.main:hover { filter:brightness(1.06); }
+.line[aria-disabled=true] { opacity:.6; cursor:progress; }
+@media (max-width:480px) {
+  .line { grid-template-columns:38px minmax(0,1fr); column-gap:12px; padding:12px; }
+  .line::before { width:38px; height:38px; font-size:19px; }
+  .line b { font-size:17px; }
+}

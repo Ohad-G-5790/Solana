@@ -41,9 +41,18 @@ export function WalletNotice() {
   return (
     <div className="wallet-notice" role="status" aria-live="polite">
       <p>
-        {connectWait.how === "asked" ? (
+        {connectWait.how !== "silent" ? (
           <>
-            <b>Approve in {name}.</b> Unlock it if it asks, then approve Greenroom.{extension ? ` No window? Open ${name} from your browser's toolbar.` : ""}
+            {connectWait.how === "switched" ? (
+              <>
+                <b>You switched accounts in {name}.</b> Approve Greenroom there to use the new one here.
+              </>
+            ) : (
+              <>
+                <b>Approve in {name}.</b> Unlock it if it asks, then approve Greenroom.
+              </>
+            )}
+            {extension ? ` No window? Open ${name} from your browser's toolbar.` : ""}
           </>
         ) : (
           <>

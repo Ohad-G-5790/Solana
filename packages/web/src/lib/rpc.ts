@@ -1,10 +1,12 @@
-import { RPC_URL } from "./config";
+import { RELAY_PATH, RPC_URL } from "./config";
 
 /**
  * Polite fetch for public RPCs. The public devnet endpoint answers bursts
  * with HTTP 429 ("Connection rate limits exceeded"), so requests go out at
  * most two at a time with a short gap, and a 429 waits (1 s, 2 s, 4 s) before
- * trying again. A local validator gets no throttling.
+ * trying again. It counts by network address, so everybody on one Wi-Fi shares
+ * the limit: while it refuses, the calls the site's own relay takes go there.
+ * A local validator gets no throttling.
  */
 const LOCAL = /127\.0\.0\.1|localhost/.test(RPC_URL);
 const MAX_IN_FLIGHT = LOCAL ? 16 : 2;
@@ -15,6 +17,18 @@ let lastStart = 0;
 const waiting: (() => void)[] = [];
 /** ms epoch until which the RPC said "too many requests" (for the UI). */
 let limitedUntil = 0;
+/** ms epoch until which the public endpoint is left alone: knocking again only makes it wait longer. */
+let restUntil = 0;
+const REST_MS = 30_000;
+
+/** Single calls that lib/capstone-rpc.ts lets through. */
+const RELAYED = /^\{[^[{]*"method":"(getAccountInfo|getMultipleAccounts|getBalance|getTokenAccountBalance|getLatestBlockhash|getBlockHeight|getSignatureStatuses|sendTransaction|simulateTransaction|getMinimumBalanceForRentExemption)"/;
+
+async function overRelay(init?: RequestInit): Promise<Response | null> {
+  if (LOCAL || !RELAY_PATH || typeof window === "undefined" || typeof init?.body !== "string" || !RELAYED.test(init.body)) return null;
+  const res = await fetch(RELAY_PATH, init).catch(() => null);
+  return res?.ok ? res : null;
+}
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -36,7 +50,14 @@ export const politeFetch: typeof fetch = async (input, init) => {
     await acquire();
     let res: Response;
     try {
+      const relayed = Date.now() < restUntil ? await overRelay(init) : null;
+      if (relayed) return relayed;
       res = await fetch(input, init);
+      if (res.status === 429) {
+        restUntil = Date.now() + REST_MS;
+        const second = await overRelay(init);
+        if (second) return second;
+      }
     } finally {
       release();
     }

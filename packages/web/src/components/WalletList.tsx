@@ -1,10 +1,11 @@
 "use client";
 
-import { WalletReadyState } from "@solana/wallet-adapter-base";
+import { WalletReadyState, type WalletName } from "@solana/wallet-adapter-base";
 import { useWallet, type Wallet } from "@solana/wallet-adapter-react";
 import { WalletModalContext } from "@solana/wallet-adapter-react-ui";
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { usePickAgain } from "@/lib/pick-again";
 import { inWalletApp, MOBILE_WALLET_ADAPTER, onPhone } from "@/lib/wallets";
 import styles from "./WalletList.module.css";
 
@@ -16,16 +17,24 @@ import styles from "./WalletList.module.css";
  */
 export function WalletListProvider({ children }: { children: ReactNode }) {
   const [visible, setVisible] = useState(false);
+  const { wallet, connected, select, disconnect } = useWallet();
+  const pickAgain = usePickAgain();
+  // "Change wallet", then the same wallet: the visitor wants the account it is on now
+  const pick = useCallback((name: WalletName) => {
+    if (!connected || wallet?.adapter.name !== name) return select(name);
+    pickAgain(name);
+    disconnect().catch(() => { /* it is let go of all the same */ });
+  }, [connected, wallet, select, disconnect, pickAgain]);
   return <WalletModalContext.Provider value={{ visible, setVisible }}>
     {children}
-    {visible && <WalletList onClose={() => setVisible(false)} />}
+    {visible && <WalletList onPick={pick} onClose={() => setVisible(false)} />}
   </WalletModalContext.Provider>;
 }
 
 const installed = (wallet: Wallet) => wallet.readyState === WalletReadyState.Installed;
 
-function WalletList({ onClose }: { onClose: () => void }) {
-  const { wallets, select } = useWallet();
+function WalletList({ onPick, onClose }: { onPick: (name: WalletName) => void; onClose: () => void }) {
+  const { wallets } = useWallet();
   const dialog = useRef<HTMLDialogElement>(null);
   const [phone] = useState(onPhone);
   const outside = useRef(false); // a press that began beside the window, not a drag out of it
@@ -39,7 +48,7 @@ function WalletList({ onClose }: { onClose: () => void }) {
     const app = phone && !installed(wallet) ? inWalletApp(wallet.adapter.name, window.location.href) : null;
     close();
     if (app) window.location.assign(app);
-    else select(wallet.adapter.name);
+    else onPick(wallet.adapter.name);
   }
   function state(wallet: Wallet): string {
     if (wallet.adapter.name === MOBILE_WALLET_ADAPTER) return "";
