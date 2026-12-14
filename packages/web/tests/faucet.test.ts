@@ -3,7 +3,6 @@ import { test, type TestContext } from "node:test";
 import { utils } from "@anchor-lang/core";
 import { Connection, Keypair, PublicKey, SendTransactionError, Transaction } from "@solana/web3.js";
 import { faucetRoute, giveUsdc, networkOf, sweepLedger, type FaucetEnv, type Ledger } from "../src/lib/faucet";
-import { offer, type Gift, type Usdc } from "../src/lib/gift";
 import worker, { Faucet } from "../src/worker";
 
 const origin = "https://greenroom.example.com";
@@ -247,31 +246,6 @@ test("a visitor who leaves while the balance is read does not hold up the next o
   await new Promise((resolve) => setImmediate(resolve));
   chain.stall = null;
   assert.deepEqual(await (await look()).json(), { available: true, amount: 20 });
-});
-
-test("the pages: whoever lacks USDC has a way to get it, and nothing is called there that may not be", () => {
-  const sent = (patch: object): Gift => ({ phase: "sent", amount: 20, signature: "s", pending: false, old: true, ...patch });
-  const refused = (code: string, old = true): Gift => ({ phase: "refused", code, error: "No.", old });
-  const codes = ["off", "empty", "wallet", "enough", "today", "network", "wait", "failed"];
-  const on = { available: true, amount: 20 }, off = { available: false, amount: 0 };
-  const buttons = (gift: Gift, site: typeof on, usdc: Usdc) => { const { ours, circle } = offer(gift, { ...site, usdc }); return [ours, circle && "circle"].filter(Boolean).join("+"); };
-  assert.equal(buttons({ phase: "idle" }, on, "missing"), "send");
-  assert.equal(buttons({ phase: "idle" }, off, "missing"), "circle");
-  for (const site of [on, off]) {
-    for (const gift of [sent({}), sent({ pending: true }), ...codes.map((code) => refused(code))]) {
-      assert.notEqual(buttons(gift, site, "missing"), "", JSON.stringify(gift));
-      assert.deepEqual(offer(gift, { ...site, usdc: "enough" }), { text: "You have enough USDC." }); // no old message once the money is there
-    }
-    for (const code of codes.filter((code) => code !== "enough")) assert.notEqual(buttons(refused(code, false), site, "missing"), "", code);
-    // a transfer nobody saw arrive, with a balance nobody could read
-    for (const usdc of ["missing", "unknown"] as const) {
-      assert.equal(buttons(sent({ pending: true }), site, usdc), "again+circle");
-      assert.doesNotMatch(offer(sent({ pending: true }), { ...site, usdc }).text, /in your wallet/);
-    }
-  }
-  assert.equal(buttons(sent({}), on, "missing"), "circle"); // one gift a day
-  // the balance on the page is a few seconds behind: no offer yet
-  for (const gift of [sent({ old: false }), sent({ old: false, pending: true }), refused("enough", false)]) assert.equal(buttons(gift, on, "missing"), "");
 });
 
 test("networks: one IPv4 address, or one IPv6 /64", () => {

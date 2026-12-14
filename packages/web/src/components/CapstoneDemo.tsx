@@ -4,12 +4,11 @@ import { useAnchorWallet, useWallet } from "@solana/wallet-adapter-react";
 import { PublicKey } from "@solana/web3.js";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Usdc } from "@/lib/gift";
 import { ChargeWallet } from "./ChargeWallet";
 import { TourSimulation } from "./TourSimulation";
 import { WalletButton } from "./WalletButton";
 import {
-  DEMO_CAPACITY, DEMO_NEEDS, DEMO_PLAN, DEMO_PRICE, DEMO_TARGET, fundingProblem, hasLeftovers, returnLeftovers, runDemo,
+  DEMO_CAPACITY, DEMO_NEEDS, DEMO_PLAN, DEMO_PRICE, DEMO_TARGET, fundingProblem, hasLeftovers, returnLeftovers, runDemo, type Usdc,
   type DemoRole, type DemoSnapshot, type DemoStatus, type DemoStep,
 } from "@/lib/capstone-demo";
 import type { CapstoneLifecycle } from "@/lib/capstone-chain";

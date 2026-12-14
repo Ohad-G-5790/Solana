@@ -46,9 +46,9 @@ The relay always accepts its own origin, so branch previews work with the same s
 
 ### The site's own test-USDC faucet
 
-`/api/faucet` sends a visitor's wallet 20 devnet USDC with one click (`packages/web/src/lib/faucet.ts`). The charge box on `/capstone/demo` and the money step on `/start` use it. Circle's faucet stays the way out: the pages offer it when ours is off, empty, or says no.
+`/api/faucet` sends a visitor's wallet 20 devnet USDC with one click (`packages/web/src/lib/faucet.ts`). No page uses it since 14 December 2026: the USDC lines on `/capstone/demo` and `/start` open Circle's faucet directly, which is easier to follow. The wallet can stay empty.
 
-1. Run `node scripts/faucet-wallet.mjs`. It makes a separate wallet once, saves its key outside the repository (`Greenroom-backups/faucet` next to it) and stores it as the Worker secret `FAUCET_KEYPAIR`. Without that secret the faucet is off and the pages look as before.
+1. Run `node scripts/faucet-wallet.mjs`. It makes a separate wallet once, saves its key outside the repository (`Greenroom-backups/faucet` next to it) and stores it as the Worker secret `FAUCET_KEYPAIR`. Without that secret the faucet is off.
 2. Fill the address it prints: USDC at [faucet.circle.com](https://faucet.circle.com/) (20 per address every 2 hours, so one visit there pays for one visitor) and once 1 SOL at [faucet.solana.com](https://faucet.solana.com/). For more USDC at once, ask on Circle's Discord.
 3. `node scripts/faucet-wallet.mjs --balance` shows how many visitors are still covered.
 
@@ -60,7 +60,7 @@ The relay always accepts its own origin, so branch previews work with the same s
 
 Limits: one gift per wallet a day, five wallets per network a day, forty gifts a day in all, nothing for a wallet that already has 18 USDC. These slow down someone who wants to empty it. They cannot stop a person with many networks, so keep only a few days' worth of test money in the wallet. The ledger stores the wallet address, the time, the transfer's signature and a salted hash of the network address, and deletes them after a day. A transfer is paid only while its entry is still in the ledger, and one that nobody saw arrive is looked up on chain before the wallet can ask again, so a slow devnet does not pay twice. Branch previews have no ledger and therefore no faucet.
 
-To switch the faucet off, run `npx wrangler secret delete FAUCET_KEYPAIR --name solana`; the pages go back to Circle's faucet. Do not roll back or revert the deploy for that: Cloudflare does not roll back past a new Durable Object class, and removing the class needs a `deleted_classes` migration.
+To switch the faucet off, run `npx wrangler secret delete FAUCET_KEYPAIR --name solana`. Do not roll back or revert the deploy for that: Cloudflare does not roll back past a new Durable Object class, and removing the class needs a `deleted_classes` migration.
 
 Devnet deployment (5 December 2026, SBPF v3, initialized): program `GWbtjdfjKuSt22xNEiXg91F3gTey4UTMzTKeo3JLnytp`, config `CLjSZFSTsmvf4Uboa5p58jA27F3dtz25JXjETh462qWE`, upgrade authority `EeV7BcabkDDZksd3sVqLeQWtMXChzANkZtKapsiyRLth`, USDC mint `4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU` (Circle devnet USDC; free at faucet.circle.com), Greenroom fee wallet `VWmCwdcsueHfRemR2jKfxCvBTfzzr1R7aQpZrkN112a`, processing wallet `4Y2SvzQjVdNwQZeYSRdnUzDcifeUDbe2Xcd74R4Z7Aon`. The keypairs are kept outside the repository.
 

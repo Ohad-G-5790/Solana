@@ -11,9 +11,8 @@ import { pollVisible } from "@/lib/poll";
 import { inWalletApp, MOBILE_WALLET_ADAPTER, onPhone } from "@/lib/wallets";
 import { useBandSession } from "./BandSession";
 import { RegisterBand, RegisterVenue } from "./Connect";
-import { useFaucet } from "./useFaucet";
 import { WalletButton } from "./WalletButton";
-import { explorerUrl, solFaucet, USDC_FAUCET } from "@/lib/config";
+import { solFaucet, USDC_FAUCET } from "@/lib/config";
 import styles from "./StartGuide.module.css";
 
 /** Play money a visitor needs: SOL for a profile (its deposit and fees), SOL and USDC for the demos. */
@@ -227,15 +226,12 @@ export function StartGuide() {
   const mine = role === "band" ? profile : role === "venue" ? venue : null;
   const [watch, setWatch] = useState(false);
   const { money, state: moneyState, check } = usePlayMoney(wallet, watch);
-  // our own faucet sends the USDC from here; when it has none, or says no, the step goes through Circle's page
-  const faucet = useFaucet(wallet ?? undefined, !money ? "unknown" : money.usdc < DEMO_USDC ? "missing" : "enough", check);
-  const own = !!faucet.ours || !faucet.circle;
   const demoMoney = !!money && money.sol >= DEMO_SOL && money.usdc >= DEMO_USDC;
   const profileMoney = !!money && money.sol >= PROFILE_SOL;
   // a band or venue can make its profile now and get the rest of the demo money later
   const canGoOn = role !== "play" && !mine && profileMoney && !demoMoney;
   // the one green button of the money step: the address first, then the faucet whose money is still missing
-  const press = canGoOn ? "go on" : own ? (faucet.ours && !(money && money.usdc >= DEMO_USDC) ? "USDC" : "SOL") : !hasAddress && !profileMoney ? "copy" : money && money.sol >= DEMO_SOL ? "USDC" : "SOL";
+  const press = canGoOn ? "go on" : !hasAddress && !profileMoney ? "copy" : money && money.sol >= DEMO_SOL ? "USDC" : "SOL";
 
   const steps: StepId[] = role === "play" ? ["role", "wallet", "devnet", "connect", "money"] : ["role", "wallet", "devnet", "connect", "money", "profile"];
   const done: Record<StepId, boolean> = {
@@ -292,21 +288,6 @@ export function StartGuide() {
     // the button just used went away with its step: the keyboard goes on at the next one
     if (byButton || document.activeElement === document.body) target?.querySelector<HTMLElement>("[data-focus]")?.focus({ preventScroll: true });
   }, [count, open, total, next]);
-  // the faucet's answer is read out, and the keyboard stays at the money even when the pressed button is gone
-  const faucets = useRef<HTMLDivElement>(null);
-  const pressed = useRef(false);
-  function askForUsdc() {
-    if (faucet.sending) return;
-    pressed.current = true;
-    faucet.send();
-  }
-  const answer = faucet.gift.phase === "idle" ? "" : faucet.text;
-  useEffect(() => {
-    if (answer) setSaid(answer);
-    if (faucet.sending || !pressed.current) return;
-    pressed.current = false;
-    if (document.activeElement === document.body || faucets.current?.contains(document.activeElement)) faucets.current?.focus({ preventScroll: true });
-  }, [answer, faucet.sending]);
   const show = (id: StepId | null) => {
     asked.current = true;
     setPicked(id);
@@ -491,68 +472,30 @@ export function StartGuide() {
     money: () => (
       <>
         <p>
-          {own ? "You need two kinds of play money." : "A faucet is a site that gives away play money. You need two kinds."} <b>SOL</b> pays the small network fees. <b>USDC</b> buys the tickets.
+          A faucet is a site that gives away play money. You need two kinds. <b>SOL</b> pays the small network fees. <b>USDC</b> buys the tickets.
         </p>
-        {own ? null : (
-          <div className={styles.address}>
-            <h3>1. Copy your address</h3>
-            <code>{wallet}</code>
-            <button type="button" className={`btn ${press === "copy" ? "primary" : "outline"} ${styles.big}`} onClick={() => void copy()}>
-              {copied === "yes" ? "Copied ✓" : "Copy my address"}
-            </button>
-            {copied === "no" ? <span className="small warn">Your browser said no. Select the address above and copy it by hand.</span> : null}
-          </div>
-        )}
-        <div ref={faucets} className={styles.faucets} tabIndex={-1} role="group" aria-label="Play money">
-          {own ? (
-            <Faucet
-              have={money?.usdc}
-              need={DEMO_USDC}
-              unit="USDC"
-              label="1. Get USDC"
-              limit="One gift per wallet a day."
-              button={
-                faucet.ours ? (
-                  <button type="button" className={`btn ${press === "USDC" ? "primary" : "outline"} ${styles.big}`} aria-disabled={faucet.sending} onClick={askForUsdc}>
-                    {faucet.sending ? "Sending…" : faucet.ours === "again" ? "Try again" : `Charge with ${faucet.amount} USDC on DevNet`}
-                  </button>
-                ) : null
-              }
-            >
-              {faucet.text}{" "}
-              {faucet.signature ? (
-                <a href={explorerUrl("tx", faucet.signature)} target="_blank" rel="noreferrer">
-                  See the transfer ↗
-                </a>
-              ) : null}
-              {faucet.circle ? (
-                <>
-                  {" "}
-                  Or use{" "}
-                  <a href={USDC_FAUCET} target="_blank" rel="noreferrer" onClick={() => void copy()}>
-                    Circle&apos;s faucet ↗
-                  </a>
-                  : pick <b>Solana Devnet</b> and paste your address. {copied === "yes" ? "Copied ✓" : copied === "no" ? <span className={styles.byHand}>{wallet}</span> : "We copy it for you."}
-                </>
-              ) : null}
-            </Faucet>
-          ) : null}
+        <div className={styles.address}>
+          <h3>1. Copy your address</h3>
+          <code>{wallet}</code>
+          <button type="button" className={`btn ${press === "copy" ? "primary" : "outline"} ${styles.big}`} onClick={() => void copy()}>
+            {copied === "yes" ? "Copied ✓" : "Copy my address"}
+          </button>
+          {copied === "no" ? <span className="small warn">Your browser said no. Select the address above and copy it by hand.</span> : null}
+        </div>
+        <div className={styles.faucets}>
           <Faucet have={money?.sol} need={DEMO_SOL} unit="SOL" href={solFaucet(wallet ?? undefined)} label="2. Get SOL" limit="You can ask twice every 8 hours." first={press === "SOL"}>
             Your address is filled in already. Press <b>Confirm Airdrop</b> to get 1 SOL.
           </Faucet>
-          {own ? null : (
-            <Faucet have={money?.usdc} need={DEMO_USDC} unit="USDC" href={USDC_FAUCET} label="3. Get USDC" limit="You can ask once every 2 hours." first={press === "USDC"}>
-              {faucet.text ? <>{faucet.text} Use Circle&apos;s faucet now. </> : null}
-              Set the network to <b>Solana Devnet</b>. Paste your address. Press <b>Send 20 USDC</b>.
-            </Faucet>
-          )}
+          <Faucet have={money?.usdc} need={DEMO_USDC} unit="USDC" href={USDC_FAUCET} label="3. Get USDC" limit="You can ask once every 2 hours." first={press === "USDC"}>
+            Set the network to <b>Solana Devnet</b>. Paste your address. Press <b>Send 20 USDC</b>.
+          </Faucet>
         </div>
         <div className={styles.checkRow}>
           <button type="button" className="btn outline" disabled={moneyState === "reading"} onClick={() => void check()}>
             {moneyState === "reading" ? "Checking…" : "Check again"}
           </button>
           <span className={styles.quiet} role="status">
-            {moneyState === "busy" ? BUSY : own ? "This page looks for your money by itself." : "Come back here after each faucet. This page looks for your money by itself."}
+            {moneyState === "busy" ? BUSY : "Come back here after each faucet. This page looks for your money by itself."}
           </span>
         </div>
         {canGoOn ? (
@@ -718,7 +661,7 @@ export function StartGuide() {
           ) : null}
         </Problem>
         <Problem q="The faucet says limit reached">
-          <p>SOL: sign in with GitHub on the faucet page to get more, or wait 8 hours. USDC: our button works once a day, Circle&apos;s faucet every 2 hours. Sitting with other people? Ask one of them to send you some.</p>
+          <p>SOL: sign in with GitHub on the faucet page to get more, or wait 8 hours. USDC: wait 2 hours. Sitting with other people? Ask one of them to send you some.</p>
         </Problem>
         <Problem q="I'm on a phone">
           <p>
@@ -746,8 +689,8 @@ export function StartGuide() {
 }
 
 /** One faucet: how to use it, and how much of its money is in the wallet. */
-function Faucet(props: { have: number | undefined; need: number; unit: string; href?: string; label: string; limit: string; first?: boolean; button?: ReactNode; children: ReactNode }) {
-  const { have, need, unit, href, label, limit, first, button, children } = props;
+function Faucet(props: { have: number | undefined; need: number; unit: string; href: string; label: string; limit: string; first?: boolean; children: ReactNode }) {
+  const { have, need, unit, href, label, limit, first, children } = props;
   const ok = have !== undefined && have >= need;
   return (
     <div className={`${styles.faucet} ${ok ? styles.faucetOk : ""}`}>
@@ -762,11 +705,9 @@ function Faucet(props: { have: number | undefined; need: number; unit: string; h
       {ok ? null : (
         <>
           <p>{children}</p>
-          {button !== undefined ? button : (
-            <a className={`btn ${first ? "primary" : "outline"} ${styles.big}`} href={href} target="_blank" rel="noreferrer">
-              Get {unit} on DevNet ↗
-            </a>
-          )}
+          <a className={`btn ${first ? "primary" : "outline"} ${styles.big}`} href={href} target="_blank" rel="noreferrer">
+            Get {unit} on DevNet ↗
+          </a>
           <p className={styles.quiet}>{limit}</p>
         </>
       )}

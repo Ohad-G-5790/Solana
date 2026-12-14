@@ -87,8 +87,6 @@
 .faucets { display:grid; gap:12px; }
 .faucet { display:grid; gap:10px; padding:16px; border-radius:12px; background:var(--surface-mid); font-size:15px; }
 .faucet .big { justify-self:stretch; width:100%; min-height:60px; border-radius:12px; font-size:18px; }
-.byHand { overflow-wrap:anywhere; user-select:all; }
-.faucets:focus { outline:none; }
 .faucet [aria-disabled=true] { opacity:.5; cursor:not-allowed; }
 .faucetOk { box-shadow:inset 0 0 0 1px var(--accent-border); }
 .faucetOk h3 { color:var(--accent); }

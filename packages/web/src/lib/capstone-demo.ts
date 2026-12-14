@@ -24,7 +24,6 @@ import {
 import { Buffer } from "buffer";
 import rawIdl from "@/idl/capstone.json";
 import { prepareCalendar, timeZoneForVenue } from "@/components/CapstoneCalendar";
-import type { Usdc } from "./gift";
 import { tempWallets } from "./temp-wallets";
 import {
   actionFeeAccounts, ata, bn, buildShowAction, capstoneConfig, capstoneInstruction, capstonePurchase, capstoneShow,
@@ -105,6 +104,9 @@ export const DEMO_PLAN: Omit<DemoStep, "status">[] = [
   { id: "return", title: "Return what's left", who: "Temporary wallets",
     explain: "All remaining SOL and USDC goes back to your wallet." },
 ];
+
+/** Whether a wallet's USDC is enough for what the page is about to do. */
+export type Usdc = "enough" | "missing" | "unknown";
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const usdc = (value: bigint) => `${(Number(value) / 1e6).toFixed(2)} USDC`;
