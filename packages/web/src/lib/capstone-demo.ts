@@ -396,7 +396,6 @@ export async function returnLeftovers(presenter: CapstoneWallet, connection = de
   return { signature, waiting };
 }
 
-/** Checks the presenter can fund a run. Returns a sentence to show, or null when the wallet is ready. */
 /** What keeps this wallet from starting the demo (null: nothing), and whether its USDC is enough. */
 export async function fundingProblem(presenter: PublicKey, connection = demoConnection()): Promise<{ problem: string | null; usdc: Usdc }> {
   const config = await readConfig(connection);

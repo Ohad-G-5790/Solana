@@ -16,7 +16,7 @@ const LOOK_AGAIN_MS = [0, 5_000, 15_000, 30_000];
  * wallet lacks something for this demo, `usdc` what is known about its USDC.
  */
 export function ChargeWallet({ address, low = false, usdc = "unknown", onReturn }: { address?: string; low?: boolean; usdc?: Usdc; onReturn?: () => void }) {
-  // only until the faucet is asked again, here or in the page's other box
+  // only while Circle's faucet is the way, and until ours is asked again, here or in the page's other box
   const [copy, setCopy] = useState<{ turn: number; done: boolean } | null>(null);
   // the demo page shows this box twice: only the one in use is read out
   const [inUse, setInUse] = useState(false);
@@ -24,7 +24,7 @@ export function ChargeWallet({ address, low = false, usdc = "unknown", onReturn 
   const line = useRef<HTMLParagraphElement>(null);
   const pressed = useRef(false);
   const { available, amount, gift, turn, text, ours, circle, signature, sending, send } = useFaucet(address, usdc, onReturn);
-  const copied = copy?.turn === turn ? copy : null;
+  const copied = circle && copy?.turn === turn ? copy : null;
   useEffect(() => {
     if (!onReturn) return;
     let timers: ReturnType<typeof setTimeout>[] = [];

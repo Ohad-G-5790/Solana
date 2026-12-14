@@ -238,7 +238,7 @@ test("the Worker: the clean-up is planned before anything is stored, and without
   assert.equal((await ask({ FAUCET: namespace }, post)).status, 429);
 });
 
-test("a visitor who leaves while the balance is read does not hold up the next one", async (t) => {
+test("a visitor who leaves while the balance is read does not hold up the next one", { timeout: 5_000 }, async (t) => {
   const { chain } = devnet(t);
   const look = () => faucetRoute(new Request("https://worker.example/api/faucet"), env(), async () => { throw Error("not asked"); });
   t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 60_000 }); // nothing remembered from another test
