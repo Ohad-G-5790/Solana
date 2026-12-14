@@ -23,6 +23,7 @@ import {
 import { Buffer } from "buffer";
 import rawIdl from "@/idl/capstone.json";
 import { prepareCalendar, timeZoneForVenue } from "@/components/CapstoneCalendar";
+import type { Usdc } from "./gift";
 import { tempWallets } from "./temp-wallets";
 import {
   actionFeeAccounts, ata, bn, buildShowAction, capstoneConfig, capstoneInstruction, capstonePurchase, capstoneShow,
@@ -395,16 +396,16 @@ export async function returnLeftovers(presenter: CapstoneWallet, connection = de
   return { signature, waiting };
 }
 
-/** Checks the presenter can fund a run. Returns a sentence to show, or null when the wallet is ready. */
-export async function fundingProblem(presenter: PublicKey, connection = demoConnection()): Promise<string | null> {
+/** What keeps this wallet from starting the demo (null: nothing), and whether its USDC is enough. */
+export async function fundingProblem(presenter: PublicKey, connection = demoConnection()): Promise<{ problem: string | null; usdc: Usdc }> {
   const config = await readConfig(connection);
-  if (!config) return "The escrow program is not initialized on this network.";
+  if (!config) return { problem: "The escrow program is not initialized on this network.", usdc: "unknown" };
   const chain = new Chain(connection, config);
   const [lamports, tokens] = await Promise.all([chain.lamports(presenter), chain.tokenBalance(ata(config.mint, presenter))]);
   const missing: string[] = [];
   if (lamports < DEMO_NEEDS.lamports) missing.push(`${(DEMO_NEEDS.lamports / LAMPORTS_PER_SOL).toFixed(2)} devnet SOL (it has ${(lamports / LAMPORTS_PER_SOL).toFixed(3)})`);
   if (tokens < DEMO_NEEDS.usdc) missing.push(`${usdc(DEMO_NEEDS.usdc)} on devnet (it has ${usdc(tokens)})`);
-  return missing.length ? `This wallet needs at least ${missing.join(" and ")}.` : null;
+  return { problem: missing.length ? `This wallet needs at least ${missing.join(" and ")}.` : null, usdc: tokens < DEMO_NEEDS.usdc ? "missing" : "enough" };
 }
 
 /** Runs the whole show. Throws on the first failed step; leftover funds can then be returned with returnLeftovers. */
@@ -454,7 +455,7 @@ async function playShow(presenter: CapstoneWallet, report: DemoReport, connectio
   };
 
   await step("fund", async () => {
-    const problem = await fundingProblem(presenter.publicKey, connection);
+    const { problem } = await fundingProblem(presenter.publicKey, connection);
     if (problem) throw new Error(problem);
     stopped.keep(run, { presenter: presenter.publicKey.toBase58(), keys: Object.fromEntries(roles.map((role) => [role, Array.from(keys[role].secretKey)])) as Record<DemoRole, number[]> });
     const source = ata(mint, presenter.publicKey);

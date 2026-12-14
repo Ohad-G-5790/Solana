@@ -25,7 +25,7 @@ Frontend: [greenroomtours.com/capstone](https://greenroomtours.com/capstone). It
 - **One show, start to finish** runs on the program above, with two fans and five tickets.
 - **Simulate a whole tour** sends an invented band through Europe. Pick 8 dates, 20 dates or 2 months (36 shows, 16 countries, about 330 transactions in 4 minutes). Some shows miss their sales target: the program refunds every fan, and you choose where the van goes instead. At the end you can download a log of every transaction with its fee, slot, instructions and Explorer link.
 
-No wallet? Press "Watch a recorded tour". New to wallets? [greenroomtours.com/start](https://greenroomtours.com/start) takes about five minutes, and the page links to the free USDC and SOL faucets.
+No wallet? Press "Watch a recorded tour". New to wallets? [greenroomtours.com/start](https://greenroomtours.com/start) takes about five minutes, and the page helps you get free test USDC and SOL.
 
 The tour runs on a separate copy of the program, [`69kLrcyf35o7bCpMxTQXLUVA3DrNWjBrFiYGNVcrkDM2`](https://explorer.solana.com/address/69kLrcyf35o7bCpMxTQXLUVA3DrNWjBrFiYGNVcrkDM2?cluster=devnet), so the escrow above keeps its rules. The copy is this source plus [simulation/simulation.patch](simulation/simulation.patch), which changes four things:
 

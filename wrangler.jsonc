@@ -7,8 +7,8 @@
   // the Worker that serves greenroomtours.com is called "solana" in the Cloudflare dashboard:
   // the name here must match it, or deploys go to (or fail on) another Worker
   "name": "solana",
-  // Static files first; anything that is not a file (the capstone sponsorship relay at
-  // /api/capstone/sponsor) reaches this script, which passes the rest back to the assets.
+  // Static files first; anything that is not a file (the two capstone relays and the test-USDC
+  // faucet under /api/) reaches this script, which passes the rest back to the assets.
   "main": "packages/web/src/worker.ts",
   "compatibility_date": "2026-01-01",
   "compatibility_flags": ["nodejs_compat"],
@@ -19,12 +19,18 @@
     "binding": "ASSETS",
     "not_found_handling": "404-page"
   },
-  // Public settings of the relay. Two settings are secrets, never vars:
-  // CAPSTONE_SPONSOR_KEYPAIR (the processing wallet's key) and CAPSTONE_SPONSOR_RPC_URL
-  // (a devnet RPC with its API key; api.devnet.solana.com refuses requests from Workers).
-  // Set them with: npx wrangler secret put <NAME>
+  // The faucet's ledger (who got test USDC in the last day). `wrangler deploy` creates it.
+  // Branch previews get no binding on purpose: they have no faucet.
+  "durable_objects": { "bindings": [{ "name": "FAUCET", "class_name": "Faucet" }] },
+  "migrations": [{ "tag": "faucet-v1", "new_sqlite_classes": ["Faucet"] }],
+  // Public settings. Three settings are secrets, never vars:
+  // CAPSTONE_SPONSOR_KEYPAIR (the processing wallet's key), CAPSTONE_SPONSOR_RPC_URL
+  // (a devnet RPC with its API key; api.devnet.solana.com refuses requests from Workers)
+  // and FAUCET_KEYPAIR (the faucet wallet's key; without it the faucet is off).
+  // Set them with: npx wrangler secret put <NAME>; for the faucet: node scripts/faucet-wallet.mjs
   "vars": {
     "CAPSTONE_SPONSOR_ORIGIN": "https://greenroomtours.com",
-    "CAPSTONE_SPONSOR_MAX_PER_HOUR": "250"
+    "CAPSTONE_SPONSOR_MAX_PER_HOUR": "250",
+    "FAUCET_USDC": "20"
   }
 }

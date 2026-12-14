@@ -3,6 +3,7 @@
 import { useAnchorWallet } from "@solana/wallet-adapter-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { Usdc } from "@/lib/gift";
 import { ChargeWallet } from "./ChargeWallet";
 import { TourSimulation } from "./TourSimulation";
 import { WalletButton } from "./WalletButton";
@@ -45,6 +46,7 @@ export function CapstoneDemo() {
   const [show, setShow] = useState<DemoSnapshot | null>(null);
   const [cast, setCast] = useState<Record<DemoRole, string> | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [holds, setHolds] = useState<Usdc>("unknown"); // whether the wallet's USDC is enough
   const [checking, setChecking] = useState(false);
   const [leftovers, setLeftovers] = useState(false);
   const [returning, setReturning] = useState(false);
@@ -58,7 +60,9 @@ export function CapstoneDemo() {
     setChecking(true);
     setLeftovers(await hasLeftovers(wallet.publicKey));
     try {
-      setProblem(await fundingProblem(wallet.publicKey));
+      const funds = await fundingProblem(wallet.publicKey);
+      setProblem(funds.problem);
+      setHolds(funds.usdc);
     } catch (error) {
       setProblem(`Couldn't read this wallet's devnet balances. ${reason(error)}`);
     } finally {
@@ -68,6 +72,7 @@ export function CapstoneDemo() {
 
   useEffect(() => {
     setProblem(null);
+    setHolds("unknown");
     if (wallet) void check();
   }, [wallet, check]);
 
@@ -164,7 +169,7 @@ export function CapstoneDemo() {
         {leftovers && phase !== "running" && <button type="button" className="btn primary" disabled={returning} onClick={() => void sweep()}>Return leftover funds</button>}
       </div>
     </section>
-    <ChargeWallet address={wallet?.publicKey.toBase58()} low={!!wallet && !!problem && phase !== "running"} onReturn={phase === "running" ? undefined : check} />
+    <ChargeWallet address={wallet?.publicKey.toBase58()} low={!!wallet && !!problem && phase !== "running"} usdc={holds} onReturn={phase === "running" ? undefined : check} />
 
     {notice && <section className={`${styles.notice} ${notice.error ? styles.noticeError : ""}`} role={notice.error ? "alert" : "status"}>
       <p>{notice.text}</p>
