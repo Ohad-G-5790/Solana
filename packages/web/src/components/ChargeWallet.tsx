@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { explorerUrl, solFaucet, USDC_FAUCET } from "@/lib/config";
+import type { Usdc } from "@/lib/gift";
 import { useFaucet } from "./useFaucet";
 import styles from "./ChargeWallet.module.css";
 
@@ -11,17 +12,19 @@ const LOOK_AGAIN_MS = [0, 5_000, 15_000, 30_000];
 /**
  * Free devnet money for the demos. Greenroom's own faucet sends the test USDC with one click. When it is off,
  * empty or says no, Circle's page is the way: it takes no address in its link, so the button copies it on the way
- * out. Solana's page opens with the address filled in. `onReturn` reads the new balance; `low` and `lowUsdc` say
- * that the wallet lacks something for this demo, and whether USDC is part of it.
+ * out. Solana's page opens with the address filled in. `onReturn` reads the new balance; `low` says that the
+ * wallet lacks something for this demo, `usdc` what is known about its USDC.
  */
-export function ChargeWallet({ address, low = false, lowUsdc = false, onReturn }: { address?: string; low?: boolean; lowUsdc?: boolean; onReturn?: () => void }) {
-  const [copied, setCopied] = useState<"yes" | "no" | null>(null);
+export function ChargeWallet({ address, low = false, usdc = "unknown", onReturn }: { address?: string; low?: boolean; usdc?: Usdc; onReturn?: () => void }) {
+  // only until the faucet is asked again, here or in the page's other box
+  const [copy, setCopy] = useState<{ turn: number; done: boolean } | null>(null);
   // the demo page shows this box twice: only the one in use is read out
   const [inUse, setInUse] = useState(false);
   const away = useRef(false);
   const line = useRef<HTMLParagraphElement>(null);
   const pressed = useRef(false);
-  const { available, amount, gift, text, ours, circle, signature, sending, send } = useFaucet(address, lowUsdc, onReturn);
+  const { available, amount, gift, turn, text, ours, circle, signature, sending, send } = useFaucet(address, usdc, onReturn);
+  const copied = copy?.turn === turn ? copy : null;
   useEffect(() => {
     if (!onReturn) return;
     let timers: ReturnType<typeof setTimeout>[] = [];
@@ -49,18 +52,17 @@ export function ChargeWallet({ address, low = false, lowUsdc = false, onReturn }
   const leave = () => { away.current = true; };
   function copyAndLeave() {
     leave();
-    if (address) navigator.clipboard.writeText(address).then(() => setCopied("yes"), () => setCopied("no"));
+    if (address) navigator.clipboard.writeText(address).then(() => setCopy({ turn, done: true }), () => setCopy({ turn, done: false }));
   }
   function ask() {
     if (sending) return;
     pressed.current = true;
-    setCopied(null);
     send();
   }
 
   function words(): ReactNode {
-    if (copied === "yes") return <><strong>Your address is copied.</strong> On Circle&apos;s page: pick <b>Solana Devnet</b>, paste, press <b>Send 20 USDC</b>. Then come back here.</>;
-    if (copied === "no") return <><strong>Copy your address by hand:</strong> <code>{address}</code>. On Circle&apos;s page pick <b>Solana Devnet</b> and paste it.</>;
+    if (copied?.done) return <><strong>Your address is copied.</strong> On Circle&apos;s page: pick <b>Solana Devnet</b>, paste, press <b>Send 20 USDC</b>. Then come back here.</>;
+    if (copied) return <><strong>Copy your address by hand:</strong> <code>{address}</code>. On Circle&apos;s page pick <b>Solana Devnet</b> and paste it.</>;
     const title = <><strong>Charge your wallet</strong> with free test money.</>;
     if (!address && available) return <>{title} Connect it, and we send you {amount} USDC with one click.</>;
     if (gift.phase === "idle" && !ours) return <>{title} On Circle&apos;s page pick <b>Solana Devnet</b>{address ? " and paste your address. We copy it for you." : "."} You get 20 USDC, enough for any tour.</>;

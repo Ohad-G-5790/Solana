@@ -252,7 +252,7 @@ export function TourSimulation({ invite }: { invite: boolean }) {
               ? <>Your wallet has {(funds.sol / 1e9).toFixed(2)} SOL and {usdcText(funds.usdc)} on devnet. This tour borrows {lent(tour)}. <Link href="/start?role=play">Get free test money</Link></>
               : <>It borrows {lent(tour)}. About 90% of it comes back. <Link href="/start?role=play">New here? Set up in 5 minutes</Link></>}
           </p>
-          {!running && <ChargeWallet address={wallet?.publicKey.toBase58()} low={!!wallet && !!funds && !ready} lowUsdc={!!funds && funds.usdc < tour.budget.usdc} onReturn={check} />}
+          {!running && <ChargeWallet address={wallet?.publicKey.toBase58()} low={!!wallet && !!funds && !ready} usdc={!funds ? "unknown" : funds.usdc < tour.budget.usdc ? "missing" : "enough"} onReturn={check} />}
         </div>
       </div>
       <aside className={styles.rules} aria-label="Simulation rules">

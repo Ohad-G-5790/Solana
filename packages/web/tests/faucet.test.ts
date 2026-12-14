@@ -3,7 +3,7 @@ import { test, type TestContext } from "node:test";
 import { utils } from "@anchor-lang/core";
 import { Connection, Keypair, PublicKey, SendTransactionError, Transaction } from "@solana/web3.js";
 import { faucetRoute, giveUsdc, networkOf, sweepLedger, type FaucetEnv, type Ledger } from "../src/lib/faucet";
-import { offer, type Gift } from "../src/lib/gift";
+import { offer, type Gift, type Usdc } from "../src/lib/gift";
 import worker, { Faucet } from "../src/worker";
 
 const origin = "https://greenroom.example.com";
@@ -22,7 +22,7 @@ function memory() {
 
 /** A devnet that only knows what the faucet asks it. */
 function devnet(t: TestContext, options: { visitor?: number; refuse?: boolean; lose?: boolean; fails?: boolean } = {}) {
-  const chain = { usdc: 100, sol: 1, visitor: options.visitor ?? 0, height: 100, lose: !!options.lose, down: false, hang: null as Promise<void> | null };
+  const chain = { usdc: 100, sol: 1, visitor: options.visitor ?? 0, height: 100, lose: !!options.lose, down: false, hang: null as Promise<void> | null, stall: null as Promise<void> | null };
   const sent = new Map<string, Transaction>();
   const calls: string[] = [];
   const account = (lamports: number, data = Buffer.alloc(0)) => ({ lamports, data, owner: PublicKey.default, executable: false });
@@ -39,6 +39,7 @@ function devnet(t: TestContext, options: { visitor?: number; refuse?: boolean; l
       await new Promise((resolve) => setImmediate(resolve)); // a real node takes a moment, and others get their turn
       if (chain.down) throw TypeError("fetch failed");
       if (name === "getLatestBlockhash") await chain.hang;
+      if (name === "getMultipleAccountsInfo") await chain.stall;
       return work(...args);
     };
     // some of these are set in web3.js's constructor: the empty setter keeps ours
@@ -237,20 +238,40 @@ test("the Worker: the clean-up is planned before anything is stored, and without
   assert.equal((await ask({ FAUCET: namespace }, post)).status, 429);
 });
 
-test("the pages: whoever lacks USDC always has a way to get it", () => {
+test("a visitor who leaves while the balance is read does not hold up the next one", async (t) => {
+  const { chain } = devnet(t);
+  const look = () => faucetRoute(new Request("https://worker.example/api/faucet"), env(), async () => { throw Error("not asked"); });
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 60_000 }); // nothing remembered from another test
+  chain.stall = new Promise(() => {}); // on Cloudflare this read dies with the visitor and never ends
+  void look();
+  await new Promise((resolve) => setImmediate(resolve));
+  chain.stall = null;
+  assert.deepEqual(await (await look()).json(), { available: true, amount: 20 });
+});
+
+test("the pages: whoever lacks USDC has a way to get it, and nothing is called there that may not be", () => {
   const sent = (patch: object): Gift => ({ phase: "sent", amount: 20, signature: "s", pending: false, old: true, ...patch });
-  const refused = (code: string): Gift => ({ phase: "refused", code, error: "No." });
-  const on = { available: true, amount: 20, missing: true }, off = { available: false, amount: 0, missing: true };
-  assert.equal(offer({ phase: "idle" }, on).ours, "send");
-  assert.deepEqual(offer({ phase: "idle" }, off), { text: "", circle: true });
-  for (const gift of [{ phase: "idle" } as Gift, sent({}), sent({ pending: true }), ...["off", "empty", "wallet", "enough", "today", "network", "wait", "failed"].map(refused)]) {
-    for (const site of [on, off]) assert.ok(offer(gift, site).ours || offer(gift, site).circle, JSON.stringify([gift, site]));
+  const refused = (code: string, old = true): Gift => ({ phase: "refused", code, error: "No.", old });
+  const codes = ["off", "empty", "wallet", "enough", "today", "network", "wait", "failed"];
+  const on = { available: true, amount: 20 }, off = { available: false, amount: 0 };
+  const buttons = (gift: Gift, site: typeof on, usdc: Usdc) => { const { ours, circle } = offer(gift, { ...site, usdc }); return [ours, circle && "circle"].filter(Boolean).join("+"); };
+  assert.equal(buttons({ phase: "idle" }, on, "missing"), "send");
+  assert.equal(buttons({ phase: "idle" }, off, "missing"), "circle");
+  for (const site of [on, off]) {
+    for (const gift of [sent({}), sent({ pending: true }), ...codes.map((code) => refused(code))]) {
+      assert.notEqual(buttons(gift, site, "missing"), "", JSON.stringify(gift));
+      assert.deepEqual(offer(gift, { ...site, usdc: "enough" }), { text: "You have enough USDC." }); // no old message once the money is there
+    }
+    for (const code of codes.filter((code) => code !== "enough")) assert.notEqual(buttons(refused(code, false), site, "missing"), "", code);
+    // a transfer nobody saw arrive, with a balance nobody could read
+    for (const usdc of ["missing", "unknown"] as const) {
+      assert.equal(buttons(sent({ pending: true }), site, usdc), "again+circle");
+      assert.doesNotMatch(offer(sent({ pending: true }), { ...site, usdc }).text, /in your wallet/);
+    }
   }
-  // money that just left has a moment to arrive, and a wallet that has it is left alone
-  for (const gift of [sent({ old: false }), sent({ old: false, pending: true })]) assert.deepEqual(Object.keys(offer(gift, on)), ["text"]);
-  for (const gift of [sent({}), sent({ pending: true }), refused("enough")]) assert.deepEqual(Object.keys(offer(gift, { ...on, missing: false })), ["text"]);
-  assert.equal(offer(sent({}), on).ours, undefined); // one gift a day
-  assert.equal(offer(sent({ pending: true }), on).ours, "again");
+  assert.equal(buttons(sent({}), on, "missing"), "circle"); // one gift a day
+  // the balance on the page is a few seconds behind: no offer yet
+  for (const gift of [sent({ old: false }), sent({ old: false, pending: true }), refused("enough", false)]) assert.equal(buttons(gift, on, "missing"), "");
 });
 
 test("networks: one IPv4 address, or one IPv6 /64", () => {

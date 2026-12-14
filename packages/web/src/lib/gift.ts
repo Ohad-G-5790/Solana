@@ -1,12 +1,16 @@
 /**
  * What the pages say and offer about a gift from Greenroom's own faucet (lib/faucet.ts). Pure, so every case can be
- * tested without a browser. The rule behind it: a wallet that still lacks USDC always has a way to get some.
+ * tested without a browser. Two rules behind it: a wallet that still lacks USDC always has a way to get some, and the
+ * page never says that money is there unless the chain said so.
  */
 export type Gift =
   | { phase: "idle" | "sending" }
-  /** `old`: time enough has passed for the money to show up in the balance. */
   | { phase: "sent"; amount: number; signature: string; pending: boolean; old: boolean }
-  | { phase: "refused"; code: string; error: string };
+  | { phase: "refused"; code: string; error: string; old: boolean };
+// `old`: time enough has passed since the answer for the balance on the page to be up to date
+
+/** Whether the wallet's balance is enough for what this page is about to do. */
+export type Usdc = "enough" | "missing" | "unknown";
 
 export interface Offer {
   text: string;
@@ -16,22 +20,23 @@ export interface Offer {
   circle?: boolean;
 }
 
-/** `missing`: the wallet has less USDC than this page needs, or we do not know yet. */
-export function offer(gift: Gift, { available, amount, missing }: { available: boolean; amount: number; missing: boolean }): Offer {
+export function offer(gift: Gift, { available, amount, usdc }: { available: boolean; amount: number; usdc: Usdc }): Offer {
+  if (gift.phase === "sending") return { text: `Sending ${amount} USDC to your wallet. This takes a few seconds.`, ours: "send" };
   const first: Offer = available
     ? { text: `Press the button and we send you ${amount} USDC${amount >= 18 ? ", enough for any tour" : ""}.`, ours: "send" }
     : { text: "", circle: true };
-  switch (gift.phase) {
-    case "idle": return first;
-    case "sending": return { text: `Sending ${amount} USDC to your wallet. This takes a few seconds.`, ours: "send" };
-    case "sent":
-      if (!gift.old) return { text: gift.pending ? `${gift.amount} USDC is on its way. Devnet is slow right now. Give it a minute.` : `${gift.amount} USDC is in your wallet.` };
-      if (!missing) return { text: `${gift.amount} USDC is in your wallet.` };
-      if (gift.pending) return { text: "Your USDC did not arrive. Devnet is slow today.", ours: "again", circle: true };
-      return { text: `You already got today's ${gift.amount} USDC from us.`, circle: true };
-    case "refused":
-      if (gift.code === "enough") return missing ? { ...first, text: first.text || gift.error } : { text: gift.error };
-      if (gift.code === "wait" || gift.code === "failed") return { text: gift.error, ours: "again", circle: true };
-      return { text: gift.error, circle: true };
+  if (gift.phase !== "sent" && gift.phase !== "refused") return first;
+  if (gift.old && usdc === "enough") return { text: "You have enough USDC." };
+
+  if (gift.phase === "sent") {
+    if (gift.pending) {
+      return gift.old
+        ? { text: "Your USDC did not arrive yet. Devnet is slow today.", ours: "again", circle: true }
+        : { text: `${gift.amount} USDC is on its way. Devnet is slow right now. Give it a minute.` };
+    }
+    return gift.old && usdc === "missing" ? { text: `You already got today's ${gift.amount} USDC from us.`, circle: true } : { text: `${gift.amount} USDC is in your wallet.` };
   }
+  if (gift.code === "enough") return gift.old ? { ...first, text: first.text || gift.error } : { text: gift.error };
+  if (gift.code === "wait" || gift.code === "failed") return { text: gift.error, ours: "again", circle: true };
+  return { text: gift.error, circle: true };
 }

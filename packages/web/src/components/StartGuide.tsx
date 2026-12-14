@@ -233,7 +233,7 @@ export function StartGuide() {
   const [watch, setWatch] = useState(false);
   const { money, state: moneyState, check } = usePlayMoney(wallet, watch);
   // our own faucet sends the USDC from here; when it has none, or says no, the step goes through Circle's page
-  const faucet = useFaucet(wallet ?? undefined, !money || money.usdc < DEMO_USDC, check);
+  const faucet = useFaucet(wallet ?? undefined, !money ? "unknown" : money.usdc < DEMO_USDC ? "missing" : "enough", check);
   const own = !!faucet.ours || !faucet.circle;
   const demoMoney = !!money && money.sol >= DEMO_SOL && money.usdc >= DEMO_USDC;
   const profileMoney = !!money && money.sol >= PROFILE_SOL;

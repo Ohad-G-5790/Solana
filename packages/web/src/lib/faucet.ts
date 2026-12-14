@@ -49,7 +49,7 @@ const POLL_MS = 1_500;
 const CALL_MS = 10_000; // a node that says nothing for this long will not answer
 const LATE_BLOCKS = 30; // nodes disagree a little about the block height: only call a transfer expired well after its last block
 const STATUS_FRESH_MS = 20_000;
-const STUCK_MS = 2 * 60_000; // a gift that never got as far as a signature because the server stopped; a running one takes 30 seconds at most
+const STUCK_MS = 2 * 60_000; // a gift that never got as far as a signature because the server stopped; a running one gets there within 40 seconds
 
 /** One gift. Written down before the money leaves, so a second click cannot send it twice. */
 type Gift = { at: number; net: string; signature?: string; until?: number; landed?: boolean };
@@ -311,7 +311,7 @@ function transfer(from: PublicKey, to: PublicKey, owner: PublicKey, amount: bigi
 }
 
 type Stock = "full" | "empty" | "silent";
-let known: { wallet: string; at: number; stock: Promise<Stock> } | null = null;
+let known: { wallet: string; at: number; stock: Stock } | null = null;
 
 async function count({ wallet, connection, amount }: Setup): Promise<Stock> {
   try {
@@ -322,11 +322,17 @@ async function count({ wallet, connection, amount }: Setup): Promise<Stock> {
   }
 }
 
-/** Whether there is money for one more gift. One read of the chain serves everybody who asks within 20 seconds. */
-function stock(faucet: Setup): Promise<Stock> {
+/**
+ * Whether there is money for one more gift. One read of the chain serves everybody who asks within 20 seconds.
+ * Only the finished answer is shared, never the running read: on Cloudflare a read ends with the visitor who started
+ * it, and anybody else waiting for it would wait for ever.
+ */
+async function stock(faucet: Setup): Promise<Stock> {
   const wallet = faucet.wallet.publicKey.toBase58();
-  if (known?.wallet !== wallet || Date.now() - known.at >= STATUS_FRESH_MS) known = { wallet, at: Date.now(), stock: count(faucet) };
-  return known.stock;
+  if (known?.wallet === wallet && Date.now() - known.at < STATUS_FRESH_MS) return known.stock;
+  const now = await count(faucet);
+  known = { wallet, at: Date.now(), stock: now };
+  return now;
 }
 
 /** A request body with one short address in it, or null. */
