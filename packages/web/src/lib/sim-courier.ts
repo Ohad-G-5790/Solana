@@ -7,6 +7,7 @@ import { ComputeBudgetProgram, Connection, Transaction, type Keypair, type Publi
 import { Buffer } from "buffer";
 import { PUBLIC_RPC } from "./capstone-demo";
 import { RELAY_PATH } from "./config";
+import { fetchWithin } from "./fetch-within";
 
 export const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -50,7 +51,7 @@ function lanesFetch(relay: string): typeof fetch {
       const lane = await claim(turn, gapOf);
       let response: Response | null = null;
       try {
-        response = await fetch(lane.url, init);
+        response = await fetchWithin(lane.url, init, 12_000);
       } catch (error) {
         if (attempt >= 12 || Date.now() - began > TRY_FOR_MS) throw error;
       }

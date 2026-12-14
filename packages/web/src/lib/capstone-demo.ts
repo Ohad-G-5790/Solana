@@ -32,6 +32,7 @@ import {
   type CapstoneConfig, type CapstoneLifecycle, type CapstoneShow, type CapstoneShowRow, type CapstoneWallet,
 } from "./capstone-chain";
 import { RELAY_PATH, RPC_URL } from "./config";
+import { fetchWithin } from "./fetch-within";
 
 export const DEMO_PRICE = 1_000_000n; // 1.00 USDC
 export const DEMO_CAPACITY = 5;
@@ -72,6 +73,8 @@ export type DemoReport = {
   wallets(addresses: Record<DemoRole, string>): void;
   /** The wallet is asked to approve ("again": the first approval came too late to count); null once it answered. */
   approve(ask: "first" | "again" | null): void;
+  /** The approval is there, and the money is on its way. */
+  sending(): void;
 };
 
 export const DEMO_PLAN: Omit<DemoStep, "status">[] = [
@@ -112,8 +115,10 @@ export const PUBLIC_RPC = process.env.NEXT_PUBLIC_CAPSTONE_RPC_URL || RPC_URL;
 const GAP_MS = 90; // public devnet allows about 100 requests per 10 seconds per address
 /** Nobody answered for this long: whoever asked says so, instead of leaving the visitor in front of a still page. */
 const PATIENCE_MS = 20_000;
+/** One request gets this long. A send that took longer may still have landed: the same bytes again do no harm. */
+const ANSWER_MS = 8_000;
 const BUSY = "Solana devnet is busy right now. Wait a minute, then try again.";
-const isBusy = (error: unknown) => /429|Too many requests|rate limit/i.test(message(error));
+const isBusy = (error: unknown) => /429|Too many requests|rate limit|timeout|fetch|network|Minimum context slot|ECONNRESET|socket/i.test(message(error));
 
 /**
  * Two ways to devnet: the site's relay, and the public endpoint while the relay is missing or busy. One that says
@@ -139,7 +144,7 @@ function twoWayFetch(relay: string): typeof fetch {
       way.nextAt = start + GAP_MS;
       if (start > now) await sleep(start - now);
       try {
-        response = await fetch(way.url, init);
+        response = await fetchWithin(way.url, init, ANSWER_MS);
       } catch (error) {
         problem = error;
         way.restUntil = Date.now() + 2_000;
@@ -150,7 +155,8 @@ function twoWayFetch(relay: string): typeof fetch {
         continue;
       }
       if (response.status !== 429 && response.status < 500) return response;
-      way.restUntil = Date.now() + (Number(response.headers.get("retry-after")) || 3) * 1_000;
+      // the public endpoint asks for ten seconds, in a header that other sites cannot read
+      way.restUntil = Date.now() + (Number(response.headers.get("retry-after")) || (way.url === relay ? 3 : 10)) * 1_000;
     }
   };
 }
@@ -223,6 +229,11 @@ export function closeTokenAccount(account: PublicKey, destination: PublicKey, ow
   });
 }
 
+/** Blocks past a transaction's last one before it counts as gone, so a node that lags behind cannot fool the page. */
+const SPARE_BLOCKS = 12;
+/** A transaction is in or gone long before this. If devnet itself stands still, the page says so and keeps the keys. */
+const GIVE_UP_MS = 180_000;
+
 class Chain {
   private lastSlot = 0;
   constructor(readonly connection: Connection, readonly config: CapstoneConfig) {}
@@ -232,8 +243,8 @@ class Chain {
       try {
         return await call();
       } catch (error) {
-        if (!/Minimum context slot|fetch|network|ECONNRESET|socket|429|Too many requests/i.test(message(error))) throw error;
-        if (attempt >= 30 || Date.now() - began > 45_000) throw isBusy(error) ? new Error(BUSY) : error;
+        if (!isBusy(error)) throw error;
+        if (attempt >= 30 || Date.now() - began > 45_000) throw new Error(BUSY);
         await sleep(500);
       }
     }
@@ -256,34 +267,48 @@ class Chain {
     }
   }
 
-  /** Sends what the wallet signed. Null: the approval came too late, nothing was sent, and the wallet can be asked again. */
-  async land(raw: Buffer | Uint8Array, lastValidBlockHeight: number): Promise<string | null> {
-    for (;;) {
+  /** It can never land any more, and it did not: the chain is past its last block by a few, and does not know it. */
+  private async tooLate(signature: string, lastValidBlockHeight: number): Promise<boolean> {
+    if (await this.patiently(() => this.connection.getBlockHeight("confirmed")) <= lastValidBlockHeight + SPARE_BLOCKS) return false;
+    const { value: [known] } = await this.patiently(() => this.connection.getSignatureStatuses([signature], { searchTransactionHistory: true }));
+    return !known;
+  }
+
+  /**
+   * Sends what the wallet signed. Null: the approval came too late and the money did not move, so the wallet can be
+   * asked again. `arrived` looks for the money itself: a lost answer must never be taken for a lost transaction.
+   */
+  async land(raw: Buffer | Uint8Array, lastValidBlockHeight: number, arrived: () => Promise<boolean>): Promise<string | null> {
+    const signature = utils.bytes.bs58.encode(raw.subarray(1, 65)); // the first one in the bytes
+    for (const began = Date.now(); Date.now() - began < GIVE_UP_MS;) {
       try {
         return await this.confirm(await this.submit(raw), lastValidBlockHeight);
       } catch (error) {
-        if (/expired before confirmation/i.test(message(error))) return null;
-        if (!/Blockhash not found/i.test(message(error))) throw error;
-        // too old, or too new for the node that was asked
-        if (await this.patiently(() => this.connection.getBlockHeight("confirmed")) > lastValidBlockHeight) return null;
+        if (!/Blockhash not found|expired before confirmation/i.test(message(error))) throw error;
+        // too old, or too new for the node that was asked; or an earlier try landed and only its answer got lost
+        if (await arrived()) return signature;
+        if (await this.tooLate(signature, lastValidBlockHeight)) return await arrived() ? signature : null;
         await sleep(1000);
       }
     }
+    throw new Error(BUSY);
   }
 
   async confirm(signature: string, lastValidBlockHeight: number): Promise<string> {
-    for (let poll = 0; ; poll++) {
+    const began = Date.now();
+    for (let poll = 0; Date.now() - began < GIVE_UP_MS; poll++) {
       const { value: [status] } = await this.patiently(() => this.connection.getSignatureStatuses([signature]));
       if (status?.err) throw new Error(describe(status.err));
       if (status?.confirmationStatus === "confirmed" || status?.confirmationStatus === "finalized") {
         this.lastSlot = Math.max(this.lastSlot, status.slot);
         return signature;
       }
-      if (poll % 8 === 7 && await this.patiently(() => this.connection.getBlockHeight("confirmed")) > lastValidBlockHeight) {
+      if (!status && poll % 8 === 7 && await this.tooLate(signature, lastValidBlockHeight)) {
         throw new Error(`${signature} expired before confirmation`);
       }
       await sleep(700);
     }
+    throw new Error(BUSY);
   }
 
   /** Signs with every keypair (the first pays the network fee) and waits for confirmation. */
@@ -309,16 +334,16 @@ class Chain {
       const tx = new Transaction({ feePayer: this.config.processor, blockhash, lastValidBlockHeight }).add(instruction);
       tx.partialSign(signer);
       try {
-        const response = await fetch(sponsorUrl, {
+        const response = await fetchWithin(sponsorUrl, {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ transaction: encodePartial(tx) }),
-        });
+        }, 30_000);
         const outcome = await response.json().catch(() => ({})) as { signature?: string; error?: string };
         if (!response.ok || !outcome.signature) throw new Error(outcome.error ?? "The sponsor relay is unavailable.");
         return await this.confirm(outcome.signature, lastValidBlockHeight);
       } catch (error) {
         if (await landed()) return undefined;
-        if (attempt >= 3 || !lagging(error)) throw error;
+        if (attempt >= 3 || !lagging(error)) throw isBusy(error) ? new Error(BUSY) : error;
         await sleep(1500);
       }
     }
@@ -524,18 +549,16 @@ async function playShow(presenter: CapstoneWallet, report: DemoReport, connectio
       try {
         signed = await presenter.signTransaction(tx);
       } catch (error) {
-        stopped.drop(run);
+        if (!asked) stopped.drop(run); // once something was signed, its keys stay: "Return leftover funds" clears them
         throw new Error(/reject|declin|denied|cancel|closed/i.test(message(error))
-          ? "You closed the wallet's window, so nothing was sent. Press Play to try again."
+          ? "You closed the wallet's window, so nothing was sent. Play again when you are ready."
           : `The wallet did not approve the transaction. ${message(error)}`);
       } finally {
         report.approve(null);
       }
-      signature = await chain.land(signed.serialize(), lastValidBlockHeight);
-      if (!signature && asked >= 2) {
-        stopped.drop(run);
-        throw new Error("The approval reached devnet too late, so nothing was sent. Press Play and approve within a minute.");
-      }
+      report.sending();
+      signature = await chain.land(signed.serialize(), lastValidBlockHeight, async () => await chain.lamports(band.publicKey) > 0);
+      if (!signature && asked >= 2) throw new Error("The approval reached devnet too late, so nothing was sent. Play again and approve within a minute.");
     }
     const total = FUNDING.band + FUNDING.venue + FUNDING.fanA + FUNDING.fanB;
     return { signature, detail: `0.06 SOL and ${usdc(total)} sent. The fans got USDC only, no SOL.` };

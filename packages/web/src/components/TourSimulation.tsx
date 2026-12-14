@@ -14,6 +14,7 @@ import {
   ACTS, CHOICE_MS, dayText, driveText, emptySim, onRoute, reduce, SIM_BAND, SIM_CAPACITY, usdcText,
   type ActId, type Choice, type RecordedRun, type SimEvent, type SimState, type SimStop, type StopState,
 } from "@/lib/tour-sim";
+import { noWindow } from "@/lib/wallets";
 import { ChargeWallet } from "./ChargeWallet";
 import { Encore, LogButtons } from "./TourEncore";
 import { TourMap } from "./TourMap";
@@ -26,7 +27,7 @@ const PROGRAM = "69kLrcyf35o7bCpMxTQXLUVA3DrNWjBrFiYGNVcrkDM2";
 
 const lent = ({ budget }: Tour) => `${budget.usdc / 1e6} test USDC and ${budget.lamports / 1e9} test SOL`;
 const storyOf = (tour: Tour): Record<ActId, string> => ({
-  fund: `Approve one transaction in your wallet. It lends the band ${lent(tour)}, and most of it comes back. No window? Click your wallet's icon at the top right of your browser.`,
+  fund: `Approve one transaction in your wallet. It lends the band ${lent(tour)}, and most of it comes back. No window? ${noWindow("your wallet")}`,
   book: `${tour.route.length} clubs say yes. Each booking is an agreement on Solana: the price, the split and the tickets it has to sell.`,
   sell: `Fifteen fan wallets buy for themselves and their friends, ${tour.price / 1e6} USDC a ticket. The money waits in escrow, where nobody can touch it.`,
   deadline: "Two months before each show, the program checks the target. Enough tickets and the show is on. Too few and it's cancelled.",

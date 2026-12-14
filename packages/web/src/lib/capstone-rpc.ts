@@ -71,13 +71,17 @@ export async function rpcRelay(request: Request, env: SponsorEnv): Promise<Respo
     windowEnds = Date.now() + 60_000;
     used = 0;
   }
-  if (++used > PER_MINUTE) return reply("Too many requests. Try again in a minute.", 429);
+  if (++used > PER_MINUTE) {
+    const wait = String(Math.max(1, Math.ceil((windowEnds - Date.now()) / 1000)));
+    return Response.json({ error: "Too many requests. Try again in a minute." }, { status: 429, headers: { ...cors, "Retry-After": wait } });
+  }
 
   try {
     const response = await fetch(upstream, { method: "POST", headers: { "Content-Type": "application/json" }, body });
+    const wait = response.headers.get("Retry-After");
     return new Response(response.body, {
       status: response.status,
-      headers: { ...cors, "Content-Type": response.headers.get("Content-Type") ?? "application/json" },
+      headers: { ...cors, "Content-Type": response.headers.get("Content-Type") ?? "application/json", ...(wait ? { "Retry-After": wait } : {}) },
     });
   } catch (error) {
     // Server log only; the upstream URL holds a key and never goes to the browser.

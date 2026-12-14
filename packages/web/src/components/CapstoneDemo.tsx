@@ -16,6 +16,7 @@ import type { CapstoneLifecycle } from "@/lib/capstone-chain";
 import { explorerUrl } from "@/lib/config";
 import { glide } from "@/lib/motion";
 import { NOTHING_YET } from "@/lib/temp-wallets";
+import { noWindow, walletLabel } from "@/lib/wallets";
 import styles from "./CapstoneDemo.module.css";
 
 type Phase = "idle" | "running" | "done" | "failed";
@@ -57,8 +58,10 @@ export function CapstoneDemo() {
   const [elapsed, setElapsed] = useState(0);
   const running = useRef<HTMLLIElement | null>(null);
   const address = wallet?.publicKey.toBase58();
-  const walletName = useWallet().wallet?.adapter.name ?? "your wallet";
-  const account = useRef(address); // the last one connected: a run on the page belongs to it
+  const walletName = walletLabel(useWallet().wallet?.adapter.name);
+  const account = useRef(address); // the last one connected: a finished run on the page belongs to it
+  const control = useRef<HTMLElement | null>(null);
+  const reading = useRef<string | null>(null);
   const latest = useRef(address); // an answer about the account the visitor has switched away from says nothing
 
   const check = useCallback(async () => {
@@ -67,6 +70,8 @@ export function CapstoneDemo() {
     const left = await hasLeftovers(key);
     if (latest.current !== address) return;
     setLeftovers(left);
+    if (reading.current === address) return; // asked already, and no answer yet
+    reading.current = address;
     try {
       const funds = await fundingProblem(key);
       if (latest.current !== address) return;
@@ -75,12 +80,15 @@ export function CapstoneDemo() {
       setUnread(false);
     } catch {
       if (latest.current === address) setUnread(true);
+    } finally {
+      if (reading.current === address) reading.current = null;
     }
   }, [address]);
 
+  const playing = phase === "running";
   useEffect(() => {
     if (!address || account.current === address) return;
-    if (account.current && phase !== "running") {
+    if (account.current && !playing) {
       setPhase("idle");
       setSteps(fresh());
       setShow(null);
@@ -88,7 +96,7 @@ export function CapstoneDemo() {
       setNotice(null);
     }
     account.current = address;
-  }, [address, phase]);
+  }, [address, playing]);
 
   useEffect(() => {
     latest.current = address;
@@ -99,6 +107,12 @@ export function CapstoneDemo() {
     void check();
   }, [address, check]);
 
+  // a wallet that is still being read after a while is worth a word
+  useEffect(() => {
+    if (!address || holds !== "unknown" || problem) return;
+    const timer = setTimeout(() => setUnread(true), 8_000);
+    return () => clearTimeout(timer);
+  }, [address, holds, problem]);
   // devnet did not answer: the page asks again by itself
   useEffect(() => {
     if (!unread) return;
@@ -115,6 +129,9 @@ export function CapstoneDemo() {
   useEffect(() => {
     running.current?.scrollIntoView({ block: "nearest", behavior: glide() });
   }, [steps]);
+  useEffect(() => {
+    if (approve) control.current?.scrollIntoView({ block: "nearest", behavior: glide() });
+  }, [approve]);
 
   async function play() {
     if (!wallet || phase === "running") return;
@@ -132,6 +149,7 @@ export function CapstoneDemo() {
         show: setShow,
         wallets: setCast,
         approve: setApprove,
+        sending: () => setSteps((current) => current.map((step) => (step.id === "fund" ? { ...step, detail: "Approved. The money is on its way." } : step))),
       });
       setPhase("done");
     } catch (error) {
@@ -139,7 +157,8 @@ export function CapstoneDemo() {
       setNotice({ text: reason(error), error: true });
     } finally {
       setElapsed(Date.now() - start);
-      setLeftovers(await hasLeftovers(wallet.publicKey));
+      const left = await hasLeftovers(wallet.publicKey);
+      if (latest.current === wallet.publicKey.toBase58()) setLeftovers(left);
     }
   }
 
@@ -150,7 +169,7 @@ export function CapstoneDemo() {
     try {
       const { signature, waiting } = await returnLeftovers(wallet);
       setNotice({ text: signature ? "The leftover SOL and USDC are back in your wallet." : waiting ? NOTHING_YET : "There was nothing left to return.", signature });
-      setLeftovers(waiting);
+      if (latest.current === wallet.publicKey.toBase58()) setLeftovers(waiting);
       void check();
     } catch (error) {
       setNotice({ text: `Couldn't return the funds yet. ${reason(error)}`, error: true });
@@ -179,7 +198,7 @@ export function CapstoneDemo() {
       </div>
     </header>
 
-    <section className={`card ${styles.control} ${approve ? styles.approve : ""}`} aria-labelledby="play-heading">
+    <section ref={control} className={`card ${styles.control} ${approve ? styles.approve : ""}`} aria-labelledby="play-heading">
       <div>
         <h2 id="play-heading">{approve ? `Approve in ${walletName}` : phase === "running" ? "Running on devnet" : phase === "done" ? "Show complete" : "Play the demo"}</h2>
         {phase === "idle" && <p className="muted">
@@ -188,7 +207,7 @@ export function CapstoneDemo() {
         </p>}
         {approve && <p role="status">
           {approve === "again" && <><strong>That took a little too long, and nothing was sent. Please approve once more.</strong><br /></>}
-          {walletName}&apos;s window asks you to approve one transaction. <strong>No window?</strong> Click the {walletName} icon at the top right of your browser.
+          It asks you to approve one transaction. <strong>No window?</strong> {noWindow(walletName)}
         </p>}
         {phase === "running" && !approve && <p className="muted">{transactions} transactions confirmed · {clock(elapsed)}</p>}
         {phase === "done" && <p className="muted">{transactions} devnet transactions in {clock(elapsed)}. The fans never held any SOL.</p>}
@@ -216,7 +235,7 @@ export function CapstoneDemo() {
       <section className="card" aria-labelledby="steps-heading">
         <h2 id="steps-heading">Steps</h2>
         <ol className={styles.steps}>
-          {steps.map((step, index) => <li key={step.id} ref={step.status === "running" ? running : undefined}
+          {steps.map((step, index) => <li key={step.id} ref={step.status === "running" && step.id !== "fund" ? running : undefined}
             className={`${styles.step} ${styles[step.status]}`} aria-current={step.status === "running" ? "step" : undefined}>
             <span className={styles.marker} aria-hidden="true">{step.status === "done" ? "✓" : step.status === "failed" ? "✕" : step.status === "locked" ? "🔒" : index + 1}</span>
             <div className={styles.stepBody}>

@@ -163,8 +163,12 @@ export function BandSessionProvider({ children }: { children: ReactNode }) {
     const adapter = chosen?.adapter;
     if (!adapter) return;
     const onError = (e: WalletError) => {
-      // only the wallet's own doing: a visitor's Disconnect raises no error
-      if (e.name === "WalletDisconnectedError") return followAccount(adapter.name);
+      // Only the wallet's own doing: a visitor's Disconnect raises no error. And only an installed wallet: the web
+      // wallet that Solflare opens without its extension says the same when the visitor closes its window.
+      if (e.name === "WalletDisconnectedError") {
+        if ("standard" in adapter) followAccount(adapter.name);
+        return;
+      }
       if (!CONNECT_ERRORS.has(e.name)) return;
       const silent = attempt.current ? attempt.current.how === "silent" : restoringNow.current && !picked.current && adapter.name === remembered.current;
       if (silent) return;

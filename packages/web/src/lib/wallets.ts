@@ -35,6 +35,11 @@ class GetWalletAdapter extends BaseWalletAdapter {
 /** Android's wallet-adapter entry: it is there on every Android phone, so it does not mean a wallet is. */
 export const MOBILE_WALLET_ADAPTER = "Mobile Wallet Adapter";
 
+/** What to call a wallet in a sentence. */
+export const walletLabel = (name: string | undefined) => (!name || name === MOBILE_WALLET_ADAPTER ? "your wallet" : name);
+/** An extension's window can open behind the browser; a phone shows the wallet's own screen. */
+export const noWindow = (name: string) => (window.matchMedia("(pointer: fine)").matches ? `Click the ${name.replace("your ", "")} icon at the top right of your browser.` : `Open ${name} on your phone.`);
+
 /** "Browse" in each wallet's deeplink docs (docs.phantom.com, docs.solflare.com, docs.backpack.app), read on 14 December 2026. */
 const APPS: Record<string, string> = {
   Phantom: "https://phantom.com/ul/browse/",

@@ -347,7 +347,7 @@ export const SCENARIOS: Scenario[] = [
       const first = await reads(ADDRESS);
       await phantomSet(page, { delay: 2500 });
       await phantomSwitch(page, OTHER, false);
-      const told = await page.locator(".wallet-notice", { hasText: "You switched accounts in Phantom" }).waitFor({ timeout: 4000 }).then(yes, no);
+      const told = await page.locator(".wallet-notice", { hasText: "This Phantom account is new here" }).waitFor({ timeout: 4000 }).then(yes, no);
       await shot(page, "h2-asked");
       const followed = await reads(OTHER);
       const asked = (await phantomLog(page)).filter((c) => c === "connect").length;

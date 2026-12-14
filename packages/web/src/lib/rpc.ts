@@ -1,4 +1,5 @@
 import { RELAY_PATH, RPC_URL } from "./config";
+import { fetchWithin } from "./fetch-within";
 
 /**
  * Polite fetch for public RPCs. The public devnet endpoint answers bursts
@@ -26,7 +27,7 @@ const RELAYED = /^\{[^[{]*"method":"(getAccountInfo|getMultipleAccounts|getBalan
 
 async function overRelay(init?: RequestInit): Promise<Response | null> {
   if (LOCAL || !RELAY_PATH || typeof window === "undefined" || typeof init?.body !== "string" || !RELAYED.test(init.body)) return null;
-  const res = await fetch(RELAY_PATH, init).catch(() => null);
+  const res = await fetchWithin(RELAY_PATH, init, 8_000).catch(() => null);
   return res?.ok ? res : null;
 }
 
