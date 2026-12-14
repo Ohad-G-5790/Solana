@@ -166,7 +166,7 @@ export function CapstoneDemo() {
           disabled={!wallet || checking || !!problem || returning || phase === "running"}>
           {phase === "running" ? "Running…" : phase === "idle" ? "▶ Play" : "▶ Play again"}
         </button>
-        {leftovers && phase !== "running" && <button type="button" className="btn primary" disabled={returning} onClick={() => void sweep()}>Return leftover funds</button>}
+        {wallet && leftovers && phase !== "running" && <button type="button" className="btn primary" disabled={returning} onClick={() => void sweep()}>Return leftover funds</button>}
       </div>
     </section>
     <ChargeWallet connect address={wallet?.publicKey.toBase58()} low={!!wallet && !!problem && phase !== "running"} usdc={holds} onReturn={phase === "running" ? undefined : check} />

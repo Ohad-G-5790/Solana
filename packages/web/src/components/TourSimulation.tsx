@@ -244,9 +244,9 @@ export function TourSimulation({ invite }: { invite: boolean }) {
             {recorded && running
               ? <button type="button" className="btn outline" onClick={stopReplay}>Stop the recording</button>
               : <button type="button" className="btn outline" disabled={running} onClick={() => void watch()}>Watch a recorded tour</button>}
-            {leftovers && !running && !problem && <button type="button" className="btn primary" disabled={returning} onClick={() => void recover()}>Return leftover funds</button>}
+            {wallet && leftovers && !running && !problem && <button type="button" className="btn primary" disabled={returning} onClick={() => void recover()}>Return leftover funds</button>}
           </div>
-          {leftovers && !running && !returning && !problem && <p className={styles.waiting}>A stopped tour may still hold test money of yours. It is safe: press “Return leftover funds”.</p>}
+          {wallet && leftovers && !running && !returning && !problem && <p className={styles.waiting}>A stopped tour may still hold test money of yours. It is safe: press “Return leftover funds”.</p>}
           <p className={styles.needs}>
             {wallet && funds && !ready
               ? <>Your wallet has {(funds.sol / 1e9).toFixed(2)} SOL and {usdcText(funds.usdc)} on devnet. This tour borrows {lent(tour)}. <Link href="/start?role=play">Get free test money</Link></>

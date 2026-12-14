@@ -3,7 +3,7 @@
 .dialog[open] { animation:appear 150ms linear; }
 :global(html):has(.dialog[open]) { overflow:hidden; }
 .window { width:100%; }
-.window .title { padding:28px 64px 20px 20px; width:100%; text-align:left; font-size:22px; line-height:1.3; font-weight:600; }
+.window .title { padding:28px 64px 20px 20px; width:100%; text-align:left; font-size:22px; line-height:1.3; font-weight:600; user-select:none; }
 .window .close { top:20px; right:16px; background:var(--surface-mid); }
 @keyframes appear { from { opacity:0; } }
 @media (prefers-reduced-motion:reduce) { .dialog[open] { animation:none; } }
