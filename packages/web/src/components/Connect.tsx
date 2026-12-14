@@ -3,6 +3,7 @@
 import { pollVisible } from "@/lib/poll";
 import { useAnchorWallet } from "@solana/wallet-adapter-react";
 import { WalletButton } from "./WalletButton";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CLUSTER, explorerUrl } from "@/lib/config";
@@ -43,7 +44,8 @@ export function ConnectScreen() {
         ) : null}
       </div>
       <p className="small muted" style={{ marginTop: 12 }}>
-        Phantom or Solflare, on Solana {CLUSTER}. In Phantom: Settings → Developer settings → Testnet mode, then pick Solana Devnet.
+        Phantom or Solflare, on Solana {CLUSTER}. In Phantom: Settings → Developer settings → Testnet mode, then pick Solana Devnet.{" "}
+        <Link href="/start" style={{ color: "var(--accent)", textDecoration: "underline" }}>New to this? Follow the 5-minute guide</Link>
       </p>
       <div className="steps">
         <div>

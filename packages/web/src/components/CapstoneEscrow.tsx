@@ -2,6 +2,7 @@
 
 import { useAnchorWallet } from "@solana/wallet-adapter-react";
 import { PublicKey, SystemProgram, TransactionInstruction } from "@solana/web3.js";
+import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { WalletButton } from "./WalletButton";
 import {
@@ -358,6 +359,7 @@ export function CapstoneEscrow() {
         <h1>USDC ticket escrow</h1>
         <p className="muted">Book shows, hold ticket money in escrow, and verify refunds and payouts on Solana.</p>
       </div>
+      <Link className="btn outline" href="/capstone/demo">Play the demo</Link>
       <WalletButton />
     </header>
     {notice && <section className={styles.notice} aria-live="polite" role={notice.error ? "alert" : "status"}>

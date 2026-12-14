@@ -3,13 +3,17 @@
 import { useAnchorWallet } from "@solana/wallet-adapter-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ChargeWallet } from "./ChargeWallet";
+import { TourSimulation } from "./TourSimulation";
 import { WalletButton } from "./WalletButton";
 import {
-  DEMO_CAPACITY, DEMO_NEEDS, DEMO_PLAN, DEMO_PRICE, DEMO_TARGET, fundingProblem, leftoverKeys, returnLeftovers, runDemo,
+  DEMO_CAPACITY, DEMO_NEEDS, DEMO_PLAN, DEMO_PRICE, DEMO_TARGET, fundingProblem, hasLeftovers, returnLeftovers, runDemo,
   type DemoRole, type DemoSnapshot, type DemoStatus, type DemoStep,
 } from "@/lib/capstone-demo";
 import type { CapstoneLifecycle } from "@/lib/capstone-chain";
 import { explorerUrl } from "@/lib/config";
+import { glide } from "@/lib/motion";
+import { NOTHING_YET } from "@/lib/temp-wallets";
 import styles from "./CapstoneDemo.module.css";
 
 type Phase = "idle" | "running" | "done" | "failed";
@@ -43,6 +47,7 @@ export function CapstoneDemo() {
   const [problem, setProblem] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const [leftovers, setLeftovers] = useState(false);
+  const [returning, setReturning] = useState(false);
   const [notice, setNotice] = useState<{ text: string; error?: boolean; signature?: string } | null>(null);
   const [started, setStarted] = useState(0);
   const [elapsed, setElapsed] = useState(0);
@@ -51,7 +56,7 @@ export function CapstoneDemo() {
   const check = useCallback(async () => {
     if (!wallet) return;
     setChecking(true);
-    setLeftovers(!!leftoverKeys(wallet.publicKey));
+    setLeftovers(await hasLeftovers(wallet.publicKey));
     try {
       setProblem(await fundingProblem(wallet.publicKey));
     } catch (error) {
@@ -73,7 +78,7 @@ export function CapstoneDemo() {
   }, [phase, started]);
 
   useEffect(() => {
-    running.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    running.current?.scrollIntoView({ block: "nearest", behavior: glide() });
   }, [steps]);
 
   async function play() {
@@ -98,20 +103,23 @@ export function CapstoneDemo() {
       setNotice({ text: reason(error), error: true });
     } finally {
       setElapsed(Date.now() - start);
-      setLeftovers(!!leftoverKeys(wallet.publicKey));
+      setLeftovers(await hasLeftovers(wallet.publicKey));
     }
   }
 
   async function sweep() {
-    if (!wallet) return;
+    if (!wallet || returning) return;
+    setReturning(true);
     setNotice({ text: "Returning the temporary wallets' funds…" });
     try {
-      const signature = await returnLeftovers(wallet);
-      setNotice({ text: "The leftover SOL and USDC are back in your wallet.", signature });
-      setLeftovers(false);
+      const { signature, waiting } = await returnLeftovers(wallet);
+      setNotice({ text: signature ? "The leftover SOL and USDC are back in your wallet." : waiting ? NOTHING_YET : "There was nothing left to return.", signature });
+      setLeftovers(waiting);
       void check();
     } catch (error) {
       setNotice({ text: `Couldn't return the funds yet. ${reason(error)}`, error: true });
+    } finally {
+      setReturning(false);
     }
   }
 
@@ -120,7 +128,8 @@ export function CapstoneDemo() {
   const capacity = show?.capacity ?? DEMO_CAPACITY;
   const target = show?.target ?? DEMO_TARGET;
 
-  return <div className={styles.page}>
+  return <>
+  <div className={styles.page}>
     <header className={styles.header}>
       <div>
         <p className={styles.eyebrow}>Solana devnet · live</p>
@@ -128,6 +137,7 @@ export function CapstoneDemo() {
         <p className="muted">Press Play and watch a band, a venue and two fans use the USDC escrow. Every step is a real devnet transaction.</p>
       </div>
       <div className={styles.headerActions}>
+        <a href="#tour" className="btn outline">Whole tour</a>
         <Link href="/capstone" className="btn outline">Escrow page</Link>
         <WalletButton />
       </div>
@@ -143,17 +153,18 @@ export function CapstoneDemo() {
         {phase === "running" && <p className="muted">{transactions} transactions confirmed · {clock(elapsed)}</p>}
         {phase === "done" && <p className="muted">{transactions} devnet transactions in {clock(elapsed)}. The fans never held any SOL.</p>}
         {phase === "failed" && <p className="muted">The run stopped after {transactions} transactions.</p>}
-        {wallet && problem && phase !== "running" && <p className={styles.warning} role="status">{problem}</p>}
-        {!wallet && <p className="muted small">Connect a wallet set to devnet to start.</p>}
+        {wallet && problem && phase !== "running" && <p className={styles.warning} role="status">{problem} <Link className={styles.link} href="/start?role=play">Get free test money</Link></p>}
+        {!wallet && <p className="muted small">Connect a wallet set to devnet to start. <Link className={styles.link} href="/start?role=play">New here? Set up in 5 minutes</Link></p>}
       </div>
       <div className={styles.controlActions}>
-        <button type="button" className={`btn primary ${styles.play}`} onClick={() => void play()}
-          disabled={!wallet || checking || !!problem || phase === "running"}>
+        <button type="button" className={`btn ${leftovers && phase !== "running" ? "outline" : "primary"} ${styles.play}`} onClick={() => void play()}
+          disabled={!wallet || checking || !!problem || returning || phase === "running"}>
           {phase === "running" ? "Running…" : phase === "idle" ? "▶ Play" : "▶ Play again"}
         </button>
-        {leftovers && phase !== "running" && <button type="button" className="btn outline" onClick={() => void sweep()}>Return leftover funds</button>}
+        {leftovers && phase !== "running" && <button type="button" className="btn primary" disabled={returning} onClick={() => void sweep()}>Return leftover funds</button>}
       </div>
     </section>
+    <ChargeWallet address={wallet?.publicKey.toBase58()} low={!!wallet && !!problem && phase !== "running"} onReturn={phase === "running" ? undefined : check} />
 
     {notice && <section className={`${styles.notice} ${notice.error ? styles.noticeError : ""}`} role={notice.error ? "alert" : "status"}>
       <p>{notice.text}</p>
@@ -219,5 +230,8 @@ export function CapstoneDemo() {
         </section>
       </aside>
     </div>
-  </div>;
+
+  </div>
+  <TourSimulation invite={phase === "done"} />
+  </>;
 }

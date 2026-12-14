@@ -1,0 +1,2914 @@
+{
+  "address": "69kLrcyf35o7bCpMxTQXLUVA3DrNWjBrFiYGNVcrkDM2",
+  "metadata": {
+    "name": "greenroom",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Created with Anchor"
+  },
+  "instructions": [
+    {
+      "name": "accept_show",
+      "discriminator": [
+        249,
+        64,
+        113,
+        20,
+        88,
+        192,
+        176,
+        114
+      ],
+      "accounts": [
+        {
+          "name": "venue",
+          "signer": true,
+          "relations": [
+            "show"
+          ]
+        },
+        {
+          "name": "show",
+          "writable": true
+        },
+        {
+          "name": "pair_cooldown"
+        },
+        {
+          "name": "fee",
+          "accounts": [
+            {
+              "name": "fee_payer",
+              "signer": true
+            },
+            {
+              "name": "config",
+              "pda": {
+                "seeds": [
+                  {
+                    "kind": "const",
+                    "value": [
+                      99,
+                      111,
+                      110,
+                      102,
+                      105,
+                      103
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "name": "mint",
+              "relations": [
+                "config"
+              ]
+            },
+            {
+              "name": "fee_source",
+              "writable": true
+            },
+            {
+              "name": "fee_destination",
+              "writable": true
+            },
+            {
+              "name": "token_program",
+              "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+            }
+          ]
+        }
+      ],
+      "args": [
+        {
+          "name": "door_staff",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "buy_ticket",
+      "discriminator": [
+        11,
+        24,
+        17,
+        193,
+        168,
+        116,
+        164,
+        169
+      ],
+      "accounts": [
+        {
+          "name": "buyer",
+          "signer": true
+        },
+        {
+          "name": "processor",
+          "docs": [
+            "Simulation: any signer, so the viewer's temporary wallets pay the SOL costs."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "show",
+          "writable": true
+        },
+        {
+          "name": "fee",
+          "accounts": [
+            {
+              "name": "fee_payer",
+              "signer": true
+            },
+            {
+              "name": "config",
+              "pda": {
+                "seeds": [
+                  {
+                    "kind": "const",
+                    "value": [
+                      99,
+                      111,
+                      110,
+                      102,
+                      105,
+                      103
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "name": "mint",
+              "relations": [
+                "config"
+              ]
+            },
+            {
+              "name": "fee_source",
+              "writable": true
+            },
+            {
+              "name": "fee_destination",
+              "writable": true
+            },
+            {
+              "name": "token_program",
+              "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+            }
+          ]
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "show"
+              }
+            ]
+          }
+        },
+        {
+          "name": "purchase",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  116,
+                  105,
+                  99,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "show"
+              },
+              {
+                "kind": "account",
+                "path": "buyer"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "quantity",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "cancel_show",
+      "discriminator": [
+        146,
+        22,
+        127,
+        217,
+        60,
+        142,
+        146,
+        187
+      ],
+      "accounts": [
+        {
+          "name": "band",
+          "signer": true,
+          "relations": [
+            "show"
+          ]
+        },
+        {
+          "name": "venue",
+          "signer": true,
+          "relations": [
+            "show"
+          ]
+        },
+        {
+          "name": "show",
+          "writable": true
+        },
+        {
+          "name": "fee",
+          "accounts": [
+            {
+              "name": "fee_payer",
+              "signer": true
+            },
+            {
+              "name": "config",
+              "pda": {
+                "seeds": [
+                  {
+                    "kind": "const",
+                    "value": [
+                      99,
+                      111,
+                      110,
+                      102,
+                      105,
+                      103
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "name": "mint",
+              "relations": [
+                "config"
+              ]
+            },
+            {
+              "name": "fee_source",
+              "writable": true
+            },
+            {
+              "name": "fee_destination",
+              "writable": true
+            },
+            {
+              "name": "token_program",
+              "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+            }
+          ]
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "check_threshold",
+      "discriminator": [
+        225,
+        18,
+        237,
+        20,
+        171,
+        51,
+        192,
+        183
+      ],
+      "accounts": [
+        {
+          "name": "show",
+          "writable": true
+        },
+        {
+          "name": "fee",
+          "accounts": [
+            {
+              "name": "fee_payer",
+              "signer": true
+            },
+            {
+              "name": "config",
+              "pda": {
+                "seeds": [
+                  {
+                    "kind": "const",
+                    "value": [
+                      99,
+                      111,
+                      110,
+                      102,
+                      105,
+                      103
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "name": "mint",
+              "relations": [
+                "config"
+              ]
+            },
+            {
+              "name": "fee_source",
+              "writable": true
+            },
+            {
+              "name": "fee_destination",
+              "writable": true
+            },
+            {
+              "name": "token_program",
+              "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+            }
+          ]
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "close_purchase",
+      "discriminator": [
+        139,
+        230,
+        239,
+        68,
+        76,
+        85,
+        196,
+        138
+      ],
+      "accounts": [
+        {
+          "name": "show",
+          "relations": [
+            "purchase"
+          ]
+        },
+        {
+          "name": "purchase",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  116,
+                  105,
+                  99,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "show"
+              },
+              {
+                "kind": "account",
+                "path": "purchase.buyer",
+                "account": "Purchase"
+              }
+            ]
+          }
+        },
+        {
+          "name": "storage_payer",
+          "writable": true,
+          "relations": [
+            "purchase"
+          ]
+        },
+        {
+          "name": "fee",
+          "accounts": [
+            {
+              "name": "fee_payer",
+              "signer": true
+            },
+            {
+              "name": "config",
+              "pda": {
+                "seeds": [
+                  {
+                    "kind": "const",
+                    "value": [
+                      99,
+                      111,
+                      110,
+                      102,
+                      105,
+                      103
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "name": "mint",
+              "relations": [
+                "config"
+              ]
+            },
+            {
+              "name": "fee_source",
+              "writable": true
+            },
+            {
+              "name": "fee_destination",
+              "writable": true
+            },
+            {
+              "name": "token_program",
+              "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+            }
+          ]
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "close_vault",
+      "discriminator": [
+        141,
+        103,
+        17,
+        126,
+        72,
+        75,
+        29,
+        29
+      ],
+      "accounts": [
+        {
+          "name": "show",
+          "writable": true
+        },
+        {
+          "name": "band",
+          "writable": true,
+          "relations": [
+            "show"
+          ]
+        },
+        {
+          "name": "fee",
+          "accounts": [
+            {
+              "name": "fee_payer",
+              "signer": true
+            },
+            {
+              "name": "config",
+              "pda": {
+                "seeds": [
+                  {
+                    "kind": "const",
+                    "value": [
+                      99,
+                      111,
+                      110,
+                      102,
+                      105,
+                      103
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "name": "mint",
+              "relations": [
+                "config"
+              ]
+            },
+            {
+              "name": "fee_source",
+              "writable": true
+            },
+            {
+              "name": "fee_destination",
+              "writable": true
+            },
+            {
+              "name": "token_program",
+              "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+            }
+          ]
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "show"
+              }
+            ]
+          }
+        },
+        {
+          "name": "band_tokens",
+          "writable": true
+        },
+        {
+          "name": "scan_vault",
+          "writable": true,
+          "optional": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  99,
+                  97,
+                  110,
+                  95,
+                  98,
+                  117,
+                  100,
+                  103,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "show"
+              }
+            ]
+          }
+        },
+        {
+          "name": "venue_tokens",
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "scan_rent_payer",
+          "writable": true,
+          "optional": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "confirm_played",
+      "discriminator": [
+        9,
+        173,
+        55,
+        229,
+        195,
+        130,
+        187,
+        220
+      ],
+      "accounts": [
+        {
+          "name": "organizer",
+          "signer": true
+        },
+        {
+          "name": "show",
+          "writable": true
+        },
+        {
+          "name": "fee",
+          "accounts": [
+            {
+              "name": "fee_payer",
+              "signer": true
+            },
+            {
+              "name": "config",
+              "pda": {
+                "seeds": [
+                  {
+                    "kind": "const",
+                    "value": [
+                      99,
+                      111,
+                      110,
+                      102,
+                      105,
+                      103
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "name": "mint",
+              "relations": [
+                "config"
+              ]
+            },
+            {
+              "name": "fee_source",
+              "writable": true
+            },
+            {
+              "name": "fee_destination",
+              "writable": true
+            },
+            {
+              "name": "token_program",
+              "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+            }
+          ]
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "create_tour",
+      "discriminator": [
+        66,
+        122,
+        110,
+        238,
+        201,
+        184,
+        48,
+        114
+      ],
+      "accounts": [
+        {
+          "name": "band_authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "band_profile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  110,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "band_authority"
+              }
+            ]
+          }
+        },
+        {
+          "name": "tour",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  116,
+                  111,
+                  117,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "band_profile"
+              },
+              {
+                "kind": "arg",
+                "path": "tour_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "tour_id",
+          "type": "u32"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "region",
+          "type": "string"
+        },
+        {
+          "name": "starts_at",
+          "type": "i64"
+        },
+        {
+          "name": "ends_at",
+          "type": "i64"
+        }
+      ]
+    },
+    {
+      "name": "expire_show",
+      "discriminator": [
+        57,
+        72,
+        226,
+        20,
+        129,
+        98,
+        18,
+        252
+      ],
+      "accounts": [
+        {
+          "name": "show",
+          "writable": true
+        },
+        {
+          "name": "band",
+          "writable": true,
+          "relations": [
+            "show"
+          ]
+        },
+        {
+          "name": "fee",
+          "accounts": [
+            {
+              "name": "fee_payer",
+              "signer": true
+            },
+            {
+              "name": "config",
+              "pda": {
+                "seeds": [
+                  {
+                    "kind": "const",
+                    "value": [
+                      99,
+                      111,
+                      110,
+                      102,
+                      105,
+                      103
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "name": "mint",
+              "relations": [
+                "config"
+              ]
+            },
+            {
+              "name": "fee_source",
+              "writable": true
+            },
+            {
+              "name": "fee_destination",
+              "writable": true
+            },
+            {
+              "name": "token_program",
+              "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+            }
+          ]
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "show"
+              }
+            ]
+          }
+        },
+        {
+          "name": "band_tokens",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "fast_forward",
+      "docs": [
+        "Simulation only: brings a show's next cutoff to the present."
+      ],
+      "discriminator": [
+        232,
+        94,
+        16,
+        6,
+        196,
+        42,
+        231,
+        128
+      ],
+      "accounts": [
+        {
+          "name": "band",
+          "signer": true,
+          "relations": [
+            "show"
+          ]
+        },
+        {
+          "name": "show",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "to",
+          "type": {
+            "defined": {
+              "name": "Milestone"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "finalize_show",
+      "discriminator": [
+        92,
+        246,
+        180,
+        156,
+        154,
+        128,
+        156,
+        175
+      ],
+      "accounts": [
+        {
+          "name": "show",
+          "writable": true
+        },
+        {
+          "name": "fee",
+          "accounts": [
+            {
+              "name": "fee_payer",
+              "signer": true
+            },
+            {
+              "name": "config",
+              "pda": {
+                "seeds": [
+                  {
+                    "kind": "const",
+                    "value": [
+                      99,
+                      111,
+                      110,
+                      102,
+                      105,
+                      103
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "name": "mint",
+              "relations": [
+                "config"
+              ]
+            },
+            {
+              "name": "fee_source",
+              "writable": true
+            },
+            {
+              "name": "fee_destination",
+              "writable": true
+            },
+            {
+              "name": "token_program",
+              "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+            }
+          ]
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "fund_scan_budget",
+      "discriminator": [
+        201,
+        82,
+        89,
+        0,
+        63,
+        52,
+        201,
+        150
+      ],
+      "accounts": [
+        {
+          "name": "venue",
+          "signer": true,
+          "relations": [
+            "show"
+          ]
+        },
+        {
+          "name": "processor",
+          "docs": [
+            "Simulation: any signer, so the viewer's temporary wallets pay the SOL costs."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "show",
+          "writable": true
+        },
+        {
+          "name": "fee",
+          "accounts": [
+            {
+              "name": "fee_payer",
+              "signer": true
+            },
+            {
+              "name": "config",
+              "pda": {
+                "seeds": [
+                  {
+                    "kind": "const",
+                    "value": [
+                      99,
+                      111,
+                      110,
+                      102,
+                      105,
+                      103
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "name": "mint",
+              "relations": [
+                "config"
+              ]
+            },
+            {
+              "name": "fee_source",
+              "writable": true
+            },
+            {
+              "name": "fee_destination",
+              "writable": true
+            },
+            {
+              "name": "token_program",
+              "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+            }
+          ]
+        },
+        {
+          "name": "venue_tokens",
+          "writable": true
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "scan_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  99,
+                  97,
+                  110,
+                  95,
+                  98,
+                  117,
+                  100,
+                  103,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "show"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "initialize_escrow",
+      "discriminator": [
+        243,
+        160,
+        77,
+        153,
+        11,
+        92,
+        48,
+        209
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "program",
+          "address": "69kLrcyf35o7bCpMxTQXLUVA3DrNWjBrFiYGNVcrkDM2"
+        },
+        {
+          "name": "program_data"
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "greenroom",
+          "type": "pubkey"
+        },
+        {
+          "name": "processor",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "propose_show",
+      "discriminator": [
+        208,
+        27,
+        214,
+        233,
+        236,
+        141,
+        176,
+        201
+      ],
+      "accounts": [
+        {
+          "name": "band",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "band_profile",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  110,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "band"
+              }
+            ]
+          },
+          "relations": [
+            "tour"
+          ]
+        },
+        {
+          "name": "venue_profile",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  101,
+                  110,
+                  117,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "venue_profile.authority",
+                "account": "VenueProfile"
+              }
+            ]
+          }
+        },
+        {
+          "name": "tour",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  116,
+                  111,
+                  117,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "band_profile"
+              },
+              {
+                "kind": "account",
+                "path": "tour.tour_id",
+                "account": "Tour"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pair_cooldown"
+        },
+        {
+          "name": "show",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  104,
+                  111,
+                  119
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "tour"
+              },
+              {
+                "kind": "account",
+                "path": "venue_profile"
+              },
+              {
+                "kind": "arg",
+                "path": "terms.show_date"
+              }
+            ]
+          }
+        },
+        {
+          "name": "fee",
+          "accounts": [
+            {
+              "name": "fee_payer",
+              "signer": true
+            },
+            {
+              "name": "config",
+              "pda": {
+                "seeds": [
+                  {
+                    "kind": "const",
+                    "value": [
+                      99,
+                      111,
+                      110,
+                      102,
+                      105,
+                      103
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "name": "mint",
+              "relations": [
+                "config"
+              ]
+            },
+            {
+              "name": "fee_source",
+              "writable": true
+            },
+            {
+              "name": "fee_destination",
+              "writable": true
+            },
+            {
+              "name": "token_program",
+              "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+            }
+          ]
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "show"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "terms",
+          "type": {
+            "defined": {
+              "name": "ShowTerms"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "record_check_in",
+      "discriminator": [
+        182,
+        161,
+        99,
+        30,
+        181,
+        165,
+        194,
+        166
+      ],
+      "accounts": [
+        {
+          "name": "door_staff",
+          "signer": true,
+          "relations": [
+            "show"
+          ]
+        },
+        {
+          "name": "processor",
+          "docs": [
+            "Simulation: any signer, so the viewer's temporary wallets pay the SOL costs."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "show",
+          "writable": true,
+          "relations": [
+            "purchase"
+          ]
+        },
+        {
+          "name": "purchase",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  116,
+                  105,
+                  99,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "show"
+              },
+              {
+                "kind": "account",
+                "path": "purchase.buyer",
+                "account": "Purchase"
+              }
+            ]
+          }
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint",
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "scan_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  99,
+                  97,
+                  110,
+                  95,
+                  98,
+                  117,
+                  100,
+                  103,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "show"
+              }
+            ]
+          }
+        },
+        {
+          "name": "greenroom_tokens",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "purchase_index",
+          "type": "u8"
+        },
+        {
+          "name": "ticket_index",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "refund_ticket",
+      "discriminator": [
+        178,
+        97,
+        75,
+        218,
+        227,
+        28,
+        21,
+        73
+      ],
+      "accounts": [
+        {
+          "name": "processor",
+          "signer": true
+        },
+        {
+          "name": "show",
+          "writable": true,
+          "relations": [
+            "purchase"
+          ]
+        },
+        {
+          "name": "purchase",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  116,
+                  105,
+                  99,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "show"
+              },
+              {
+                "kind": "account",
+                "path": "purchase.buyer",
+                "account": "Purchase"
+              }
+            ]
+          }
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint",
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "show"
+              }
+            ]
+          }
+        },
+        {
+          "name": "buyer_tokens",
+          "writable": true
+        },
+        {
+          "name": "processor_tokens",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "purchase_index",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "register_band",
+      "discriminator": [
+        164,
+        67,
+        17,
+        143,
+        212,
+        142,
+        229,
+        105
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "band_profile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  110,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "authority"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "genre",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "register_venue",
+      "discriminator": [
+        116,
+        155,
+        199,
+        243,
+        228,
+        180,
+        176,
+        173
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "venue_profile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  101,
+                  110,
+                  117,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "authority"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "city",
+          "type": "string"
+        },
+        {
+          "name": "lat_e6",
+          "type": "i32"
+        },
+        {
+          "name": "lng_e6",
+          "type": "i32"
+        },
+        {
+          "name": "capacity",
+          "type": "u32"
+        },
+        {
+          "name": "time_zone",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "reject_show",
+      "discriminator": [
+        98,
+        211,
+        172,
+        21,
+        44,
+        179,
+        21,
+        29
+      ],
+      "accounts": [
+        {
+          "name": "venue",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "proposal",
+          "accounts": [
+            {
+              "name": "show",
+              "writable": true
+            },
+            {
+              "name": "band",
+              "writable": true,
+              "relations": [
+                "show"
+              ]
+            },
+            {
+              "name": "fee",
+              "accounts": [
+                {
+                  "name": "fee_payer",
+                  "signer": true
+                },
+                {
+                  "name": "config",
+                  "pda": {
+                    "seeds": [
+                      {
+                        "kind": "const",
+                        "value": [
+                          99,
+                          111,
+                          110,
+                          102,
+                          105,
+                          103
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "name": "mint",
+                  "relations": [
+                    "config"
+                  ]
+                },
+                {
+                  "name": "fee_source",
+                  "writable": true
+                },
+                {
+                  "name": "fee_destination",
+                  "writable": true
+                },
+                {
+                  "name": "token_program",
+                  "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+                }
+              ]
+            },
+            {
+              "name": "vault",
+              "writable": true,
+              "pda": {
+                "seeds": [
+                  {
+                    "kind": "const",
+                    "value": [
+                      118,
+                      97,
+                      117,
+                      108,
+                      116
+                    ]
+                  },
+                  {
+                    "kind": "account",
+                    "path": "show"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "band_tokens",
+              "writable": true
+            }
+          ]
+        },
+        {
+          "name": "pair_cooldown",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  111,
+                  108,
+                  100,
+                  111,
+                  119,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "proposal.show.band_profile",
+                "account": "ProposalVault"
+              },
+              {
+                "kind": "account",
+                "path": "proposal.show.venue_profile",
+                "account": "ProposalVault"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "rename_band",
+      "discriminator": [
+        236,
+        7,
+        59,
+        174,
+        123,
+        182,
+        179,
+        184
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "band_profile"
+          ]
+        },
+        {
+          "name": "band_profile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  110,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "authority"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "name",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "settle_show",
+      "discriminator": [
+        73,
+        203,
+        237,
+        98,
+        152,
+        25,
+        219,
+        119
+      ],
+      "accounts": [
+        {
+          "name": "show",
+          "writable": true
+        },
+        {
+          "name": "fee",
+          "accounts": [
+            {
+              "name": "fee_payer",
+              "signer": true
+            },
+            {
+              "name": "config",
+              "pda": {
+                "seeds": [
+                  {
+                    "kind": "const",
+                    "value": [
+                      99,
+                      111,
+                      110,
+                      102,
+                      105,
+                      103
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "name": "mint",
+              "relations": [
+                "config"
+              ]
+            },
+            {
+              "name": "fee_source",
+              "writable": true
+            },
+            {
+              "name": "fee_destination",
+              "writable": true
+            },
+            {
+              "name": "token_program",
+              "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+            }
+          ]
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "show"
+              }
+            ]
+          }
+        },
+        {
+          "name": "band_tokens",
+          "writable": true
+        },
+        {
+          "name": "venue_tokens",
+          "writable": true
+        }
+      ],
+      "args": []
+    }
+  ],
+  "accounts": [
+    {
+      "name": "BandProfile",
+      "discriminator": [
+        30,
+        82,
+        126,
+        201,
+        225,
+        188,
+        124,
+        31
+      ]
+    },
+    {
+      "name": "EscrowConfig",
+      "discriminator": [
+        138,
+        174,
+        227,
+        187,
+        239,
+        148,
+        1,
+        44
+      ]
+    },
+    {
+      "name": "EscrowShow",
+      "discriminator": [
+        79,
+        208,
+        100,
+        215,
+        233,
+        163,
+        0,
+        56
+      ]
+    },
+    {
+      "name": "PairCooldown",
+      "discriminator": [
+        201,
+        151,
+        143,
+        234,
+        237,
+        27,
+        238,
+        241
+      ]
+    },
+    {
+      "name": "Purchase",
+      "discriminator": [
+        33,
+        203,
+        1,
+        252,
+        231,
+        228,
+        8,
+        67
+      ]
+    },
+    {
+      "name": "Tour",
+      "discriminator": [
+        32,
+        134,
+        56,
+        242,
+        226,
+        108,
+        129,
+        105
+      ]
+    },
+    {
+      "name": "VenueProfile",
+      "discriminator": [
+        82,
+        115,
+        200,
+        82,
+        205,
+        23,
+        64,
+        160
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "BandRegistered",
+      "discriminator": [
+        254,
+        150,
+        204,
+        144,
+        253,
+        151,
+        72,
+        207
+      ]
+    },
+    {
+      "name": "BandRenamed",
+      "discriminator": [
+        34,
+        116,
+        204,
+        82,
+        172,
+        202,
+        160,
+        247
+      ]
+    },
+    {
+      "name": "TourCreated",
+      "discriminator": [
+        11,
+        30,
+        100,
+        141,
+        132,
+        151,
+        94,
+        31
+      ]
+    },
+    {
+      "name": "VenueRegistered",
+      "discriminator": [
+        86,
+        82,
+        191,
+        91,
+        171,
+        241,
+        178,
+        9
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "Unauthorized",
+      "msg": "This signer is not authorized."
+    },
+    {
+      "code": 6001,
+      "name": "State",
+      "msg": "The action is not permitted in this state."
+    },
+    {
+      "code": 6002,
+      "name": "Time",
+      "msg": "The action is outside its permitted window."
+    },
+    {
+      "code": 6003,
+      "name": "Terms",
+      "msg": "The proposal terms are invalid."
+    },
+    {
+      "code": 6004,
+      "name": "Cooldown",
+      "msg": "The matching band and venue have an active cooldown."
+    },
+    {
+      "code": 6005,
+      "name": "Quantity",
+      "msg": "Ticket quantity exceeds a limit or is zero."
+    },
+    {
+      "code": 6006,
+      "name": "TicketIndex",
+      "msg": "Ticket index does not identify a purchased ticket."
+    },
+    {
+      "code": 6007,
+      "name": "DuplicateScan",
+      "msg": "This ticket was already scanned."
+    },
+    {
+      "code": 6008,
+      "name": "DuplicateRefund",
+      "msg": "This purchase was already refunded."
+    },
+    {
+      "code": 6009,
+      "name": "Outstanding",
+      "msg": "Escrow still holds an outstanding liability."
+    },
+    {
+      "code": 6010,
+      "name": "Account",
+      "msg": "The account does not match the recorded relationship."
+    },
+    {
+      "code": 6011,
+      "name": "Math",
+      "msg": "Arithmetic overflow."
+    },
+    {
+      "code": 6012,
+      "name": "TextLength",
+      "msg": "A text field is empty or longer than allowed."
+    },
+    {
+      "code": 6013,
+      "name": "InvalidDates",
+      "msg": "Dates are inconsistent."
+    },
+    {
+      "code": 6014,
+      "name": "WrongTourId",
+      "msg": "Tour id must equal the band’s next sequential tour number."
+    },
+    {
+      "code": 6015,
+      "name": "InvalidCapacity",
+      "msg": "Capacity must be greater than zero."
+    },
+    {
+      "code": 6016,
+      "name": "ScanBudget",
+      "msg": "This show has no remaining scan budget."
+    }
+  ],
+  "types": [
+    {
+      "name": "BandProfile",
+      "docs": [
+        "A band (or artist). Its counters are the on-chain track record that venue",
+        "agents read as proof of past concerts; only `settle_show` can increase them."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "name",
+            "type": "string"
+          },
+          {
+            "name": "genre",
+            "type": "string"
+          },
+          {
+            "name": "tours_created",
+            "type": "u32"
+          },
+          {
+            "name": "shows_completed",
+            "type": "u32"
+          },
+          {
+            "name": "tickets_sold_total",
+            "type": "u64"
+          },
+          {
+            "name": "gross_settled_lamports",
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "BandRegistered",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "band_profile",
+            "type": "pubkey"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "name",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "BandRenamed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "band_profile",
+            "type": "pubkey"
+          },
+          {
+            "name": "old_name",
+            "type": "string"
+          },
+          {
+            "name": "name",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "EscrowConfig",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "greenroom",
+            "type": "pubkey"
+          },
+          {
+            "name": "processor",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "EscrowShow",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "tour",
+            "type": "pubkey"
+          },
+          {
+            "name": "band_profile",
+            "type": "pubkey"
+          },
+          {
+            "name": "venue_profile",
+            "type": "pubkey"
+          },
+          {
+            "name": "band",
+            "type": "pubkey"
+          },
+          {
+            "name": "venue",
+            "type": "pubkey"
+          },
+          {
+            "name": "door_staff",
+            "type": "pubkey"
+          },
+          {
+            "name": "show_date",
+            "type": "u32"
+          },
+          {
+            "name": "venue_time_zone",
+            "type": "string"
+          },
+          {
+            "name": "proposed_at",
+            "type": "i64"
+          },
+          {
+            "name": "expires_at",
+            "type": "i64"
+          },
+          {
+            "name": "booking_cutoff",
+            "type": "i64"
+          },
+          {
+            "name": "target_cutoff",
+            "type": "i64"
+          },
+          {
+            "name": "online_close",
+            "type": "i64"
+          },
+          {
+            "name": "show_start",
+            "type": "i64"
+          },
+          {
+            "name": "show_end",
+            "type": "i64"
+          },
+          {
+            "name": "finalize_at",
+            "type": "i64"
+          },
+          {
+            "name": "price",
+            "type": "u64"
+          },
+          {
+            "name": "capacity",
+            "type": "u32"
+          },
+          {
+            "name": "venue_bps",
+            "type": "u16"
+          },
+          {
+            "name": "sold",
+            "type": "u32"
+          },
+          {
+            "name": "scanned",
+            "type": "u32"
+          },
+          {
+            "name": "collected",
+            "type": "u64"
+          },
+          {
+            "name": "outstanding",
+            "type": "u64"
+          },
+          {
+            "name": "disbursed",
+            "type": "u64"
+          },
+          {
+            "name": "band_confirmed",
+            "type": "bool"
+          },
+          {
+            "name": "venue_confirmed",
+            "type": "bool"
+          },
+          {
+            "name": "scan_budget_funded",
+            "type": "bool"
+          },
+          {
+            "name": "scan_remaining",
+            "type": "u64"
+          },
+          {
+            "name": "scan_rent_payer",
+            "type": "pubkey"
+          },
+          {
+            "name": "vault_closed",
+            "type": "bool"
+          },
+          {
+            "name": "lifecycle",
+            "type": {
+              "defined": {
+                "name": "Lifecycle"
+              }
+            }
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "target_bps",
+            "type": "u16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Lifecycle",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Proposed"
+          },
+          {
+            "name": "OnSale"
+          },
+          {
+            "name": "SalesConfirmed"
+          },
+          {
+            "name": "Played"
+          },
+          {
+            "name": "Cancelled"
+          },
+          {
+            "name": "Settled"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Milestone",
+      "docs": [
+        "Simulation only. Devnet's clock cannot be moved, so the band can bring a show's next cutoff to",
+        "the present. Every other rule then runs unchanged against the real on-chain clock."
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "SalesDeadline"
+          },
+          {
+            "name": "ShowDay"
+          },
+          {
+            "name": "ShowOver"
+          },
+          {
+            "name": "Outcome"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PairCooldown",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "band_profile",
+            "type": "pubkey"
+          },
+          {
+            "name": "venue_profile",
+            "type": "pubkey"
+          },
+          {
+            "name": "blocked_until",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Purchase",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "show",
+            "type": "pubkey"
+          },
+          {
+            "name": "buyer",
+            "type": "pubkey"
+          },
+          {
+            "name": "storage_payer",
+            "type": "pubkey"
+          },
+          {
+            "name": "total_bought",
+            "type": "u16"
+          },
+          {
+            "name": "entries",
+            "type": {
+              "vec": {
+                "defined": {
+                  "name": "PurchaseEntry"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "PurchaseEntry",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "quantity",
+            "type": "u16"
+          },
+          {
+            "name": "principal",
+            "type": "u64"
+          },
+          {
+            "name": "scan_mask",
+            "type": "u16"
+          },
+          {
+            "name": "refunded",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ShowTerms",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "show_date",
+            "type": "u32"
+          },
+          {
+            "name": "venue_time_zone",
+            "type": "string"
+          },
+          {
+            "name": "online_minute",
+            "type": {
+              "option": "u16"
+            }
+          },
+          {
+            "name": "utc_offsets",
+            "type": {
+              "array": [
+                "i32",
+                6
+              ]
+            }
+          },
+          {
+            "name": "price",
+            "type": "u64"
+          },
+          {
+            "name": "capacity",
+            "type": "u32"
+          },
+          {
+            "name": "band_bps",
+            "type": "u16"
+          },
+          {
+            "name": "venue_bps",
+            "type": "u16"
+          },
+          {
+            "name": "target_bps",
+            "type": "u16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Tour",
+      "docs": [
+        "A tour groups the shows a band's agent books for one date window and region."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "band_profile",
+            "type": "pubkey"
+          },
+          {
+            "name": "tour_id",
+            "type": "u32"
+          },
+          {
+            "name": "name",
+            "type": "string"
+          },
+          {
+            "name": "region",
+            "type": "string"
+          },
+          {
+            "name": "starts_at",
+            "type": "i64"
+          },
+          {
+            "name": "ends_at",
+            "type": "i64"
+          },
+          {
+            "name": "shows_count",
+            "type": "u16"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "TourCreated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "tour",
+            "type": "pubkey"
+          },
+          {
+            "name": "band_profile",
+            "type": "pubkey"
+          },
+          {
+            "name": "tour_id",
+            "type": "u32"
+          },
+          {
+            "name": "name",
+            "type": "string"
+          },
+          {
+            "name": "starts_at",
+            "type": "i64"
+          },
+          {
+            "name": "ends_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "VenueProfile",
+      "docs": [
+        "A venue (club or hall) with its location and standing capacity."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "name",
+            "type": "string"
+          },
+          {
+            "name": "city",
+            "type": "string"
+          },
+          {
+            "name": "lat_e6",
+            "docs": [
+              "Latitude * 1e6"
+            ],
+            "type": "i32"
+          },
+          {
+            "name": "lng_e6",
+            "docs": [
+              "Longitude * 1e6"
+            ],
+            "type": "i32"
+          },
+          {
+            "name": "capacity",
+            "type": "u32"
+          },
+          {
+            "name": "time_zone",
+            "type": "string"
+          },
+          {
+            "name": "shows_hosted",
+            "type": "u32"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "VenueRegistered",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "venue_profile",
+            "type": "pubkey"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "name",
+            "type": "string"
+          },
+          {
+            "name": "city",
+            "type": "string"
+          },
+          {
+            "name": "capacity",
+            "type": "u32"
+          }
+        ]
+      }
+    }
+  ],
+  "constants": [
+    {
+      "name": "BAND_SEED",
+      "type": "bytes",
+      "value": "[98, 97, 110, 100]"
+    },
+    {
+      "name": "BPS_DENOMINATOR",
+      "docs": [
+        "Basis-point denominator used for thresholds and payout splits."
+      ],
+      "type": "u64",
+      "value": "10000"
+    },
+    {
+      "name": "MAX_PAYEES",
+      "docs": [
+        "Maximum extra payees (crew, services) a show can carry besides band and venue."
+      ],
+      "type": "u8",
+      "value": "4"
+    },
+    {
+      "name": "MAX_TICKETS_PER_PURCHASE",
+      "docs": [
+        "Maximum tickets one purchase (one `Ticket` account) can hold."
+      ],
+      "type": "u16",
+      "value": "10"
+    },
+    {
+      "name": "SHOW_SEED",
+      "type": "bytes",
+      "value": "[115, 104, 111, 119]"
+    },
+    {
+      "name": "TICKET_SEED",
+      "type": "bytes",
+      "value": "[116, 105, 99, 107, 101, 116]"
+    },
+    {
+      "name": "TOUR_SEED",
+      "type": "bytes",
+      "value": "[116, 111, 117, 114]"
+    },
+    {
+      "name": "VAULT_SEED",
+      "type": "bytes",
+      "value": "[118, 97, 117, 108, 116]"
+    },
+    {
+      "name": "VENUE_SEED",
+      "type": "bytes",
+      "value": "[118, 101, 110, 117, 101]"
+    }
+  ]
+}

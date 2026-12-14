@@ -57,6 +57,10 @@ jobs:
         run: npm test
       - name: Rust unit tests
         run: cargo test --locked --lib
+      # The tour simulation on the site runs this source plus simulation/simulation.patch. If the source
+      # moves on and the patch no longer fits, this fails instead of the next deployment.
+      - name: Simulation copy (patch, build and tests)
+        run: npm run build:simulation && npm run test:simulation
 
   # Confidential professional payments (REQ-CREW-004 to 008): the private-USDC
   # wrap program plus LiteSVM tests that generate and verify real ZK proofs.
