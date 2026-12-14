@@ -348,6 +348,8 @@ export const SCENARIOS: Scenario[] = [
       const item = page.locator(".wallet-adapter-modal-list").getByRole("button", { name: /^Phantom/ }).first();
       const itemBox = await item.boundingBox();
       const close = await page.locator(".wallet-adapter-modal-button-close").isVisible();
+      const shown: string[] = [];
+      for (const name of ["Phantom", "Solflare", "Backpack", "OKX Wallet", "Jupiter"]) if (await modal.getByRole("button", { name: new RegExp(`^${name}`) }).isVisible()) shown.push(name);
       await shot(page, "i-phone-modal");
       await item.click();
       await page.waitForTimeout(1500);
@@ -360,6 +362,7 @@ export const SCENARIOS: Scenario[] = [
       if (!box || box.x < 0 || box.x + box.width > 390) return `the wallet list does not fit a phone (${JSON.stringify(box)})`;
       if (!itemBox || itemBox.height < 40) return `the Phantom entry is not a comfortable tap target (${JSON.stringify(itemBox)})`;
       if (!close) return "the wallet list has no visible close button on a phone";
+      if (shown.length !== 5) return `with Phantom installed, the wallet list shows only ${shown.join(", ")}`;
       if (over > 1) return `the page scrolls sideways while connecting (+${over}px)`;
       if (notes.some(([l, r]) => l < 0 || r > 390)) return `a note does not fit the phone (${JSON.stringify(notes)})`;
       if (!landed) return "connecting on a phone does not open the dashboard";
@@ -369,31 +372,34 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     id: "i2-ios-deeplink",
-    title: "iPhone Safari (no extensions): Phantom is offered and opens this page in Phantom's in-app browser (phantom.app/ul/browse)",
+    title: "iPhone Safari (no extensions): Phantom is offered and opens this page in Phantom's in-app browser (phantom.com/ul/browse), Backpack in Backpack's",
     async run({ browser, url }) {
       const page = await browser.newPage({ viewport: { width: 390, height: 844 }, userAgent: IPHONE_SAFARI, isMobile: true, hasTouch: true });
       await page.route(/api\.devnet\.solana\.com|api\.coingecko\.com/, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: '{"jsonrpc":"2.0","id":1,"result":null}' }));
       let opened = "";
-      await page.route(/phantom\.app/, (r) => {
+      await page.route(/phantom\.com|backpack\.app/, (r) => {
         opened = r.request().url();
-        return r.fulfill({ status: 200, contentType: "text/html", body: "<p>Phantom</p>" });
+        return r.fulfill({ status: 200, contentType: "text/html", body: "<p>A wallet</p>" });
       });
       await page.goto(url("/"), { waitUntil: "domcontentloaded" });
       const start = page.url();
       await cardButton(page).click();
       const list = page.locator(".wallet-adapter-modal-wrapper");
       await list.waitFor({ timeout: 5000 });
-      // not installed wallets may sit under "More options"
-      const more = list.getByRole("button", { name: /more options/i });
-      if (await more.isVisible().catch(() => false)) await more.click();
       const phantom = list.getByRole("button", { name: /^Phantom/ }).first();
       const offered = await phantom.isVisible().catch(() => false);
       if (offered) await phantom.click();
-      await page.waitForURL(/phantom\.app/, { timeout: 8000 }).catch(() => undefined);
+      await page.waitForURL(/phantom\.com/, { timeout: 8000 }).catch(() => undefined);
+      const phantomLink = opened;
+      opened = "";
+      await page.goto(url("/"), { waitUntil: "domcontentloaded" });
+      await cardButton(page).click();
+      await list.getByRole("button", { name: /^Backpack/ }).first().click();
+      await page.waitForURL(/backpack\.app/, { timeout: 8000 }).catch(() => undefined);
       await page.close();
       if (!offered) return "Phantom is not in the wallet list on iPhone Safari";
-      const want = `https://phantom.app/ul/browse/${encodeURIComponent(start)}`;
-      if (!opened.startsWith(want)) return `Phantom was not opened with this page (${opened || "nothing opened"})`;
+      if (!phantomLink.startsWith(`https://phantom.com/ul/browse/${encodeURIComponent(start)}?ref=`)) return `Phantom was not opened with this page (${phantomLink || "nothing opened"})`;
+      if (!opened.startsWith(`https://backpack.app/ul/v1/browse/${encodeURIComponent(start)}?ref=`)) return `Backpack was not opened with this page (${opened || "nothing opened"})`;
       return null;
     },
   },

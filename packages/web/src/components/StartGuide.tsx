@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { short } from "@/lib/format";
 import { glide } from "@/lib/motion";
 import { pollVisible } from "@/lib/poll";
+import { inWalletApp, MOBILE_WALLET_ADAPTER, onPhone } from "@/lib/wallets";
 import { useBandSession } from "./BandSession";
 import { RegisterBand, RegisterVenue } from "./Connect";
 import { useFaucet } from "./useFaucet";
@@ -27,8 +28,6 @@ const CHECK_MS = 10_000;
 /** A read slower than this is a busy devnet: say so (demoConnection waits out a rate limit by itself). */
 const SLOW_MS = 4000;
 const STORE_KEY = "greenroom.start";
-/** Android's wallet-adapter entry: it is there on every Android phone, so it does not mean a wallet is. */
-const MOBILE_WALLET_ADAPTER = "Mobile Wallet Adapter";
 const BUSY = "Devnet is busy. This page tries again by itself.";
 
 type Role = "band" | "venue" | "play";
@@ -42,15 +41,13 @@ const ROLES: { id: Role; title: string; text: string }[] = [
 ];
 
 /**
- * The wallets in this guide. The devnet paths and the links that open a page inside the wallet's app are from
- * the wallets' own pages (help.phantom.com/hc/en-us/articles/5997313271699, help.solflare.com article 6328814,
- * support.backpack.exchange/wallet/actions/add-developer-testnets; "browse" in each wallet's deeplink docs),
- * read on 13 December 2026.
+ * The wallets in this guide. The devnet paths are from the wallets' own pages
+ * (help.phantom.com/hc/en-us/articles/5997313271699, help.solflare.com article 6328814,
+ * support.backpack.exchange/wallet/actions/add-developer-testnets), read on 13 December 2026.
  */
-const WALLETS: Record<WalletId, { download: string; browse: string; help: string; devnet: ReactNode[]; after?: string }> = {
+const WALLETS: Record<WalletId, { download: string; help: string; devnet: ReactNode[]; after?: string }> = {
   Phantom: {
     download: "https://phantom.com/download",
-    browse: "https://phantom.com/ul/browse/",
     help: "https://help.phantom.com/hc/en-us/articles/5997313271699-Turn-on-devnet-or-testnet-mode-in-Phantom",
     devnet: [
       <>
@@ -70,7 +67,6 @@ const WALLETS: Record<WalletId, { download: string; browse: string; help: string
   },
   Solflare: {
     download: "https://www.solflare.com/download/",
-    browse: "https://solflare.com/ul/v1/browse/",
     help: "https://help.solflare.com/en/articles/6328814-differences-between-mainnet-devnet-and-testnet-and-how-to-switch-between-on-solflare",
     devnet: [
       <>
@@ -87,7 +83,6 @@ const WALLETS: Record<WalletId, { download: string; browse: string; help: string
   },
   Backpack: {
     download: "https://backpack.app/download",
-    browse: "https://backpack.app/ul/v1/browse/",
     help: "https://support.backpack.exchange/wallet/actions/add-developer-testnets",
     devnet: [
       <>
@@ -205,7 +200,7 @@ export function StartGuide() {
   useEffect(() => {
     setMounted(true);
     setSaved(readSaved());
-    setPhone(/iphone|ipad|ipod|android/i.test(navigator.userAgent));
+    setPhone(onPhone());
     // what the page finds by itself right after loading is not news
     const t = setTimeout(() => {
       settled.current = true;
@@ -334,7 +329,7 @@ export function StartGuide() {
   const inWallet = (id: WalletId) => {
     const here = new URL(window.location.pathname, window.location.origin);
     if (role) here.searchParams.set("role", role);
-    return `${WALLETS[id].browse}${encodeURIComponent(here.href)}?ref=${encodeURIComponent(window.location.origin)}`;
+    return inWalletApp(id, here.href) ?? undefined;
   };
   const using = helpWallet ?? walletId(chosen?.adapter.name) ?? walletId(found) ?? "Phantom";
 
@@ -519,7 +514,7 @@ export function StartGuide() {
               button={
                 faucet.ours ? (
                   <button type="button" className={`btn ${press === "USDC" ? "primary" : "outline"} ${styles.big}`} aria-disabled={faucet.sending} onClick={askForUsdc}>
-                    {faucet.sending ? "Sending…" : faucet.ours === "again" ? "Try again" : `Send me ${faucet.amount} USDC`}
+                    {faucet.sending ? "Sending…" : faucet.ours === "again" ? "Try again" : `Charge with ${faucet.amount} USDC on DevNet`}
                   </button>
                 ) : null
               }

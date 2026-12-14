@@ -44,7 +44,7 @@ export function ConnectScreen() {
         ) : null}
       </div>
       <p className="small muted" style={{ marginTop: 12 }}>
-        Phantom or Solflare, on Solana {CLUSTER}. In Phantom: Settings → Developer settings → Testnet mode, then pick Solana Devnet.{" "}
+        Phantom, Solflare or Backpack, on Solana {CLUSTER}. In Phantom: Settings → Developer settings → Testnet mode, then pick Solana Devnet.{" "}
         <Link href="/start" style={{ color: "var(--accent)", textDecoration: "underline" }}>New to this? Follow the 5-minute guide</Link>
       </p>
       <div className="steps">

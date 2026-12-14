@@ -3,7 +3,6 @@
 import { Buffer } from "buffer";
 import { WalletReadyState } from "@solana/wallet-adapter-base";
 import { ConnectionProvider, WalletProvider } from "@solana/wallet-adapter-react";
-import { WalletModalProvider } from "@solana/wallet-adapter-react-ui";
 import { PhantomWalletAdapter, SolflareWalletAdapter } from "@solana/wallet-adapter-wallets";
 import { useMemo, type ReactNode } from "react";
 import { RPC_URL } from "@/lib/config";
@@ -11,6 +10,7 @@ import { standardWalletsToInstall } from "@/lib/wallets";
 import type { Rates } from "@/lib/money";
 import { BandSessionProvider } from "./BandSession";
 import { CurrencyProvider } from "./Currency";
+import { WalletListProvider } from "./WalletList";
 import { WalletNotice } from "./WalletNotice";
 import "@solana/wallet-adapter-react-ui/styles.css";
 
@@ -31,19 +31,19 @@ class SolflareAdapter extends SolflareWalletAdapter {
 export function Providers({ rates, children }: { rates: Rates | null; children: ReactNode }) {
   // Installed wallets register through the Wallet Standard (Phantom, Solflare, Backpack, OKX, Jupiter) and
   // replace the entry of the same name here. Phantom's and Solflare's own adapters stay for browsers without
-  // the extension: in Safari on an iPhone they open the page inside the wallet's app (phantom.app/ul/browse),
-  // where the wallet registers itself. Android gets the Mobile Wallet Adapter from wallet-adapter. Backpack,
-  // OKX and Jupiter are listed with a download link until installed.
+  // the extension. On a phone, choosing Phantom, Solflare or Backpack opens the page inside the wallet's app, where
+  // the wallet registers itself (WalletList.tsx); Android also gets the Mobile Wallet Adapter from wallet-adapter.
+  // Backpack, OKX and Jupiter are listed with a download link until installed.
   const wallets = useMemo(() => [new PhantomWalletAdapter(), new SolflareAdapter(), ...standardWalletsToInstall()], []);
   return (
     <ConnectionProvider endpoint={RPC_URL}>
       <WalletProvider wallets={wallets} autoConnect>
-        <WalletModalProvider>
+        <WalletListProvider>
           <BandSessionProvider>
             <CurrencyProvider initialRates={rates}>{children}</CurrencyProvider>
             <WalletNotice />
           </BandSessionProvider>
-        </WalletModalProvider>
+        </WalletListProvider>
       </WalletProvider>
     </ConnectionProvider>
   );

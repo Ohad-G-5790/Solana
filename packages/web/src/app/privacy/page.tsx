@@ -72,7 +72,7 @@ export default function PrivacyPage() {
         else. This demo runs on devnet with play money only.
       </p>
       <p>
-        If you press <b>Send me 20 USDC</b>, our server sends test money to your wallet. So that everyone gets some, it remembers your <b>wallet address</b>, the
+        If you press <b>Charge with 20 USDC on DevNet</b>, our server sends test money to your wallet. So that everyone gets some, it remembers your <b>wallet address</b>, the
         time, the transfer&apos;s number and a scrambled form (a salted hash) of your <b>IP address</b> for one day, then deletes them. Legal basis: our legitimate interest in sharing the test money fairly
         (Art. 6(1)(f) GDPR).
       </p>

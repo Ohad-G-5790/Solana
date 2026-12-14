@@ -32,6 +32,21 @@ class GetWalletAdapter extends BaseWalletAdapter {
   }
 }
 
+/** Android's wallet-adapter entry: it is there on every Android phone, so it does not mean a wallet is. */
+export const MOBILE_WALLET_ADAPTER = "Mobile Wallet Adapter";
+
+/** "Browse" in each wallet's deeplink docs (docs.phantom.com, docs.solflare.com, docs.backpack.app), read on 14 December 2026. */
+const APPS: Record<string, string> = {
+  Phantom: "https://phantom.com/ul/browse/",
+  Solflare: "https://solflare.com/ul/v1/browse/",
+  Backpack: "https://backpack.app/ul/v1/browse/",
+};
+/** A link that opens `page` in the wallet app's own browser, where the wallet is at hand. Null: no such app is known. */
+export function inWalletApp(wallet: string, page: string): string | null {
+  return APPS[wallet] ? `${APPS[wallet]}${encodeURIComponent(page)}?ref=${encodeURIComponent(new URL(page).origin)}` : null;
+}
+export const onPhone = () => /iphone|ipad|ipod|android/i.test(navigator.userAgent);
+
 /** The names must be the ones these wallets register under, or a visitor with the wallet installed sees it twice. */
 export function standardWalletsToInstall(): BaseWalletAdapter[] {
   return [
