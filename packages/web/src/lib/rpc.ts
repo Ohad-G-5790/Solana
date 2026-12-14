@@ -21,6 +21,8 @@ let limitedUntil = 0;
 /** ms epoch until which the public endpoint is left alone: knocking again only makes it wait longer. */
 let restUntil = 0;
 const REST_MS = 30_000;
+/** Long enough for a full account list on slow Wi-Fi. Without an end, two silent requests hold up all later ones. */
+const ANSWER_MS = 25_000;
 
 /** Single calls that lib/capstone-rpc.ts lets through. */
 const RELAYED = /^\{[^[{]*"method":"(getAccountInfo|getMultipleAccounts|getBalance|getTokenAccountBalance|getLatestBlockhash|getBlockHeight|getSignatureStatuses|sendTransaction|simulateTransaction|getMinimumBalanceForRentExemption)"/;
@@ -53,7 +55,7 @@ export const politeFetch: typeof fetch = async (input, init) => {
     try {
       const relayed = Date.now() < restUntil ? await overRelay(init) : null;
       if (relayed) return relayed;
-      res = await fetch(input, init);
+      res = await fetchWithin(input, init, ANSWER_MS);
       if (res.status === 429) {
         restUntil = Date.now() + REST_MS;
         const second = await overRelay(init);

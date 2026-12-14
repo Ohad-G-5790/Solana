@@ -141,6 +141,7 @@ export function CapstoneDemo() {
     setNotice(null);
     setPhase("running");
     const start = Date.now();
+    const fundSays = (detail?: string) => setSteps((current) => current.map((step) => (step.id === "fund" ? { ...step, detail } : step)));
     setStarted(start);
     setElapsed(0);
     try {
@@ -148,8 +149,11 @@ export function CapstoneDemo() {
         step: (id, patch) => setSteps((current) => current.map((step) => (step.id === id ? { ...step, ...patch } : step))),
         show: setShow,
         wallets: setCast,
-        approve: setApprove,
-        sending: () => setSteps((current) => current.map((step) => (step.id === "fund" ? { ...step, detail: "Approved. The money is on its way." } : step))),
+        approve: (ask) => {
+          setApprove(ask);
+          if (ask) fundSays(undefined);
+        },
+        sending: () => fundSays("Approved. The money is on its way."),
       });
       setPhase("done");
     } catch (error) {
@@ -211,7 +215,7 @@ export function CapstoneDemo() {
         </p>}
         {phase === "running" && !approve && <p className="muted">{transactions} transactions confirmed · {clock(elapsed)}</p>}
         {phase === "done" && <p className="muted">{transactions} devnet transactions in {clock(elapsed)}. The fans never held any SOL.</p>}
-        {phase === "failed" && <p className="muted">The run stopped after {transactions} transactions.</p>}
+        {phase === "failed" && transactions > 0 && <p className="muted">The run stopped after {transactions} transactions.</p>}
         {wallet && unread && phase !== "running" && <p className={styles.warning} role="status">Devnet is not answering right now. This page keeps trying by itself.</p>}
         {wallet && problem && !unread && phase !== "running" && <p className={styles.warning} role="status">{problem} <Link className={styles.link} href="/start?role=play">Get free test money</Link></p>}
         {!wallet && <p className="muted small">Connect a wallet set to devnet to start. <Link className={styles.link} href="/start?role=play">New here? Set up in 5 minutes</Link></p>}
@@ -224,12 +228,11 @@ export function CapstoneDemo() {
         {wallet && leftovers && phase !== "running" && <button type="button" className="btn primary" disabled={returning} onClick={() => void sweep()}>Return leftover funds</button>}
       </div>
     </section>
-    <ChargeWallet address={address} low={!!wallet && !!problem && phase !== "running"} usdc={holds} onReturn={phase === "running" ? undefined : check} />
-
     {notice && <section className={`${styles.notice} ${notice.error ? styles.noticeError : ""}`} role={notice.error ? "alert" : "status"}>
       <p>{notice.text}</p>
       {notice.signature && <a href={explorerUrl("tx", notice.signature)} target="_blank" rel="noreferrer">View on Explorer ↗</a>}
     </section>}
+    <ChargeWallet address={address} low={!!wallet && !!problem && phase !== "running"} usdc={holds} onReturn={phase === "running" ? undefined : check} />
 
     <div className={styles.columns}>
       <section className="card" aria-labelledby="steps-heading">

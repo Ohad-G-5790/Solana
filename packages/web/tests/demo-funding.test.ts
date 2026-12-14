@@ -21,7 +21,7 @@ type Send = "lands" | "lands, answer lost" | "too late" | "lands slowly";
 /** A devnet for one visitor. `sends` says what becomes of each send; whatever the cast sends afterwards stops the run. */
 async function play(sends: Send[], person: ("approves" | "declines")[]) {
   store.clear();
-  const visitor = Keypair.generate(), asks: string[] = [], funded = new Map<string, "processed" | "confirmed">();
+  const visitor = Keypair.generate(), asks: string[] = [], done: string[] = [], funded = new Map<string, "processed" | "confirmed">();
   let height = 1_000, polls = 0, band = "";
   const usdc = Buffer.alloc(165);
   usdc.writeBigUInt64LE(50_000_000n, 64);
@@ -61,22 +61,23 @@ async function play(sends: Send[], person: ("approves" | "declines")[]) {
     },
   } as CapstoneWallet;
   const end = await runDemo(wallet, {
-    step() {}, show() {}, sending() {}, wallets: (cast) => { band = cast.band; }, approve: (ask) => { if (ask) asks.push(ask); },
+    step: (id, { status }) => { if (status === "done") done.push(id); }, show() {}, sending() {}, wallets: (cast) => { band = cast.band; }, approve: (ask) => { if (ask) asks.push(ask); },
   }, chain as unknown as Connection).then(() => "done", (error: Error) => error.message);
-  return { asks, funded: funded.size, end, keysKept: await hasLeftovers(visitor.publicKey) };
+  return { asks, done, funded: funded.size, end, keysKept: await hasLeftovers(visitor.publicKey) };
 }
 
 test("a funding transaction whose answer got lost is not asked for again", async () => {
   const run = await play(["lands, answer lost", "too late"], ["approves", "approves"]);
   assert.deepEqual(run.asks, ["first"]);
   assert.equal(run.funded, 1);
-  assert.match(run.end, /far enough/);
+  assert.deepEqual(run.done, ["fund"]); // and the show goes on from there
   assert.equal(run.keysKept, true);
 });
 
 test("an approval that came too late is asked for again, and the money moves once", async () => {
   const run = await play(["too late", "lands"], ["approves", "approves"]);
   assert.deepEqual(run.asks, ["first", "again"]);
+  assert.deepEqual(run.done, ["fund"]);
   assert.equal(run.funded, 1);
   assert.equal(run.keysKept, true);
 });
@@ -97,6 +98,7 @@ test("declining at once leaves nothing behind", async () => {
 test("a transaction that waits for its votes is not called late", async () => {
   const run = await play(["lands slowly"], ["approves", "approves"]);
   assert.deepEqual(run.asks, ["first"]);
+  assert.deepEqual(run.done, ["fund"]);
   assert.equal(run.funded, 1);
 });
 
