@@ -8,6 +8,8 @@ test-ledger
 .surfpool
 .env
 .env.local
+.dev.vars*
+.wrangler/
 data/runs
 data/world.json
 packages/web/.next

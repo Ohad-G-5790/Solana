@@ -71,6 +71,11 @@ export default function PrivacyPage() {
         any website. Anything you sign is recorded on the public Solana blockchain, where it is visible to everyone and cannot be changed or deleted, by us or anyone
         else. This demo runs on devnet with play money only.
       </p>
+      <p>
+        If you press <b>Send me 20 USDC</b>, our server sends test money to your wallet. So that everyone gets some, it remembers your <b>wallet address</b> and a
+        scrambled form (a salted hash) of your <b>IP address</b> for one day, then deletes both. Legal basis: our legitimate interest in sharing the test money fairly
+        (Art. 6(1)(f) GDPR).
+      </p>
 
       <h2>Your rights</h2>
       <p>

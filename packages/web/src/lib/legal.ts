@@ -21,4 +21,4 @@ export const OPERATOR = {
 export const OPERATOR_COMPLETE = !!(OPERATOR.name && OPERATOR.address.length && OPERATOR.email);
 
 /** Shown at the bottom of the privacy policy. */
-export const PRIVACY_UPDATED = "11 October 2026";
+export const PRIVACY_UPDATED = "14 December 2026";

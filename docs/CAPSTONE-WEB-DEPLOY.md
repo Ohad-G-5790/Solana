@@ -44,6 +44,22 @@ The live deployment needs no separate Node server. The Worker that serves the st
 
 The relay always accepts its own origin, so branch previews work with the same secret.
 
+### The site's own test-USDC faucet
+
+`/api/faucet` sends a visitor's wallet 20 devnet USDC with one click (`packages/web/src/lib/faucet.ts`). The charge box on `/capstone/demo` and the money step on `/start` use it. Circle's faucet stays the way out: the pages offer it when ours is off, empty, or says no.
+
+1. Run `node scripts/faucet-wallet.mjs`. It makes a separate wallet once, saves its key outside the repository (`Greenroom-backups/faucet` next to it) and stores it as the Worker secret `FAUCET_KEYPAIR`. Without that secret the faucet is off and the pages look as before.
+2. Fill the address it prints: USDC at [faucet.circle.com](https://faucet.circle.com/) (20 per address every 2 hours, so one visit there pays for one visitor) and once 1 SOL at [faucet.solana.com](https://faucet.solana.com/). For more USDC at once, ask on Circle's Discord.
+3. `node scripts/faucet-wallet.mjs --balance` shows how many visitors are still covered.
+
+| Setting | Where | Value |
+| --- | --- | --- |
+| `FAUCET_KEYPAIR` | Worker secret, set by the script | JSON array of the faucet wallet's 64 bytes. Devnet test money only. |
+| `FAUCET_USDC` | `vars` in `wrangler.jsonc` | Test USDC per visitor, 20 |
+| `FAUCET` | Durable Object in `wrangler.jsonc`; `wrangler deploy` creates it | The ledger of the last day's gifts |
+
+Limits: one gift per wallet a day, five wallets per network a day, nothing for a wallet that already has 18 USDC. These slow down someone who wants to empty it. They cannot stop a person with many networks, so keep only a few days' worth of test money in the wallet. The ledger stores the wallet address and a salted hash of the network address, and deletes both after a day. A transfer that nobody saw arrive is looked up on chain before the wallet can ask again, so a slow devnet never pays twice. Branch previews have no ledger and therefore no faucet.
+
 Devnet deployment (5 December 2026, SBPF v3, initialized): program `GWbtjdfjKuSt22xNEiXg91F3gTey4UTMzTKeo3JLnytp`, config `CLjSZFSTsmvf4Uboa5p58jA27F3dtz25JXjETh462qWE`, upgrade authority `EeV7BcabkDDZksd3sVqLeQWtMXChzANkZtKapsiyRLth`, USDC mint `4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU` (Circle devnet USDC; free at faucet.circle.com), Greenroom fee wallet `VWmCwdcsueHfRemR2jKfxCvBTfzzr1R7aQpZrkN112a`, processing wallet `4Y2SvzQjVdNwQZeYSRdnUzDcifeUDbe2Xcd74R4Z7Aon`. The keypairs are kept outside the repository.
 
 ### Branch previews
@@ -58,4 +74,4 @@ Professional payments use the separate workflow under `Greenroom Tours/private-p
 
 ## Regression checks
 
-Run the contract tests with `npm exec --workspace @greenroom/web -- tsx --test tests/capstone-contract.test.ts`. After starting a local production preview on port 3086, run `node qa/src/capstone-smoke.mjs` with Chromium installed. The browser test checks navigation, setup and configured show rendering with fixture RPC responses at mobile and desktop widths. The signed contract tests verify the browser-to-relay inputs with mocked RPC submission.
+Run the contract tests with `npm exec --workspace @greenroom/web -- tsx --test tests/capstone-contract.test.ts tests/faucet.test.ts`. After starting a local production preview on port 3086, run `node qa/src/capstone-smoke.mjs` with Chromium installed. The browser test checks navigation, setup and configured show rendering with fixture RPC responses at mobile and desktop widths. The signed contract tests verify the browser-to-relay inputs with mocked RPC submission.

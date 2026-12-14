@@ -1,6 +1,7 @@
 .charge { display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; padding:12px 14px; border-radius:10px; border:1px solid var(--border); background:var(--surface-mid); }
 .charge p { flex:1 1 260px; margin:0; color:var(--text-soft); font-size:13px; line-height:1.5; }
 .charge strong, .charge b { color:var(--text); }
+.charge p a { color:var(--accent); text-decoration:underline; text-underline-offset:2px; }
 .charge code { overflow-wrap:anywhere; user-select:all; }
 .low { border-color:var(--warning); }
 .buttons { display:flex; flex-wrap:wrap; gap:8px; }
